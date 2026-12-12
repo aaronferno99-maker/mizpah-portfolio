@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Edit3, Menu, Moon, Sun, X } from 'lucide-react';
+import { Edit3, LogIn, Menu, Moon, Sun, X } from 'lucide-react';
+import { SECTION_PATHS } from '../site';
 
 const NAV_LINKS = [
-  { id: 'home', href: '#overview', label: 'Home' },
-  { id: 'about', href: '#academic-profile', label: 'About' },
-  { id: 'publications', href: '#publications', label: 'Publications' },
-  { id: 'projects', href: '#projects', label: 'Projects' },
-  { id: 'blog', href: '#blog', label: 'Blog' },
-  { id: 'credentials', href: '#credentials', label: 'Credentials' },
-  { id: 'contact', href: '#contact', label: 'Contact' },
+  { id: 'home', label: 'Home' },
+  { id: 'about', label: 'About' },
+  { id: 'publications', label: 'Publications' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'blog', label: 'Blog' },
+  { id: 'credentials', label: 'Credentials' },
+  { id: 'contact', label: 'Contact' },
 ];
 
 function getSystemScheme() {
@@ -30,6 +31,7 @@ export default function Navbar({
   onNavigateSection,
   onOpenLms,
   onOpenEditor,
+  onOpenClientLogin,
 }) {
   const headerRef = useRef(null);
   const innerRef = useRef(null);
@@ -156,6 +158,7 @@ export default function Navbar({
   }, []);
 
   const handleNavClick = (event, sectionId) => {
+    if (event?.ctrlKey || event?.metaKey || event?.shiftKey) return;
     if (event) event.preventDefault();
     if (onNavigateSection) onNavigateSection(sectionId);
     const menu = menuRef.current;
@@ -173,12 +176,14 @@ export default function Navbar({
       <div className="header-pill">
         <div ref={innerRef} className="header-inner">
           <a
-            href="#overview"
+            href={SECTION_PATHS.home}
             onClick={(e) => handleNavClick(e, 'home')}
-            className="text-base font-extrabold tracking-tight no-underline sm:text-lg"
+            className="inline-flex items-center gap-2 text-base font-extrabold tracking-tight no-underline sm:text-lg"
             style={{ color: 'var(--text-primary)' }}
           >
-            Portfolio<span style={{ color: 'var(--accent)' }}>.</span>
+            <img src="/logo.svg" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
+            <span className="hidden sm:inline">Mizpah R</span>
+            <span className="visually-hidden sm:hidden">Mizpah R, home</span>
           </a>
 
           <nav className="site-nav" aria-label="Primary">
@@ -205,7 +210,7 @@ export default function Navbar({
                 return (
                   <li key={item.id}>
                     <a
-                      href={item.href}
+                      href={SECTION_PATHS[item.id]}
                       onClick={(e) => handleNavClick(e, item.id)}
                       aria-current={isActive ? 'true' : 'false'}
                     >
@@ -255,6 +260,22 @@ export default function Navbar({
               </button>
             )}
 
+            {onOpenClientLogin && (
+              <button
+                type="button"
+                onClick={onOpenClientLogin}
+                className="hidden min-h-10 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold cursor-pointer sm:inline-flex"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-strong)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Client Login</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onOpenLms}
@@ -270,7 +291,7 @@ export default function Navbar({
             </button>
 
             <a
-              href="#contact"
+              href={SECTION_PATHS.contact}
               onClick={(e) => handleNavClick(e, 'contact')}
               className="inline-flex min-h-9 items-center justify-center rounded-full px-3 py-1.5 text-xs font-bold text-white no-underline shadow-lg transition-transform hover:scale-[1.03] sm:min-h-10 sm:px-5 sm:py-2 sm:text-sm"
               style={{

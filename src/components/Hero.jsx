@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Globe,
   GraduationCap,
+  LogIn,
   Mail,
   Play,
   RotateCcw,
@@ -85,7 +86,13 @@ const itemVariants = {
   },
 };
 
-export default function Hero({ data, onNavigate, onOpenEditor, onUpdateHeroImage }) {
+export default function Hero({
+  data,
+  onNavigate,
+  onOpenEditor,
+  onOpenClientLogin,
+  onUpdateHeroImage,
+}) {
   const profile = data?.profile || defaultProfile;
   const heroImage = profile.heroImage || './hero-character.jpg';
   const isCustomHeroImage = Boolean(
@@ -279,6 +286,22 @@ export default function Hero({ data, onNavigate, onOpenEditor, onUpdateHeroImage
                 >
                   <Edit3 className="h-4 w-4" aria-hidden="true" />
                   <span>Edit Portfolio</span>
+                </button>
+              )}
+
+              {onOpenClientLogin && (
+                <button
+                  type="button"
+                  onClick={onOpenClientLogin}
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 py-3 text-sm font-bold cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-strong)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  <span>Client Login</span>
                 </button>
               )}
             </motion.div>

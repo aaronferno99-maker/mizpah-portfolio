@@ -1,3 +1,4 @@
+import { uploadMedia } from '../siteApi';
 import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -90,6 +91,8 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
   const [releaseAt, setReleaseAt] = useState('');
   const [videoUrl, setVideoUrl] = useState('https://www.youtube.com/watch?v=FWpoERNO9_s');
   const [selectedFile, setSelectedFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   const [importedQuestions, setImportedQuestions] = useState([]);
   const [importStatus, setImportStatus] = useState('');
@@ -144,12 +147,12 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
     const file = event.target.files?.[0];
     if (!file) return;
     const sizeMB = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
-    const previewUrl = URL.createObjectURL(file);
+    setUploadError('');
     setSelectedFile({
+      file,
       fileName: file.name,
       fileSize:
         file.size < 1024 * 1024 ? `${Math.max(1, Math.round(file.size / 1024))} KB` : sizeMB,
-      previewUrl,
     });
     if (!title) {
       setTitle(file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' '));
@@ -167,12 +170,27 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
     setQuestions((prev) => [...prev, createEmptyQuestion('Direct')]);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || uploading) return;
 
     const finalType = type === 'import' ? 'quiz' : type;
     const isQuiz = finalType === 'quiz';
+
+    // Upload the chosen file first, so students can open it too
+    let previewUrl;
+    if (!isQuiz && selectedFile) {
+      setUploading(true);
+      setUploadError('');
+      try {
+        previewUrl = await uploadMedia(selectedFile.file, selectedFile.fileName);
+      } catch (error) {
+        setUploadError(error.message);
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
 
     const finalQuestions =
       type === 'import'
@@ -252,12 +270,17 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
             questions: finalQuestions,
           }
         : {}),
-      ...(finalType === 'video' ? { videoUrl: videoUrl.trim(), ...(selectedFile || {}) } : {}),
+      ...(finalType === 'video' ? {
+            videoUrl: videoUrl.trim(),
+            ...(selectedFile
+              ? { fileName: selectedFile.fileName, fileSize: selectedFile.fileSize, previewUrl }
+              : {}),
+          } : {}),
       ...(finalType === 'material'
         ? {
             fileName: selectedFile?.fileName || `${title.trim().replace(/\s+/g, '_')}.pdf`,
             fileSize: selectedFile?.fileSize || '1.8 MB',
-            previewUrl: selectedFile?.previewUrl,
+            previewUrl,
             flipbookPages: [
               {
                 pageNumber: 1,
@@ -285,7 +308,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
         ? {
             fileName: selectedFile?.fileName || `${title.trim().replace(/\s+/g, '_')}.pptx`,
             fileSize: selectedFile?.fileSize || '3.2 MB',
-            previewUrl: selectedFile?.previewUrl,
+            previewUrl,
             slides: [
               {
                 title: title.trim(),
@@ -988,11 +1011,17 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
             </button>
             <button
               type="submit"
+              disabled={uploading}
               className="clay-pill-purple px-6 py-2.5 text-sm font-extrabold cursor-pointer"
             >
-              Publish to Student Portal
+              {uploading ? 'Uploading…' : 'Publish to Student Portal'}
             </button>
           </div>
+          {uploadError && (
+            <p role="alert" className="text-end text-xs font-bold text-red-700">
+              {uploadError}
+            </p>
+          )}
         </form>
       </div>
     </dialog>

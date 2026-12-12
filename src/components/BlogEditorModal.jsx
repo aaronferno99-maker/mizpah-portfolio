@@ -148,7 +148,13 @@ export default function BlogEditorModal({
     const resolvedDay = postForm.day.trim() || getDayNameFromIsoDate(resolvedDate) || defaultDay;
 
     const built = {
-      id: editingPostId || `post-${Date.now()}`,
+      id:
+        editingPostId ||
+        `post-${postForm.title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .slice(0, 60)
+          .replace(/^-|-$/g, '')}-${Date.now().toString(36)}`,
       title: postForm.title.trim(),
       category: postForm.category.trim() || 'Literary Notes',
       date: resolvedDate,
@@ -296,6 +302,7 @@ export default function BlogEditorModal({
             <button
               type="button"
               onClick={() => {
+                if (!window.confirm('Replace the whole blog with the original content for every visitor?')) return;
                 onResetBlogData();
                 flashNotice('Restored default Blog content & visuals.');
               }}

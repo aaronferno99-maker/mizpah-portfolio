@@ -62,7 +62,7 @@ const QUIZ_ROADMAP_STAGES = [
     subtitle: '3D Flashcards for Strategic Essentialism, Third Space & Karisal Seemai',
     targetNav: 'flashcards',
     targetPaper: 'All',
-    cta: 'Launch Flashcards',
+    cta: 'Open Revision',
     dotColor: '#ec4899',
   },
   {
@@ -187,7 +187,7 @@ export default function StudentOverviewLanding({
                       className="rounded-full bg-white/90 px-4 py-2.5 text-xs font-extrabold text-violet-900 shadow-sm hover:bg-white cursor-pointer"
                     >
                       <Layers className="me-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
-                      Revise Exam Flashcards
+                      Open Revision (Flashcards)
                     </button>
                   </>
                 )}
@@ -333,8 +333,8 @@ export default function StudentOverviewLanding({
           },
           {
             id: 'flashcards',
-            title: 'Flashcards Page',
-            desc: '3D keyword cards, authors, years & exam tips',
+            title: 'Revision',
+            desc: 'Flashcards for every topic',
             cardClass: 'clay-card-lavender',
             icon: Layers,
             iconColor: 'bg-violet-600',

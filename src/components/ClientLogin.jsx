@@ -1,0 +1,138 @@
+import { useEffect, useRef, useState } from 'react';
+import { LogIn, X } from 'lucide-react';
+import { signIn } from '../lms/lmsApi';
+
+export default function ClientLogin({ open, onClose, onLogin }) {
+  const dialogRef = useRef(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  const handleClose = () => {
+    setPassword('');
+    setError('');
+    onClose();
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await signIn({ email: email.trim(), password, role: 'instructor' });
+      if (result.user) {
+        setPassword('');
+        onLogin(result.user);
+      } else {
+        setError(result.message);
+      }
+    } catch {
+      setError('Sign-in did not go through. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inputStyle = {
+    backgroundColor: 'var(--bg-elevated)',
+    border: '1px solid var(--border-strong)',
+    color: 'var(--text-primary)',
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="client-login-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        handleClose();
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl p-6 shadow-2xl backdrop:bg-black/65"
+      style={{
+        backgroundColor: 'var(--bg-surface)',
+        border: '1px solid var(--border-strong)',
+        color: 'var(--text-primary)',
+      }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="client-login-title" className="text-xl font-extrabold">
+            Client Login
+          </h2>
+          <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+            Sign in to add, edit or remove anything on this website.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleClose}
+          aria-label="Close client login"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full cursor-pointer"
+          style={inputStyle}
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <div>
+          <label htmlFor="client-email" className="mb-1.5 block text-sm font-bold">
+            Email
+          </label>
+          <input
+            id="client-email"
+            type="email"
+            required
+            autoComplete="username"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className="min-h-11 w-full rounded-xl px-3.5 text-sm"
+            style={inputStyle}
+          />
+        </div>
+        <div>
+          <label htmlFor="client-password" className="mb-1.5 block text-sm font-bold">
+            Password
+          </label>
+          <input
+            id="client-password"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="min-h-11 w-full rounded-xl px-3.5 text-sm"
+            style={inputStyle}
+          />
+        </div>
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl px-3.5 py-2.5 text-sm font-semibold"
+            style={{ backgroundColor: 'var(--error-bg)', color: 'var(--error)' }}
+          >
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={busy}
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-bold cursor-pointer"
+          style={{ backgroundColor: '#ff7a00', color: '#1a0d00' }}
+        >
+          <LogIn className="h-4 w-4" aria-hidden="true" />
+          {busy ? 'Please wait…' : 'Sign In'}
+        </button>
+      </form>
+    </dialog>
+  );
+}

@@ -38,6 +38,7 @@ import LmsNotificationBar, { LmsNotificationDrawer } from './LmsNotificationBar'
 import LmsUploadModal from './LmsUploadModal';
 import QuizPlayerModal from './QuizPlayerModal';
 import FlashcardStudio from './FlashcardStudio';
+import TopicGrid, { groupByTopic } from './TopicGrid';
 import InteractivePptModal from './InteractivePptModal';
 import InteractiveFlipbookModal from './InteractiveFlipbookModal';
 import StudentOverviewLanding from './StudentOverviewLanding';
@@ -46,7 +47,7 @@ import { computeLevelFromScore, diagnoseStudentSubjects } from './lmsData';
 const SIDEBAR_ITEMS = [
   { id: 'dashboard', label: 'Overview', icon: Home },
   { id: 'quizzes', label: 'Quizzes', icon: ClipboardCheck },
-  { id: 'flashcards', label: 'Flashcards', icon: Layers },
+  { id: 'flashcards', label: 'Revision', icon: Layers },
   { id: 'materials', label: 'Materials & Videos', icon: BookOpen },
   { id: 'analysis', label: 'Analysis', icon: BarChart3 },
 ];
@@ -54,7 +55,7 @@ const SIDEBAR_ITEMS = [
 const TOP_SECTION_TABS = [
   { id: 'dashboard', label: 'Overview', icon: Home },
   { id: 'quizzes', label: 'Quizzes', icon: ClipboardCheck },
-  { id: 'flashcards', label: 'Flashcards', icon: Layers },
+  { id: 'flashcards', label: 'Revision', icon: Layers },
   { id: 'materials', label: 'Materials & Videos', icon: BookOpen },
   { id: 'analysis', label: 'Analysis', icon: BarChart3 },
 ];
@@ -94,6 +95,7 @@ export default function LmsDashboard({
   const [activeNav, setActiveNav] = useState('dashboard');
   const [paperFilter, setPaperFilter] = useState('All'); // 'All' | 'Paper 1' | 'Paper 2'
   const [contentFilter, setContentFilter] = useState('all');
+  const [topicFilter, setTopicFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
   const [uploadModal, setUploadModal] = useState({ open: false, type: 'quiz' });
@@ -140,17 +142,30 @@ export default function LmsDashboard({
     setActiveNav(navId);
     setMobileSidebarOpen(false);
     if (nextPaper) setPaperFilter(nextPaper);
+    setTopicFilter('');
     if (navId === 'quizzes') setContentFilter('quiz');
     else if (navId === 'materials') setContentFilter('all');
     else if (navId === 'dashboard') setContentFilter('all');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const quizTopics = useMemo(
+    () =>
+      groupByTopic(
+        lmsState.contents.filter(
+          (c) => c.type === 'quiz' && (paperFilter === 'All' || c.paper === paperFilter)
+        )
+      ),
+    [lmsState.contents, paperFilter]
+  );
+  const quizTopic = quizTopics.some((t) => t.name === topicFilter) ? topicFilter : '';
+
   const filteredContents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return lmsState.contents.filter((item) => {
       if (paperFilter !== 'All' && item.paper !== paperFilter) return false;
       if (activeNav === 'quizzes' && item.type !== 'quiz') return false;
+      if (activeNav === 'quizzes' && quizTopic && (item.subject || 'General') !== quizTopic) return false;
       if (activeNav === 'materials') {
         if (item.type === 'quiz') return false;
         if (contentFilter !== 'all' && item.type !== contentFilter) return false;
@@ -165,7 +180,7 @@ export default function LmsDashboard({
       }
       return true;
     });
-  }, [activeNav, contentFilter, lmsState.contents, paperFilter, searchQuery]);
+  }, [activeNav, contentFilter, lmsState.contents, paperFilter, quizTopic, searchQuery]);
 
   const quizCount = lmsState.contents.filter((c) => c.type === 'quiz').length;
   const videoCount = lmsState.contents.filter((c) => c.type === 'video').length;
@@ -202,6 +217,7 @@ export default function LmsDashboard({
   };
 
   const handleDeleteContent = (itemId) => {
+    if (!window.confirm('Remove this for every student?')) return;
     onUpdateState((prev) => ({
       ...prev,
       contents: prev.contents.filter((c) => c.id !== itemId),
@@ -303,18 +319,46 @@ export default function LmsDashboard({
   const handleAddFlashcard = (newCard) => {
     onUpdateState((prev) => ({
       ...prev,
-      flashcards: [newCard, ...(prev.flashcards || [])],
-      notifications: [
+      flashcards: [...(prev.flashcards || []), newCard],
+      // A blank row is announced by nobody until it is filled in
+      notifications: !newCard.keyword ? prev.notifications : [
         {
           id: `notif-${Date.now()}`,
-          title: 'New Flashcard Added',
-          message: `Added exam keyword "${newCard.keyword}" to ${newCard.paper} Flashcards.`,
+          title: 'New Revision Flashcard Added',
+          message: `Added keyword "${newCard.keyword}" to ${newCard.paper} Revision Deck.`,
           time: 'Just now',
           kind: 'flashcard',
           unread: true,
         },
         ...prev.notifications,
       ],
+    }));
+  };
+
+  const handleUpdateFlashcard = (cardId, patch) => {
+    onUpdateState((prev) => ({
+      ...prev,
+      flashcards: (prev.flashcards || []).map((c) =>
+        c.id === cardId ? { ...c, ...patch } : c
+      ),
+    }));
+  };
+
+  const handleDeleteFlashcard = (cardId) => {
+    onUpdateState((prev) => ({
+      ...prev,
+      flashcards: (prev.flashcards || []).filter((c) => c.id !== cardId),
+    }));
+  };
+
+  const handleUpdateFlashcardSet = (flashcardSet) => {
+    onUpdateState((prev) => ({ ...prev, flashcardSet }));
+  };
+
+  const handleClearAllFlashcards = () => {
+    onUpdateState((prev) => ({
+      ...prev,
+      flashcards: [],
     }));
   };
 
@@ -959,15 +1003,23 @@ export default function LmsDashboard({
             )}
 
             {/* ============================================================
-                FLASHCARDS VIEW (Opens directly when clicking "Flashcards")
+                REVISION & PORTRAIT FLASHCARDS VIEW
                 ============================================================ */}
             {activeNav === 'flashcards' && (
               <div ref={flashcardsSectionRef}>
                 <FlashcardStudio
                   flashcards={lmsState.flashcards || []}
+                  flashcardSet={lmsState.flashcardSet}
                   paperFilter={paperFilter}
-                  isInstructor={isInstructor}
-                  onAddFlashcard={handleAddFlashcard}
+                  topicFilter={topicFilter}
+                  onSelectTopic={setTopicFilter}
+                  {...(isInstructor && {
+                    onUpdateSet: handleUpdateFlashcardSet,
+                    onAddFlashcard: handleAddFlashcard,
+                    onUpdateFlashcard: handleUpdateFlashcard,
+                    onDeleteFlashcard: handleDeleteFlashcard,
+                    onClearAllFlashcards: handleClearAllFlashcards,
+                  })}
                 />
               </div>
             )}
@@ -1011,6 +1063,23 @@ export default function LmsDashboard({
                   )}
                 </div>
 
+                {activeNav === 'quizzes' && (
+                  <div className="mt-5">
+                    <h4 className="mb-3 text-sm font-extrabold text-indigo-950">Choose a topic</h4>
+                    <TopicGrid
+                      kind="quiz"
+                      topics={quizTopics}
+                      total={quizTopics.reduce((sum, t) => sum + t.count, 0)}
+                      selected={quizTopic}
+                      onSelect={setTopicFilter}
+                      onRevise={(name) => {
+                        handleSelectNav('flashcards');
+                        setTopicFilter(name);
+                      }}
+                    />
+                  </div>
+                )}
+
                 {activeNav === 'materials' && (
                   <div className="mt-4 flex flex-wrap gap-1.5">
                     {CONTENT_FILTERS.map((f) => (
@@ -1030,7 +1099,7 @@ export default function LmsDashboard({
                   </div>
                 )}
 
-                <ul className="mt-4 space-y-2.5" role="list">
+                <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
                   {filteredContents.map((item) => {
                     const badge = getContentBadgeStyle(item.type);
                     const Icon = badge.icon;
@@ -1040,39 +1109,64 @@ export default function LmsDashboard({
                     return (
                       <li
                         key={item.id}
-                        className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fdf9f6] p-3 border border-violet-100/80 transition-colors hover:bg-violet-50/70"
+                        className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-violet-200/80 bg-[#fdf9f6] p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:bg-violet-50/70 hover:shadow-md"
                       >
-                        <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
-                          <div
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-md"
-                            style={{ background: badge.bg }}
-                          >
-                            <Icon className="h-5 w-5" aria-hidden="true" />
+                        <div className="space-y-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-md"
+                              style={{ background: badge.bg }}
+                            >
+                              <Icon className="h-5 w-5" aria-hidden="true" />
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-extrabold text-violet-800">
+                                {item.paper}
+                              </span>
+                              <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-600 border border-slate-200">
+                                {item.duration}
+                              </span>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-extrabold text-indigo-950">
+
+                          <div>
+                            <p className="text-[11px] font-extrabold uppercase tracking-wider text-violet-700">
+                              {item.subject || item.module || item.type.toUpperCase()}
+                            </p>
+                            <h4 className="mt-1 line-clamp-2 text-sm font-extrabold leading-snug text-indigo-950">
                               {item.title}
+                            </h4>
+                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                              {item.description}
                             </p>
-                            <p className="truncate text-xs text-slate-500">
-                              <span className="font-bold text-violet-700">{item.paper}</span> •{' '}
-                              {item.type.toUpperCase()} • {item.duration}
-                              {item.isLocked ? ' • Locked' : ''}
-                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {item.type === 'quiz' && item.questions?.length ? (
+                              <span className="rounded-full bg-amber-100/80 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
+                                {item.questions.length} Qs • 6-Format Ready
+                              </span>
+                            ) : null}
+                            {prevQuiz && (
+                              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                                {prevQuiz.pct}% • Explain
+                              </span>
+                            )}
+                            {!prevQuiz && isCompleted && (
+                              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                                Done
+                              </span>
+                            )}
+                            {item.isLocked && (
+                              <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-bold text-rose-800">
+                                Locked
+                              </span>
+                            )}
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                          {prevQuiz && (
-                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                              {prevQuiz.pct}% • Explain
-                            </span>
-                          )}
-                          {!prevQuiz && isCompleted && (
-                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                              Done
-                            </span>
-                          )}
-
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-violet-100 pt-3">
                           {isInstructor && item.type === 'quiz' && (
                             <div className="flex items-center gap-1">
                               <label className="visually-hidden" htmlFor={`timer-${item.id}`}>
@@ -1108,35 +1202,37 @@ export default function LmsDashboard({
                             </div>
                           )}
 
-                          <button
-                            type="button"
-                            onClick={() => handleOpenContent(item)}
-                            className="flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-extrabold text-violet-800 shadow-sm hover:bg-violet-100 cursor-pointer"
-                          >
-                            <Play className="h-3.5 w-3.5 fill-violet-700" aria-hidden="true" />
-                            <span>
-                              {item.type === 'quiz'
-                                ? prevQuiz
-                                  ? 'Revise / Retake'
-                                  : 'Take Test'
-                                : item.type === 'material'
-                                ? 'Flipbook'
-                                : item.type === 'ppt'
-                                ? 'Launch PPT'
-                                : 'Watch'}
-                            </span>
-                          </button>
-
-                          {isInstructor && (
+                          <div className="ms-auto flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => handleDeleteContent(item.id)}
-                              aria-label={`Delete ${item.title}`}
-                              className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-rose-600 shadow-sm hover:bg-rose-50 cursor-pointer"
+                              onClick={() => handleOpenContent(item)}
+                              className="flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-extrabold text-violet-800 shadow-sm hover:bg-violet-100 cursor-pointer"
                             >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Play className="h-3.5 w-3.5 fill-violet-700" aria-hidden="true" />
+                              <span>
+                                {item.type === 'quiz'
+                                  ? prevQuiz
+                                    ? 'Revise / Retake'
+                                    : 'Take Test'
+                                  : item.type === 'material'
+                                  ? 'Flipbook'
+                                  : item.type === 'ppt'
+                                  ? 'Launch PPT'
+                                  : 'Watch'}
+                              </span>
                             </button>
-                          )}
+
+                            {isInstructor && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteContent(item.id)}
+                                aria-label={`Delete ${item.title}`}
+                                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-rose-600 shadow-sm hover:bg-rose-50 cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </li>
                     );

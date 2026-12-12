@@ -357,6 +357,7 @@ export default function PortfolioEditorModal({
             <button
               type="button"
               onClick={() => {
+                if (!window.confirm('Replace the whole portfolio with the original content for every visitor?')) return;
                 onResetData();
                 setSavedNotice('Restored original CV data.');
               }}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { ArrowLeft, Edit3 } from 'lucide-react';
 import Navbar from './components/Navbar';
@@ -11,94 +11,105 @@ import ContactSection from './components/ContactSection';
 import BlogPage from './components/BlogPage';
 import BlogEditorModal from './components/BlogEditorModal';
 import PortfolioEditorModal from './components/PortfolioEditorModal';
+import ClientLogin from './components/ClientLogin';
+import ClientEditBar from './components/ClientEditBar';
 import LmsLogin from './lms/LmsLogin';
 import LmsDashboard from './lms/LmsDashboard';
 import ProfessorSetup from './lms/ProfessorSetup';
 import { INITIAL_LMS_DATA } from './lms/lmsData';
+import { EMPTY_LOCAL, mergeLmsState, splitLmsState } from './lms/lmsState';
 import { listStudents, restoreUser, reviewStudent, signOut } from './lms/lmsApi';
+import { useSharedContent } from './useSharedContent';
+import { SITE_URL, pageMeta, postSlug, readRoute, routePath } from './site';
 import { INITIAL_BLOG_DATA } from './data/blogData';
 import * as defaultCvData from './data/cvData';
 
-const LMS_STORAGE_KEY = 'mizpah_lms_state_v3';
-const OLD_USER_STORAGE_KEY = 'mizpah_lms_user_v3';
-const PORTFOLIO_STORAGE_KEY = 'mizpah_portfolio_data_v1';
-const BLOG_STORAGE_KEY = 'mizpah_blog_data_v4';
+const LMS_LOCAL_KEY = 'mizpah_lms_local_v1';
 
-function getInitialPortfolioData() {
-  return {
-    profile: defaultCvData.profile,
-    education: defaultCvData.education,
-    qualifyingExams: defaultCvData.qualifyingExams,
-    experience: defaultCvData.experience,
-    journalArticles: defaultCvData.journalArticles,
-    proceedingsChapters: defaultCvData.proceedingsChapters,
-    icssrAndCreative: defaultCvData.icssrAndCreative,
-    papersPresented: defaultCvData.papersPresented,
-    talksAndProjects: defaultCvData.talksAndProjects,
-    certifications: defaultCvData.certifications,
-    fdps: defaultCvData.fdps,
-    workshops: defaultCvData.workshops,
-    conferencesAttended: defaultCvData.conferencesAttended,
-    seminarsAttended: defaultCvData.seminarsAttended,
-    awards: defaultCvData.awards,
-    extraHonors: defaultCvData.extraHonors,
-    positionsAndMemberships: defaultCvData.positionsAndMemberships,
-    references: defaultCvData.references,
-  };
+// Where earlier versions of this site kept edits, in the browser only
+const EARLIER_KEYS = {
+  portfolio: 'mizpah_portfolio_data_v1',
+  blog: 'mizpah_blog_data_v4',
+  lms: 'mizpah_lms_state_v3',
+};
+const EARLIER_DONE_KEY = 'mizpah_earlier_edits_done';
+
+const DEFAULT_PORTFOLIO = {
+  profile: defaultCvData.profile,
+  education: defaultCvData.education,
+  qualifyingExams: defaultCvData.qualifyingExams,
+  experience: defaultCvData.experience,
+  journalArticles: defaultCvData.journalArticles,
+  proceedingsChapters: defaultCvData.proceedingsChapters,
+  icssrAndCreative: defaultCvData.icssrAndCreative,
+  papersPresented: defaultCvData.papersPresented,
+  talksAndProjects: defaultCvData.talksAndProjects,
+  certifications: defaultCvData.certifications,
+  fdps: defaultCvData.fdps,
+  workshops: defaultCvData.workshops,
+  conferencesAttended: defaultCvData.conferencesAttended,
+  seminarsAttended: defaultCvData.seminarsAttended,
+  awards: defaultCvData.awards,
+  extraHonors: defaultCvData.extraHonors,
+  positionsAndMemberships: defaultCvData.positionsAndMemberships,
+  references: defaultCvData.references,
+};
+
+const DEFAULT_LMS = {
+  contents: INITIAL_LMS_DATA.contents,
+  flashcards: INITIAL_LMS_DATA.flashcards,
+  weeklyActivity: INITIAL_LMS_DATA.weeklyActivity,
+  notifications: INITIAL_LMS_DATA.notifications,
+};
+
+function readJson(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
 }
 
-function loadInitialPortfolioData() {
+function writeStorage(key, value) {
   try {
-    const raw = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed?.profile && parsed?.journalArticles) {
-        return parsed;
-      }
-    }
+    localStorage.setItem(key, value);
   } catch {
-    // Fallback to default CV
+    // Ignore storage quota errors
   }
-  return getInitialPortfolioData();
 }
 
-function loadInitialLmsState() {
-  try {
-    const raw = localStorage.getItem(LMS_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed?.contents && parsed?.students && parsed?.flashcards) {
-        return {
-          ...parsed,
-          notifications: (parsed.notifications || []).filter((n) => n.id !== 'notif-1'),
-        };
-      }
-    }
-  } catch {
-    // Fallback to initial state
-  }
-  return {
-    contents: INITIAL_LMS_DATA.contents,
-    students: [],
-    weeklyActivity: INITIAL_LMS_DATA.weeklyActivity,
-    notifications: INITIAL_LMS_DATA.notifications,
-    flashcards: INITIAL_LMS_DATA.flashcards,
-  };
+function loadLmsLocal() {
+  const saved = readJson(LMS_LOCAL_KEY);
+  if (saved) return { ...EMPTY_LOCAL, ...saved };
+  return { ...EMPTY_LOCAL, students: readJson(EARLIER_KEYS.lms)?.students || [] };
 }
 
-function loadInitialBlogData() {
-  try {
-    const raw = localStorage.getItem(BLOG_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed?.posts)) {
-        return { ...INITIAL_BLOG_DATA, ...parsed };
-      }
-    }
-  } catch {
-    // Fallback to initial blog content
+// Edits made in this browser before the site saved them to the database
+function findEarlierEdits() {
+  if (readJson(EARLIER_DONE_KEY)) return null;
+  const differs = (value, original) => JSON.stringify(value) !== JSON.stringify(original);
+  const found = {};
+  const portfolio = readJson(EARLIER_KEYS.portfolio);
+  if (portfolio?.profile && portfolio.journalArticles && differs(portfolio, DEFAULT_PORTFOLIO)) {
+    found.portfolio = portfolio;
   }
-  return INITIAL_BLOG_DATA;
+  const blog = readJson(EARLIER_KEYS.blog);
+  if (Array.isArray(blog?.posts) && differs(blog, INITIAL_BLOG_DATA)) found.blog = blog;
+  const lms = readJson(EARLIER_KEYS.lms);
+  if (
+    Array.isArray(lms?.contents) &&
+    Array.isArray(lms.flashcards) &&
+    (differs(lms.contents, DEFAULT_LMS.contents) || differs(lms.flashcards, DEFAULT_LMS.flashcards))
+  ) {
+    found.lms = {
+      // Files picked in an earlier version were never uploaded, so their links no longer open
+      contents: lms.contents.map((item) =>
+        item.previewUrl?.startsWith('blob:') ? { ...item, previewUrl: undefined } : item
+      ),
+      flashcards: lms.flashcards,
+    };
+  }
+  return Object.keys(found).length ? found : null;
 }
 
 const SETUP_HASH = '#professor-setup=';
@@ -118,63 +129,92 @@ const SECTION_DEFAULT_EDITOR_MAP = {
 };
 
 export default function App() {
-  const [view, setView] = useState(() =>
-    typeof window !== 'undefined' && window.location.hash === '#lms' ? 'lms' : 'portfolio'
+  const [route, setRoute] = useState(() =>
+    readRoute(window.location.pathname, window.location.hash)
   );
-  const [portfolioSection, setPortfolioSection] = useState('home');
-  const [portfolioData, setPortfolioData] = useState(loadInitialPortfolioData);
-  const [blogData, setBlogData] = useState(loadInitialBlogData);
+  const { view, section: portfolioSection } = route;
+  const [setupCode, setSetupCode] = useState(readSetupCode);
+  const [clientLoginOpen, setClientLoginOpen] = useState(false);
+  const [lmsUser, setLmsUser] = useState(null);
+  const [lmsReady, setLmsReady] = useState(false);
+  const [roster, setRoster] = useState({ approved: [], pending: [] });
+  const [rosterError, setRosterError] = useState('');
+  const [lmsLocal, setLmsLocal] = useState(loadLmsLocal);
+  const [earlierEdits, setEarlierEdits] = useState(findEarlierEdits);
   const [editorState, setEditorState] = useState({ open: false, section: 'journalArticles' });
   const [blogEditorState, setBlogEditorState] = useState({
     open: false,
     tab: 'posts',
     postId: null,
   });
-  const [selectedBlogPostId, setSelectedBlogPostId] = useState(null);
-  const [setupCode, setSetupCode] = useState(readSetupCode);
-  const [lmsUser, setLmsUser] = useState(null);
-  const [lmsReady, setLmsReady] = useState(false);
-  const [roster, setRoster] = useState({ approved: [], pending: [] });
-  const [rosterError, setRosterError] = useState('');
-  const [lmsState, setLmsState] = useState(loadInitialLmsState);
+
+  const isProfessor = lmsUser?.role === 'instructor';
+  const portfolio = useSharedContent('portfolio', {
+    defaults: DEFAULT_PORTFOLIO,
+    canSave: isProfessor,
+    cache: true,
+  });
+  const blog = useSharedContent('blog', {
+    defaults: INITIAL_BLOG_DATA,
+    canSave: isProfessor,
+    cache: true,
+  });
+  const lms = useSharedContent('lms', {
+    defaults: DEFAULT_LMS,
+    enabled: Boolean(lmsUser),
+    canSave: isProfessor,
+  });
+  const sources = [portfolio, blog, lms];
+  const { data: portfolioData, setData: setPortfolioData } = portfolio;
+  const { data: blogData, setData: setBlogData } = blog;
+
+  // Only the signed-in client can edit, and only once the saved content has loaded
+  const canEdit = isProfessor && portfolio.loaded && blog.loaded;
+  const saveStatus =
+    ['load-error', 'error', 'saving', 'saved'].find((s) => sources.some((c) => c.status === s)) ||
+    'idle';
 
   useEffect(() => {
-    try {
-      localStorage.setItem(BLOG_STORAGE_KEY, JSON.stringify(blogData));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [blogData]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(PORTFOLIO_STORAGE_KEY, JSON.stringify(portfolioData));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [portfolioData]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(LMS_STORAGE_KEY, JSON.stringify(lmsState));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [lmsState]);
-
-  useEffect(() => {
-    try {
-      localStorage.removeItem(OLD_USER_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
-    }
     restoreUser()
       .then(setLmsUser)
       .catch(() => setLmsUser(null))
       .finally(() => setLmsReady(true));
   }, []);
 
-  const isProfessor = lmsUser?.role === 'instructor';
+  useEffect(() => {
+    writeStorage(LMS_LOCAL_KEY, JSON.stringify(lmsLocal));
+  }, [lmsLocal]);
+
+  // Keep the address bar, page title and browser history in step
+  const navigate = useCallback((next, scroll = 'instant') => {
+    const path = routePath(next);
+    if (window.location.pathname !== path || window.location.hash) {
+      window.history.pushState(null, '', path);
+    }
+    setRoute(next);
+    if (scroll) window.scrollTo({ top: 0, behavior: scroll });
+  }, []);
+
+  useEffect(() => {
+    if (window.location.hash === '#lms') window.history.replaceState(null, '', '/lms/');
+    const onLocationChange = () => {
+      if (readSetupCode()) setSetupCode(readSetupCode());
+      setRoute(readRoute(window.location.pathname, window.location.hash));
+    };
+    window.addEventListener('popstate', onLocationChange);
+    window.addEventListener('hashchange', onLocationChange);
+    return () => {
+      window.removeEventListener('popstate', onLocationChange);
+      window.removeEventListener('hashchange', onLocationChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    const meta = pageMeta(route, portfolioData, blogData);
+    document.title = meta.title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', SITE_URL + meta.path);
+  }, [blogData, portfolioData, route]);
 
   const refreshRoster = useCallback(async () => {
     try {
@@ -206,13 +246,38 @@ export default function App() {
     }
   };
 
-  const handleLmsLogout = async () => {
+  const handleSignOut = async () => {
+    if (isProfessor) {
+      const saved = await Promise.all(sources.map((c) => c.save()));
+      if (
+        saved.includes(false) &&
+        !window.confirm('Your last change is not saved yet. Sign out and lose it?')
+      ) {
+        return;
+      }
+    }
+    setEditorState((prev) => ({ ...prev, open: false }));
+    setBlogEditorState((prev) => ({ ...prev, open: false }));
     setLmsUser(null);
     setRoster({ approved: [], pending: [] });
     await signOut();
   };
 
-  // Accounts come from the database; quiz progress is still kept in this browser.
+  const lmsState = useMemo(() => mergeLmsState(lms.data, lmsLocal), [lms.data, lmsLocal]);
+  const lmsStateRef = useRef({ shared: lms.data, local: lmsLocal });
+  useEffect(() => {
+    lmsStateRef.current = { shared: lms.data, local: lmsLocal };
+  }, [lms.data, lmsLocal]);
+
+  const updateLmsState = (updater) => {
+    const { shared, local } = lmsStateRef.current;
+    const next = splitLmsState(updater(mergeLmsState(shared, local)), shared, local, isProfessor);
+    lmsStateRef.current = next;
+    setLmsLocal(next.local);
+    if (isProfessor) lms.setData(next.shared);
+  };
+
+  // Accounts and content come from the database; quiz progress is still kept in this browser.
   const dashboardState = useMemo(() => {
     const sameEmail = (a, b) => a.email.toLowerCase() === b.email.toLowerCase();
     const accounts = isProfessor ? roster.approved : lmsUser ? [lmsUser] : [];
@@ -229,27 +294,10 @@ export default function App() {
     };
   }, [isProfessor, lmsState, lmsUser, roster]);
 
-  useEffect(() => {
-    const onHashChange = () => {
-      if (window.location.hash === '#lms') setView('lms');
-      if (readSetupCode()) setSetupCode(readSetupCode());
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  const openLms = () => navigate({ view: 'lms', section: 'home', postSlug: '' });
 
-  const openLms = () => {
-    window.history.replaceState(null, '', '#lms');
-    setView('lms');
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  };
-
-  const openPortfolio = (section = 'home') => {
-    window.history.replaceState(null, '', '#overview');
-    setView('portfolio');
-    setPortfolioSection(section);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  };
+  const openPortfolio = (section = 'home') =>
+    navigate({ view: 'portfolio', section, postSlug: '' });
 
   const handleSetupDone = (signedInUser) => {
     setSetupCode('');
@@ -257,10 +305,30 @@ export default function App() {
     openLms();
   };
 
-  const handleNavigateSection = (sectionId) => {
-    setPortfolioSection(sectionId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleNavigateSection = (sectionId) =>
+    navigate({ view: 'portfolio', section: sectionId, postSlug: '' }, 'smooth');
+
+  const handleSelectPost = (post) =>
+    navigate(
+      { view: 'portfolio', section: 'blog', postSlug: post ? postSlug(post) : '' },
+      null
+    );
+
+  const finishEarlierEdits = () => {
+    writeStorage(EARLIER_DONE_KEY, 'true');
+    setEarlierEdits(null);
   };
+
+  const handleUseEarlierEdits = () => {
+    if (earlierEdits.portfolio) setPortfolioData((prev) => ({ ...prev, ...earlierEdits.portfolio }));
+    if (earlierEdits.blog) setBlogData((prev) => ({ ...prev, ...earlierEdits.blog }));
+    if (earlierEdits.lms) lms.setData((prev) => ({ ...prev, ...earlierEdits.lms }));
+    finishEarlierEdits();
+  };
+
+  // Offered only until the first edit is saved, so it can never replace newer work
+  const offerEarlierEdits =
+    canEdit && lms.loaded && earlierEdits && !sources.some((c) => c.isSavedOnce);
 
   const handleOpenEditor = (sectionOverride) => {
     if (sectionOverride === 'blog' || (!sectionOverride && portfolioSection === 'blog')) {
@@ -273,6 +341,7 @@ export default function App() {
         : SECTION_DEFAULT_EDITOR_MAP[portfolioSection] || 'journalArticles';
     setEditorState({ open: true, section: targetSec });
   };
+  const openEditor = canEdit ? handleOpenEditor : undefined;
 
   const handleOpenBlogEditor = (tab = 'posts', postId = null) => {
     setBlogEditorState({ open: true, tab, postId });
@@ -321,16 +390,22 @@ export default function App() {
           <div className="lms-canvas flex items-center justify-center" role="status">
             Loading…
           </div>
+        ) : lmsUser && !lms.loaded ? (
+          <div className="lms-canvas flex items-center justify-center p-6 text-center" role="status">
+            {lms.status === 'load-error'
+              ? 'The portal could not load. Please check your connection and reload the page.'
+              : 'Loading…'}
+          </div>
         ) : lmsUser ? (
           <LmsDashboard
             user={lmsUser}
             lmsState={dashboardState}
             rosterError={rosterError}
             onReviewStudent={handleReviewStudent}
-            onUpdateState={setLmsState}
-            onLogout={handleLmsLogout}
+            onUpdateState={updateLmsState}
+            onLogout={handleSignOut}
             onBackToPortfolio={() => openPortfolio('home')}
-            onOpenPortfolioEditor={() => handleOpenEditor('journalArticles')}
+            onOpenPortfolioEditor={canEdit ? () => handleOpenEditor('journalArticles') : undefined}
           />
         ) : (
           <LmsLogin
@@ -340,7 +415,14 @@ export default function App() {
         )
       ) : (
         <>
-          <a href="#main-content" className="skip-link">
+          <a
+            href="#main-content"
+            className="skip-link"
+            onClick={(event) => {
+              event.preventDefault();
+              document.getElementById('main-content')?.focus();
+            }}
+          >
             Skip to main content
           </a>
 
@@ -348,7 +430,8 @@ export default function App() {
             activeSection={portfolioSection}
             onNavigateSection={handleNavigateSection}
             onOpenLms={openLms}
-            onOpenEditor={() => handleOpenEditor()}
+            onOpenEditor={openEditor && (() => openEditor())}
+            onOpenClientLogin={isProfessor ? undefined : () => setClientLoginOpen(true)}
           />
 
           <main id="main-content" tabIndex={-1}>
@@ -368,18 +451,20 @@ export default function App() {
                   <span>Back to Home &amp; Research Roadmap</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleOpenEditor()}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-white cursor-pointer"
-                  style={{
-                    backgroundColor: '#ff7a00',
-                    boxShadow: '0 6px 18px rgb(255 122 0 / 0.28)',
-                  }}
-                >
-                  <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Add / Edit / Remove Content</span>
-                </button>
+                {openEditor && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditor()}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                    style={{
+                      backgroundColor: '#ff7a00',
+                      boxShadow: '0 6px 18px rgb(255 122 0 / 0.28)',
+                    }}
+                  >
+                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Add / Edit / Remove Content</span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -388,8 +473,9 @@ export default function App() {
                 <Hero
                   data={portfolioData}
                   onNavigate={handleNavigateSection}
-                  onOpenEditor={handleOpenEditor}
-                  onUpdateHeroImage={handleUpdateHeroImage}
+                  onOpenEditor={openEditor}
+                  onOpenClientLogin={isProfessor ? undefined : () => setClientLoginOpen(true)}
+                  onUpdateHeroImage={canEdit ? handleUpdateHeroImage : undefined}
                 />
                 <ResearchRoadmap data={portfolioData} onNavigate={handleNavigateSection} />
               </>
@@ -399,8 +485,9 @@ export default function App() {
               <BlogPage
                 blogData={blogData}
                 portfolioData={portfolioData}
-                initialSelectedPostId={selectedBlogPostId}
-                onOpenEditor={handleOpenBlogEditor}
+                activePostSlug={route.postSlug}
+                onSelectPost={handleSelectPost}
+                onOpenEditor={canEdit ? handleOpenBlogEditor : undefined}
                 onUpdateBlogHeroImage={(url) =>
                   setBlogData((prev) => ({ ...prev, heroImage: url }))
                 }
@@ -416,31 +503,32 @@ export default function App() {
                     },
                   }))
                 }
-                onUpdatePostImage={handleUpdateBlogPostImage}
-                onDeletePost={(postId) =>
+                onUpdatePostImage={canEdit ? handleUpdateBlogPostImage : undefined}
+                onDeletePost={(postId) => {
+                  if (!window.confirm('Delete this essay from the website?')) return;
                   setBlogData((prev) => ({
                     ...prev,
                     posts: (prev.posts || []).filter((p) => p.id !== postId),
-                  }))
-                }
+                  }));
+                }}
                 onNavigateSection={handleNavigateSection}
                 onOpenLms={openLms}
               />
             )}
 
             {portfolioSection === 'about' && (
-              <ProfileSection data={portfolioData} onEditSection={handleOpenEditor} />
+              <ProfileSection data={portfolioData} onEditSection={openEditor} />
             )}
 
             {portfolioSection === 'publications' && (
-              <PublicationsSection data={portfolioData} onEditSection={handleOpenEditor} />
+              <PublicationsSection data={portfolioData} onEditSection={openEditor} />
             )}
 
             {portfolioSection === 'projects' && (
               <ProjectsAndCredentialsSection
                 data={portfolioData}
                 mode="projects"
-                onEditSection={handleOpenEditor}
+                onEditSection={openEditor}
               />
             )}
 
@@ -448,12 +536,12 @@ export default function App() {
               <ProjectsAndCredentialsSection
                 data={portfolioData}
                 mode="credentials"
-                onEditSection={handleOpenEditor}
+                onEditSection={openEditor}
               />
             )}
 
             {portfolioSection === 'contact' && (
-              <ContactSection data={portfolioData} onEditSection={handleOpenEditor} />
+              <ContactSection data={portfolioData} onEditSection={openEditor} />
             )}
           </main>
 
@@ -477,11 +565,11 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-4 text-xs">
                 <button
                   type="button"
-                  onClick={() => handleOpenEditor()}
+                  onClick={() => (canEdit ? handleOpenEditor() : setClientLoginOpen(true))}
                   className="font-bold underline decoration-dotted underline-offset-4 cursor-pointer"
                   style={{ color: 'var(--accent-strong)' }}
                 >
-                  Edit Portfolio
+                  {canEdit ? 'Edit Portfolio' : 'Client Login'}
                 </button>
                 <button
                   type="button"
@@ -499,17 +587,17 @@ export default function App() {
       )}
 
       {/* Live Portfolio Add / Edit / Remove Studio (Accessible from Researcher Portfolio & Professor LMS Portal) */}
-      <PortfolioEditorModal
+      {canEdit && <PortfolioEditorModal
         open={editorState.open}
         initialSection={editorState.section}
         data={portfolioData}
         onUpdateData={setPortfolioData}
-        onResetData={() => setPortfolioData(getInitialPortfolioData())}
+        onResetData={() => setPortfolioData(DEFAULT_PORTFOLIO)}
         onClose={() => setEditorState((prev) => ({ ...prev, open: false }))}
-      />
+      />}
 
       {/* Blog, Image Upload & YouTube/Instagram/Website Links Studio */}
-      <BlogEditorModal
+      {canEdit && <BlogEditorModal
         open={blogEditorState.open}
         initialTab={blogEditorState.tab}
         initialPostId={blogEditorState.postId}
@@ -520,7 +608,29 @@ export default function App() {
         onUpdateHeroImage={handleUpdateHeroImage}
         onSyncSocialProfileTile={handleSyncSocialProfileTile}
         onClose={() => setBlogEditorState((prev) => ({ ...prev, open: false }))}
+      />}
+
+      <ClientLogin
+        open={clientLoginOpen}
+        onClose={() => setClientLoginOpen(false)}
+        onLogin={(signedInUser) => {
+          setLmsUser(signedInUser);
+          setClientLoginOpen(false);
+        }}
       />
+
+      {isProfessor && (view === 'portfolio' || saveStatus !== 'idle' || offerEarlierEdits) && (
+        <ClientEditBar
+          status={saveStatus}
+          onRetry={() =>
+            sources.forEach((c) => (c.status === 'load-error' ? c.refresh() : c.save()))
+          }
+          onSignOut={view === 'portfolio' ? handleSignOut : undefined}
+          earlierEdits={offerEarlierEdits}
+          onUseEarlier={handleUseEarlierEdits}
+          onSkipEarlier={finishEarlierEdits}
+        />
+      )}
     </MotionConfig>
   );
 }

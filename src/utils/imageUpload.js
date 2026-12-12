@@ -1,8 +1,13 @@
-/**
- * Reads an uploaded image file and resizes/compresses it via Canvas
- * so user-uploaded photos persist reliably inside localStorage.
- */
-export function compressAndReadImageFile(file, maxDimension = 1200, quality = 0.84) {
+import { uploadMedia } from '../siteApi';
+
+/** Shrinks a photo, uploads it and returns its web address. */
+export async function compressAndReadImageFile(file, maxDimension, quality) {
+  const dataUrl = await compressImage(file, maxDimension, quality);
+  const blob = await (await fetch(dataUrl)).blob();
+  return uploadMedia(blob, `image.${blob.type === 'image/jpeg' ? 'jpg' : blob.type.split('/')[1]}`);
+}
+
+function compressImage(file, maxDimension = 1200, quality = 0.84) {
   return new Promise((resolve, reject) => {
     if (!file) {
       reject(new Error('No file selected.'));

@@ -41,7 +41,13 @@ import {
   normalizeExternalUrl,
 } from '../utils/imageUpload';
 import { playGearOpenChime, playGearTickSound } from '../lms/soundEffects';
+import { postSlug } from '../site';
 import { InstagramIcon, YouTubeIcon } from './SocialBrandIcons';
+
+function scrollToSection(event, id) {
+  event.preventDefault();
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 function SocialBadgeIcon({ platform = '' }) {
   const lower = platform.toLowerCase();
@@ -80,7 +86,8 @@ function getShortestCircularOffset(index, activeIndex, total) {
 export default function BlogPage({
   blogData,
   portfolioData,
-  initialSelectedPostId,
+  activePostSlug,
+  onSelectPost,
   onOpenEditor,
   onUpdateBlogHeroImage,
   onUpdateArticleCustomBody,
@@ -102,9 +109,11 @@ export default function BlogPage({
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [researchSubFilter, setResearchSubFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activePost, setActivePost] = useState(() =>
-    initialSelectedPostId ? posts.find((p) => p.id === initialSelectedPostId) || null : null
-  );
+  // The open essay comes from the page address, so each essay has its own link
+  const activePost = activePostSlug
+    ? dialPosts.find((p) => postSlug(p) === activePostSlug) || null
+    : null;
+  const setActivePost = onSelectPost;
   const [activeResearchArticle, setActiveResearchArticle] = useState(null);
   const [editingArticleMode, setEditingArticleMode] = useState(false);
   const [articleDraft, setArticleDraft] = useState({ abstract: '', fullText: '' });
@@ -137,14 +146,11 @@ export default function BlogPage({
   }, [activeDialIndex, dialPosts.length]);
 
   useEffect(() => {
-    if (initialSelectedPostId) {
-      const idx = dialPosts.findIndex((p) => p.id === initialSelectedPostId);
-      if (idx >= 0) {
-        setActiveDialIndex(idx);
-        setActivePost(dialPosts[idx]);
-      }
+    if (activePostSlug) {
+      const idx = dialPosts.findIndex((p) => postSlug(p) === activePostSlug);
+      if (idx >= 0) setActiveDialIndex(idx);
     }
-  }, [initialSelectedPostId, dialPosts]);
+  }, [activePostSlug, dialPosts]);
 
   useEffect(() => {
     const dialog = readerDialogRef.current;
@@ -318,14 +324,16 @@ export default function BlogPage({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eadfd2] bg-[#fcf9f4] px-4 py-2 text-center text-[11px] font-semibold text-[#5a3b26] sm:px-8">
           <div className="mx-auto flex flex-wrap items-center justify-center gap-2">
             <span>{blog.promoBanner}</span>
-            <button
-              type="button"
-              onClick={() => onOpenEditor('posts')}
-              className="inline-flex items-center gap-1 font-extrabold text-[#3d200d] underline decoration-amber-700/50 underline-offset-2 cursor-pointer"
-            >
-              <span>Write / Edit Post</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </button>
+            {onOpenEditor && (
+              <button
+                type="button"
+                onClick={() => onOpenEditor('posts')}
+                className="inline-flex items-center gap-1 font-extrabold text-[#3d200d] underline decoration-amber-700/50 underline-offset-2 cursor-pointer"
+              >
+                <span>Write / Edit Post</span>
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </button>
+            )}
           </div>
           {uploadNotice && (
             <span
@@ -371,18 +379,21 @@ export default function BlogPage({
                 </button>
                 <a
                   href="#blog-clock-dial"
+                  onClick={(e) => scrollToSection(e, 'blog-clock-dial')}
                   className="font-semibold text-[#f3e3d3] no-underline hover:text-white"
                 >
                   Clockwork Dial
                 </a>
                 <a
                   href="#blog-essays-archive"
+                  onClick={(e) => scrollToSection(e, 'blog-essays-archive')}
                   className="font-semibold text-[#f3e3d3] no-underline hover:text-white"
                 >
                   All Essays
                 </a>
                 <a
                   href="#blog-social-hub"
+                  onClick={(e) => scrollToSection(e, 'blog-social-hub')}
                   className="font-semibold text-[#f3e3d3] no-underline hover:text-white"
                 >
                   Social &amp; Media
@@ -395,23 +406,27 @@ export default function BlogPage({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onOpenEditor('posts')}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#fffaf3] px-3.5 py-1.5 text-xs font-extrabold text-[#2e1608] shadow transition-transform hover:scale-[1.03] cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Write Essay</span>
-                </button>
+                {onOpenEditor && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenEditor('posts')}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#fffaf3] px-3.5 py-1.5 text-xs font-extrabold text-[#2e1608] shadow transition-transform hover:scale-[1.03] cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Write Essay</span>
+                  </button>
+                )}
 
-                <button
-                  type="button"
-                  onClick={() => onOpenEditor('social')}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/20 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-md hover:bg-black/35 cursor-pointer"
-                >
-                  <Edit3 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                  <span>Edit &amp; Links</span>
-                </button>
+                {onOpenEditor && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenEditor('social')}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/20 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-md hover:bg-black/35 cursor-pointer"
+                  >
+                    <Edit3 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                    <span>Edit &amp; Links</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -457,30 +472,34 @@ export default function BlogPage({
                   <span>Research Article ({allResearchArticles.length})</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenEditor('hero')}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur-md hover:bg-white/20 cursor-pointer"
-                >
-                  <Edit3 className="h-3.5 w-3.5 text-amber-200" aria-hidden="true" />
-                  <span>Edit Blog Page</span>
-                </button>
+                {onOpenEditor && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenEditor('hero')}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur-md hover:bg-white/20 cursor-pointer"
+                  >
+                    <Edit3 className="h-3.5 w-3.5 text-amber-200" aria-hidden="true" />
+                    <span>Edit Blog Page</span>
+                  </button>
+                )}
 
-                <label className="inline-flex min-h-11 items-center gap-2 rounded-full border border-amber-300/45 bg-amber-950/55 px-4 py-2 text-xs font-bold text-amber-100 backdrop-blur-md hover:bg-amber-900/70 cursor-pointer">
-                  <Camera className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                  <span>Upload Hero Image</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = '';
-                      handleQuickImageUpload(f, onUpdateBlogHeroImage, 'Blog Hero Image');
-                    }}
-                    className="sr-only"
-                    aria-label="Upload new Blog Hero banner image"
-                  />
-                </label>
+                {onOpenEditor && (
+                  <label className="inline-flex min-h-11 items-center gap-2 rounded-full border border-amber-300/45 bg-amber-950/55 px-4 py-2 text-xs font-bold text-amber-100 backdrop-blur-md hover:bg-amber-900/70 cursor-pointer">
+                    <Camera className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                    <span>Upload Hero Image</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        handleQuickImageUpload(f, onUpdateBlogHeroImage, 'Blog Hero Image');
+                      }}
+                      className="sr-only"
+                      aria-label="Upload new Blog Hero banner image"
+                    />
+                  </label>
+                )}
               </div>
             </div>
 
@@ -849,25 +868,29 @@ export default function BlogPage({
             </p>
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => onOpenEditor('posts')}
-                className="inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[#3f210e] py-1.5 pl-5 pr-2 text-xs font-extrabold text-white shadow-md transition-transform hover:scale-[1.03] cursor-pointer sm:text-sm"
-              >
-                <span>{blog.showcaseCtaLabel || 'Write or Edit Journal'}</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#fffaf3] text-[#3f210e]">
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              </button>
+              {onOpenEditor && (
+                <button
+                  type="button"
+                  onClick={() => onOpenEditor('posts')}
+                  className="inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[#3f210e] py-1.5 pl-5 pr-2 text-xs font-extrabold text-white shadow-md transition-transform hover:scale-[1.03] cursor-pointer sm:text-sm"
+                >
+                  <span>{blog.showcaseCtaLabel || 'Write or Edit Journal'}</span>
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#fffaf3] text-[#3f210e]">
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => onOpenEditor('hero')}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#d6c5b3] bg-white px-4 py-2 text-xs font-bold text-[#3f210e] hover:bg-[#f5ece0] cursor-pointer"
-              >
-                <ImagePlus className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
-                <span>Update Journal Header &amp; Cover</span>
-              </button>
+              {onOpenEditor && (
+                <button
+                  type="button"
+                  onClick={() => onOpenEditor('hero')}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#d6c5b3] bg-white px-4 py-2 text-xs font-bold text-[#3f210e] hover:bg-[#f5ece0] cursor-pointer"
+                >
+                  <ImagePlus className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+                  <span>Update Journal Header &amp; Cover</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -932,14 +955,16 @@ export default function BlogPage({
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={() => onOpenEditor('posts')}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#3f210e] px-4 py-2 text-xs font-bold text-white shadow cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Add Blog Post</span>
-              </button>
+              {onOpenEditor && (
+                <button
+                  type="button"
+                  onClick={() => onOpenEditor('posts')}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#3f210e] px-4 py-2 text-xs font-bold text-white shadow cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Add Blog Post</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -1197,26 +1222,28 @@ export default function BlogPage({
                           <span>Read Full Essay</span>
                         </button>
 
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => onOpenEditor('posts', post.id)}
-                            className="inline-flex items-center gap-1 rounded-full border border-[#d6c5b3] bg-[#faf5ee] px-3 py-1.5 text-xs font-bold text-[#3f210e] hover:bg-[#efe4d6] cursor-pointer"
-                          >
-                            <Edit3 className="h-3 w-3" aria-hidden="true" />
-                            <span>Edit</span>
-                          </button>
-                          {onDeletePost && (
+                        {onOpenEditor && (
+                          <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => onDeletePost(post.id)}
-                              aria-label={`Delete ${post.title}`}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                              onClick={() => onOpenEditor('posts', post.id)}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#d6c5b3] bg-[#faf5ee] px-3 py-1.5 text-xs font-bold text-[#3f210e] hover:bg-[#efe4d6] cursor-pointer"
                             >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Edit3 className="h-3 w-3" aria-hidden="true" />
+                              <span>Edit</span>
                             </button>
-                          )}
-                        </div>
+                            {onDeletePost && (
+                              <button
+                                type="button"
+                                onClick={() => onDeletePost(post.id)}
+                                aria-label={`Delete ${post.title}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </footer>
                   </div>
@@ -1242,14 +1269,16 @@ export default function BlogPage({
               </h2>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onOpenEditor('social')}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#3f210e] px-4 py-2 text-xs font-extrabold text-white shadow cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Edit / Add YouTube, Insta &amp; Websites</span>
-            </button>
+            {onOpenEditor && (
+              <button
+                type="button"
+                onClick={() => onOpenEditor('social')}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#3f210e] px-4 py-2 text-xs font-extrabold text-white shadow cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Edit / Add YouTube, Insta &amp; Websites</span>
+              </button>
+            )}
           </div>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -1322,18 +1351,20 @@ export default function BlogPage({
                 <h2 id="blog-reader-title" className="text-2xl font-extrabold leading-tight sm:text-3xl">
                   {activePost.title}
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const id = activePost.id;
-                    setActivePost(null);
-                    onOpenEditor('posts', id);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#d6c5b3] bg-white px-3.5 py-1.5 text-xs font-bold text-[#3f210e] hover:bg-[#f5ece0] cursor-pointer"
-                >
-                  <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Edit / Modify Content</span>
-                </button>
+                {onOpenEditor && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const id = activePost.id;
+                      setActivePost(null);
+                      onOpenEditor('posts', id);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#d6c5b3] bg-white px-3.5 py-1.5 text-xs font-bold text-[#3f210e] hover:bg-[#f5ece0] cursor-pointer"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Edit / Modify Content</span>
+                  </button>
+                )}
               </div>
 
               <div className="space-y-4 text-sm leading-relaxed text-[#463123] sm:text-base">
@@ -1494,7 +1525,7 @@ export default function BlogPage({
               </button>
             </div>
 
-            {editingArticleMode ? (
+            {editingArticleMode && onOpenEditor ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1566,14 +1597,16 @@ export default function BlogPage({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eadfd4] pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setEditingArticleMode(true)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#d6c5b3] bg-white px-4 py-2 text-xs font-bold text-[#3f210e] hover:bg-[#f5ece0] cursor-pointer"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Edit / Paste Full Article Content</span>
-                  </button>
+                  {onOpenEditor && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingArticleMode(true)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#d6c5b3] bg-white px-4 py-2 text-xs font-bold text-[#3f210e] hover:bg-[#f5ece0] cursor-pointer"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Edit / Paste Full Article Content</span>
+                    </button>
+                  )}
 
                   {activeResearchArticle.doi && (
                     <a

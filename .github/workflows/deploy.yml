@@ -3,6 +3,9 @@ name: Deploy Mizpah R Portfolio & LMS to GitHub Pages
 on:
   push:
     branches: ['main']
+  # Every night at 2 AM in India, so Google gets the client's latest edits
+  schedule:
+    - cron: '30 20 * * *'
   workflow_dispatch:
 
 permissions:
