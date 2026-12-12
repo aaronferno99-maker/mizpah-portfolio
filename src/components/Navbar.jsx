@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Edit3, LogIn, Menu, Moon, Sun, X } from 'lucide-react';
+import { Edit3, Menu, Moon, Sun, X } from 'lucide-react';
 import { SECTION_PATHS } from '../site';
 
 const NAV_LINKS = [
@@ -11,6 +11,10 @@ const NAV_LINKS = [
   { id: 'credentials', label: 'Credentials' },
   { id: 'contact', label: 'Contact' },
 ];
+
+// The client login has no visible button: pressing the logo this many times in a row opens it
+const SECRET_PRESSES = 5;
+const SECRET_GAP_MS = 1000;
 
 function getSystemScheme() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -36,6 +40,7 @@ export default function Navbar({
   const headerRef = useRef(null);
   const innerRef = useRef(null);
   const menuRef = useRef(null);
+  const logoPressesRef = useRef({ count: 0, last: 0 });
   const [isWide, setIsWide] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [effectiveScheme, setEffectiveScheme] = useState(() =>
@@ -171,13 +176,25 @@ export default function Navbar({
     }
   };
 
+  const handleLogoClick = (event) => {
+    handleNavClick(event, 'home');
+    const presses = logoPressesRef.current;
+    const now = Date.now();
+    presses.count = now - presses.last < SECRET_GAP_MS ? presses.count + 1 : 1;
+    presses.last = now;
+    if (presses.count >= SECRET_PRESSES) {
+      presses.count = 0;
+      onOpenClientLogin?.();
+    }
+  };
+
   return (
     <header ref={headerRef} className="site-header is-wide">
       <div className="header-pill">
         <div ref={innerRef} className="header-inner">
           <a
             href={SECTION_PATHS.home}
-            onClick={(e) => handleNavClick(e, 'home')}
+            onClick={handleLogoClick}
             className="inline-flex items-center gap-2 text-base font-extrabold tracking-tight no-underline sm:text-lg"
             style={{ color: 'var(--text-primary)' }}
           >
@@ -257,22 +274,6 @@ export default function Navbar({
               >
                 <Edit3 className="h-3.5 w-3.5" style={{ color: 'var(--accent-strong)' }} aria-hidden="true" />
                 <span className="hidden sm:inline">Edit</span>
-              </button>
-            )}
-
-            {onOpenClientLogin && (
-              <button
-                type="button"
-                onClick={onOpenClientLogin}
-                className="hidden min-h-10 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold cursor-pointer sm:inline-flex"
-                style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-strong)',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Client Login</span>
               </button>
             )}
 

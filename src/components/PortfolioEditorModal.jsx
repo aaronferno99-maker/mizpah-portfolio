@@ -31,7 +31,6 @@ function getEmptyForm(section) {
         credentials: 'MA, MPhil, PhD',
         designation: '',
         institution: '',
-        mobile: '',
         email: '',
       };
     case 'journalArticles':
@@ -234,7 +233,6 @@ export default function PortfolioEditorModal({
         credentials: form.credentials.trim(),
         designation: form.designation.trim(),
         institution: form.institution.trim(),
-        mobile: form.mobile.trim(),
         email: form.email.trim(),
       };
     } else if (section === 'fdps' || section === 'workshops' || section === 'positionsAndMemberships') {
@@ -662,25 +660,16 @@ export default function PortfolioEditorModal({
                     required
                     value={form.institution || ''}
                     onChange={(e) => setForm((f) => ({ ...f, institution: e.target.value }))}
-                    placeholder="Institution & Address *"
+                    placeholder="Institution *"
                     className="clay-input min-h-10! py-1.5! text-xs!"
                   />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="tel"
-                      value={form.mobile || ''}
-                      onChange={(e) => setForm((f) => ({ ...f, mobile: e.target.value }))}
-                      placeholder="Mobile (+91 ...)"
-                      className="clay-input min-h-10! py-1.5! text-xs!"
-                    />
-                    <input
-                      type="email"
-                      value={form.email || ''}
-                      onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                      placeholder="Email Address"
-                      className="clay-input min-h-10! py-1.5! text-xs!"
-                    />
-                  </div>
+                  <input
+                    type="email"
+                    value={form.email || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                    placeholder="Email Address"
+                    className="clay-input min-h-10! py-1.5! text-xs!"
+                  />
                 </>
               )}
 

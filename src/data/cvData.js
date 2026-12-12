@@ -4,10 +4,7 @@ export const profile = {
   role: "UGC Senior Research Fellow • PhD Scholar in English",
   institution: "Manonmaniam Sundaranar University, Tirunelveli",
   location: "Nagercoil, Tamil Nadu, India",
-  address: "E1/7, ISRO Housing Colony, Simon Nagar, Nagercoil – 629 004, Tamil Nadu",
-  mobile: "+91 94877 81285",
   email: "mizpahrobin@gmail.com",
-  dob: "13/04/1999",
   nationality: "Indian",
   languages: ["English", "Tamil"],
   summary:
@@ -702,8 +699,7 @@ export const references = [
     credentials: "MA, MPhil, PhD",
     designation:
       "Dean, Faculty of Indian and Other Languages; Chair, School of Languages; Director, Centre for International Affairs and Diaspora Studies; Professor and Head, Department of English",
-    institution: "Manonmaniam Sundaranar University, Abishekapatti, Tirunelveli – 627 012",
-    mobile: "+91 94434 83513",
+    institution: "Manonmaniam Sundaranar University, Tirunelveli",
     email: "prabahar@msuniv.ac.in",
   },
   {
@@ -711,8 +707,7 @@ export const references = [
     name: "Dr. V. L. Jayapaul",
     credentials: "MA, BEd, MPhil, PhD, MBA",
     designation: "Associate Professor & Head, PG & Research Department of English",
-    institution: "St. Joseph’s College (Autonomous), Tiruchirappalli – 620 002",
-    mobile: "+91 98949 66269",
+    institution: "St. Joseph’s College (Autonomous), Tiruchirappalli",
     email: "jayaapaul@gmail.com",
   },
   {
@@ -720,8 +715,7 @@ export const references = [
     name: "Dr. J. John Love Joy",
     credentials: "MA, PGDTE, MPhil, PhD",
     designation: "Associate Professor, PG & Research Department of English",
-    institution: "St. Joseph’s College (Autonomous), Tiruchirappalli – 620 002",
-    mobile: "+91 94435 59689",
+    institution: "St. Joseph’s College (Autonomous), Tiruchirappalli",
     email: "johnljoy@gmail.com",
   },
   {
@@ -729,8 +723,7 @@ export const references = [
     name: "Dr. J. Subitha Persis",
     credentials: "MA, MPhil, BEd, PhD",
     designation: "Associate Professor & Head, Department of English",
-    institution: "Women’s Christian College, Nagercoil – 629 001",
-    mobile: "+91 94433 54203",
+    institution: "Women’s Christian College, Nagercoil",
     email: "jamessubithapersis@gmail.com",
   },
 ];

@@ -84,6 +84,19 @@ function loadLmsLocal() {
   return { ...EMPTY_LOCAL, students: readJson(EARLIER_KEYS.lms)?.students || [] };
 }
 
+// Phone numbers, addresses and date of birth were removed from the site; keep old copies from bringing them back
+function withoutPrivateDetails({ profile, references, ...rest }) {
+  const { mobile: _mobile, address: _address, dob: _dob, ...publicProfile } = profile;
+  return {
+    profile: publicProfile,
+    ...rest,
+    references: (references || []).map(({ mobile: _refMobile, ...referee }) => ({
+      ...referee,
+      institution: (referee.institution || '').replace(/, Abishekapatti| – \d{3} \d{3}/g, ''),
+    })),
+  };
+}
+
 // Edits made in this browser before the site saved them to the database
 function findEarlierEdits() {
   if (readJson(EARLIER_DONE_KEY)) return null;
@@ -95,8 +108,9 @@ function findEarlierEdits() {
     ...originals.filter((original) => !items.some((item) => item.id === original.id)),
   ];
   const found = {};
-  const portfolio = readJson(EARLIER_KEYS.portfolio);
-  if (portfolio?.profile && portfolio.journalArticles && differs(portfolio, DEFAULT_PORTFOLIO)) {
+  const storedPortfolio = readJson(EARLIER_KEYS.portfolio);
+  const portfolio = storedPortfolio?.profile && withoutPrivateDetails(storedPortfolio);
+  if (portfolio?.journalArticles && differs(portfolio, DEFAULT_PORTFOLIO)) {
     found.portfolio = portfolio;
   }
   const blog = readJson(EARLIER_KEYS.blog);
@@ -482,7 +496,6 @@ export default function App() {
                   data={portfolioData}
                   onNavigate={handleNavigateSection}
                   onOpenEditor={openEditor}
-                  onOpenClientLogin={isProfessor ? undefined : () => setClientLoginOpen(true)}
                   onUpdateHeroImage={canEdit ? handleUpdateHeroImage : undefined}
                 />
                 <ResearchRoadmap data={portfolioData} onNavigate={handleNavigateSection} />
@@ -571,14 +584,16 @@ export default function App() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-4 text-xs">
-                <button
-                  type="button"
-                  onClick={() => (canEdit ? handleOpenEditor() : setClientLoginOpen(true))}
-                  className="font-bold underline decoration-dotted underline-offset-4 cursor-pointer"
-                  style={{ color: 'var(--accent-strong)' }}
-                >
-                  {canEdit ? 'Edit Portfolio' : 'Client Login'}
-                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditor()}
+                    className="font-bold underline decoration-dotted underline-offset-4 cursor-pointer"
+                    style={{ color: 'var(--accent-strong)' }}
+                  >
+                    Edit Portfolio
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={openLms}

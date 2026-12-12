@@ -5,9 +5,8 @@ import {
   CheckCircle2,
   Edit3,
   ExternalLink,
+  Languages,
   Mail,
-  MapPin,
-  Phone,
   Send,
   UserCheck,
 } from 'lucide-react';
@@ -265,13 +264,6 @@ export default function ContactSection({ data, onEditSection }) {
                 </p>
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs font-medium">
                   <a
-                    href={`tel:${refItem.mobile.replace(/\s+/g, '')}`}
-                    className="underline decoration-dotted underline-offset-4"
-                    style={{ color: 'var(--accent-cyan)' }}
-                  >
-                    {refItem.mobile}
-                  </a>
-                  <a
                     href={`mailto:${refItem.email}`}
                     className="underline decoration-dotted underline-offset-4"
                     style={{ color: 'var(--accent-strong)' }}
@@ -324,41 +316,19 @@ export default function ContactSection({ data, onEditSection }) {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Phone
-                    className="mt-0.5 h-5 w-5 shrink-0"
-                    style={{ color: 'var(--accent-cyan)' }}
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <dt className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                      Mobile
-                    </dt>
-                    <dd>
-                      <a
-                        href={`tel:${profile.mobile.replace(/\s+/g, '')}`}
-                        className="font-mono font-semibold"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        {profile.mobile}
-                      </a>
-                    </dd>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin
+                  <Languages
                     className="mt-0.5 h-5 w-5 shrink-0"
                     style={{ color: 'var(--accent-strong)' }}
                     aria-hidden="true"
                   />
                   <div>
                     <dt className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                      Address &amp; Languages
+                      Languages
                     </dt>
                     <dd style={{ color: 'var(--text-secondary)' }}>
-                      {profile.address}
+                      {profile.languages.join(', ')}
                       <span className="mt-1 block text-xs" style={{ color: 'var(--text-muted)' }}>
-                        Languages: {profile.languages.join(', ')} • Nationality: {profile.nationality}
+                        Nationality: {profile.nationality}
                       </span>
                     </dd>
                   </div>
