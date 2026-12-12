@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('color-scheme');
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) {
+            meta.content = stored === 'light' || stored === 'dark' ? stored : 'dark';
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <title>Mizpah R — Academic Portfolio &amp; Curriculum Vitae</title>
+    <meta
+      name="description"
+      content="Portfolio and Curriculum Vitae of Mizpah R, UGC Senior Research Fellow and PhD Scholar in English at Manonmaniam Sundaranar University, Tirunelveli."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

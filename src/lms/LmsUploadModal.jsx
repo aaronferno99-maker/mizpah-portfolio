@@ -1,0 +1,1000 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  BookOpen,
+  CalendarClock,
+  Clock,
+  FileSpreadsheet,
+  FileText,
+  Plus,
+  Presentation,
+  Trash2,
+  UploadCloud,
+  Video,
+  X,
+} from 'lucide-react';
+import { SUBJECT_FOCUS_GUIDES } from './lmsData';
+import {
+  QUESTION_TYPES,
+  downloadSampleExcelTemplate,
+  downloadSampleWordTextTemplate,
+  parseQuizFile,
+} from './quizImportParser';
+
+const UPLOAD_TYPES = [
+  { id: 'quiz', label: 'Quiz (6 Formats)', icon: Plus },
+  { id: 'import', label: 'Excel / Word Quiz', icon: FileSpreadsheet },
+  { id: 'video', label: 'YouTube Video', icon: Video },
+  { id: 'material', label: 'PDF Flipbook', icon: BookOpen },
+  { id: 'ppt', label: 'Interactive PPT', icon: Presentation },
+];
+
+const AR_DEFAULT_OPTIONS = [
+  'Both (A) and (R) are true and (R) is the correct explanation of (A).',
+  'Both (A) and (R) are true, but (R) is not the correct explanation of (A).',
+  '(A) is true, but (R) is false.',
+  '(A) is false, but (R) is true.',
+];
+
+const STATEMENT_DEFAULT_OPTIONS = [
+  'Both Statement I and Statement II are true.',
+  'Both Statement I and Statement II are false.',
+  'Statement I is true, but Statement II is false.',
+  'Statement I is false, but Statement II is true.',
+];
+
+function createEmptyQuestion(questionType = 'Direct') {
+  return {
+    questionType,
+    prompt:
+      questionType === 'Assertion & Reason'
+        ? 'Given below are two statements, one labelled as Assertion (A) and the other as Reason (R):'
+        : questionType === 'Statement Type'
+        ? 'Read Statement I and Statement II carefully and select the correct answer:'
+        : questionType === 'Match the Following'
+        ? 'Match List I with List II:'
+        : questionType === 'Chronological Order'
+        ? 'Arrange the following in chronological order (earliest to latest):'
+        : questionType === 'Ascending / Descending Order'
+        ? 'Arrange the following items in ascending order:'
+        : '',
+    assertion: '',
+    reason: '',
+    statement1: '',
+    statement2: '',
+    listIText: '(a) Item 1 | (b) Item 2 | (c) Item 3 | (d) Item 4',
+    listIIText: '(i) Match A | (ii) Match B | (iii) Match C | (iv) Match D',
+    itemsText: '(i) First | (ii) Second | (iii) Third | (iv) Fourth',
+    orderDirection: 'Ascending Order',
+    options:
+      questionType === 'Assertion & Reason'
+        ? [...AR_DEFAULT_OPTIONS]
+        : questionType === 'Statement Type'
+        ? [...STATEMENT_DEFAULT_OPTIONS]
+        : ['', '', '', ''],
+    correctIndex: 0,
+    explanation: '',
+    keywords: '',
+  };
+}
+
+export default function LmsUploadModal({ open, initialType = 'quiz', onClose, onPublish }) {
+  const dialogRef = useRef(null);
+  const [type, setType] = useState(initialType);
+  const [paper, setPaper] = useState('Paper 2');
+  const [subject, setSubject] = useState('Literary Theory & Postcolonialism');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [duration, setDuration] = useState('');
+  const [timerMinutes, setTimerMinutes] = useState(10);
+  const [releaseMode, setReleaseMode] = useState('now');
+  const [releaseAt, setReleaseAt] = useState('');
+  const [videoUrl, setVideoUrl] = useState('https://www.youtube.com/watch?v=FWpoERNO9_s');
+  const [selectedFile, setSelectedFile] = useState(null);
+
+  const [importedQuestions, setImportedQuestions] = useState([]);
+  const [importStatus, setImportStatus] = useState('');
+
+  const [questions, setQuestions] = useState([createEmptyQuestion('Direct')]);
+
+  const [flipbookBody, setFlipbookBody] = useState(
+    'Analyze the primary text through {{Key Concept}} to identify historical tensions and narrative form.'
+  );
+  const [termEntry, setTermEntry] = useState({
+    term: 'Key Concept',
+    definition: '',
+    year: '1994',
+    author: '',
+    book: '',
+    analysisApplication: '',
+  });
+  const [slideBullet, setSlideBullet] = useState('');
+
+  useEffect(() => {
+    setType(initialType);
+  }, [initialType]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  const handleImportQuizFile = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setImportStatus('Parsing file...');
+    try {
+      const res = await parseQuizFile(file);
+      setImportedQuestions(res.questions);
+      setImportStatus(
+        res.questions.length > 0
+          ? `Imported ${res.questions.length} questions from ${res.format} (${file.name})!`
+          : `No questions detected in ${file.name}. Use the 6-format Excel/Word template.`
+      );
+      if (!title) {
+        setTitle(file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' '));
+      }
+    } catch {
+      setImportStatus('Could not parse this file. Please try .xlsx, .csv, .docx, or .txt.');
+    }
+  };
+
+  const handleFileChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const sizeMB = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
+    const previewUrl = URL.createObjectURL(file);
+    setSelectedFile({
+      fileName: file.name,
+      fileSize:
+        file.size < 1024 * 1024 ? `${Math.max(1, Math.round(file.size / 1024))} KB` : sizeMB,
+      previewUrl,
+    });
+    if (!title) {
+      setTitle(file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' '));
+    }
+  };
+
+  const handleChangeQuestionType = (qIdx, nextType) => {
+    const template = createEmptyQuestion(nextType);
+    setQuestions((prev) =>
+      prev.map((q, i) => (i === qIdx ? { ...template, explanation: q.explanation } : q))
+    );
+  };
+
+  const handleAddQuestion = () => {
+    setQuestions((prev) => [...prev, createEmptyQuestion('Direct')]);
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (!title.trim()) return;
+
+    const finalType = type === 'import' ? 'quiz' : type;
+    const isQuiz = finalType === 'quiz';
+
+    const finalQuestions =
+      type === 'import'
+        ? importedQuestions.length > 0
+          ? importedQuestions
+          : [
+              {
+                id: `imp-fallback-${Date.now()}`,
+                questionType: 'Direct',
+                prompt: `Sample imported question for ${title.trim()}`,
+                options: ['Option A', 'Option B', 'Option C', 'Option D'],
+                correctIndex: 0,
+                explanation: 'Uploaded from Excel/Word test package.',
+                keywords: [subject],
+              },
+            ]
+        : questions.map((q, idx) => {
+            const extra = {};
+            if (q.questionType === 'Assertion & Reason') {
+              extra.assertion = q.assertion;
+              extra.reason = q.reason;
+            } else if (q.questionType === 'Statement Type') {
+              extra.statement1 = q.statement1;
+              extra.statement2 = q.statement2;
+            } else if (q.questionType === 'Match the Following') {
+              extra.listI = q.listIText.split('|').map((s) => s.trim()).filter(Boolean);
+              extra.listII = q.listIIText.split('|').map((s) => s.trim()).filter(Boolean);
+            } else if (
+              q.questionType === 'Chronological Order' ||
+              q.questionType === 'Ascending / Descending Order'
+            ) {
+              extra.sequenceItems = q.itemsText.split('|').map((s) => s.trim()).filter(Boolean);
+              extra.orderDirection = q.orderDirection;
+            }
+
+            return {
+              id: `q-${Date.now()}-${idx}`,
+              questionType: q.questionType,
+              prompt: q.prompt.trim() || `Question ${idx + 1}`,
+              ...extra,
+              options: q.options.map((o, j) => o.trim() || `Option ${j + 1}`),
+              correctIndex: q.correctIndex,
+              explanation:
+                q.explanation.trim() || 'Review the corresponding Paper notes and theorist citation.',
+              keywords: q.keywords
+                ? q.keywords.split(',').map((k) => k.trim()).filter(Boolean)
+                : [q.questionType, subject],
+            };
+          });
+
+    const newItem = {
+      id: `${finalType}-${Date.now()}`,
+      type: finalType,
+      paper,
+      subject,
+      title: title.trim(),
+      module: `${paper} • ${subject}`,
+      description:
+        description.trim() ||
+        `Published by Professor Mizpah R (${paper} — ${subject}) for student revision.`,
+      duration:
+        duration.trim() ||
+        (isQuiz
+          ? `${timerMinutes} mins`
+          : finalType === 'ppt'
+          ? '3 slides'
+          : finalType === 'video'
+          ? '20:00'
+          : 'Interactive Flipbook'),
+      uploadedBy: 'Mizpah R',
+      createdAt: 'Just now',
+      ...(isQuiz
+        ? {
+            timerMinutes: Number(timerMinutes) || 10,
+            releaseAt: releaseMode === 'scheduled' && releaseAt ? releaseAt : null,
+            isLocked: false,
+            questions: finalQuestions,
+          }
+        : {}),
+      ...(finalType === 'video' ? { videoUrl: videoUrl.trim(), ...(selectedFile || {}) } : {}),
+      ...(finalType === 'material'
+        ? {
+            fileName: selectedFile?.fileName || `${title.trim().replace(/\s+/g, '_')}.pdf`,
+            fileSize: selectedFile?.fileSize || '1.8 MB',
+            previewUrl: selectedFile?.previewUrl,
+            flipbookPages: [
+              {
+                pageNumber: 1,
+                heading: title.trim(),
+                paragraphs: [flipbookBody],
+              },
+            ],
+            terms: [
+              {
+                term: termEntry.term.trim() || 'Key Concept',
+                definition:
+                  termEntry.definition.trim() ||
+                  'Core critical concept uploaded by Professor Mizpah R.',
+                year: termEntry.year.trim() || '2025',
+                author: termEntry.author.trim() || 'Core Scholar',
+                book: termEntry.book.trim() || title.trim(),
+                analysisApplication:
+                  termEntry.analysisApplication.trim() ||
+                  'Apply this concept to textual close-reading and exam essays.',
+              },
+            ],
+          }
+        : {}),
+      ...(finalType === 'ppt'
+        ? {
+            fileName: selectedFile?.fileName || `${title.trim().replace(/\s+/g, '_')}.pptx`,
+            fileSize: selectedFile?.fileSize || '3.2 MB',
+            previewUrl: selectedFile?.previewUrl,
+            slides: [
+              {
+                title: title.trim(),
+                badge: `Slide 01 • ${paper}`,
+                summary: description.trim() || `Interactive motion & sound deck for ${subject}.`,
+                bullets: [
+                  slideBullet.trim() || `Core framework and exam keywords for ${subject}.`,
+                  'Use Next/Prev or audio narration to revise key literary arguments.',
+                ],
+                speakerNote: description.trim() || `Focus on ${subject} key terms for exam prep.`,
+              },
+            ],
+          }
+        : {}),
+    };
+
+    onPublish(newItem);
+    setTitle('');
+    setDescription('');
+    setDuration('');
+    setSelectedFile(null);
+    setImportedQuestions([]);
+    setImportStatus('');
+    onClose();
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="upload-dialog-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className="clay-dialog max-w-3xl!"
+    >
+      <div className="p-6 sm:p-8">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-violet-700">
+              Professor Upload Studio
+            </p>
+            <h2 id="upload-dialog-title" className="mt-1 text-2xl font-extrabold text-indigo-950">
+              Publish Directly to Student Portal
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close upload studio"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-indigo-950 shadow-sm hover:bg-violet-100 cursor-pointer"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Upload Type Tabs */}
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {UPLOAD_TYPES.map((item) => {
+            const Icon = item.icon;
+            const active = type === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setType(item.id)}
+                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-xs font-bold transition-all cursor-pointer ${
+                  active
+                    ? 'clay-pill-purple text-white'
+                    : 'bg-white text-indigo-950 shadow-sm hover:bg-violet-50'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="upload-paper" className="mb-1 block text-xs font-bold text-indigo-950">
+                UGC-NET Paper
+              </label>
+              <select
+                id="upload-paper"
+                value={paper}
+                onChange={(e) => setPaper(e.target.value)}
+                className="clay-input"
+              >
+                <option value="Paper 1">Paper 1 (General Teaching &amp; Research)</option>
+                <option value="Paper 2">Paper 2 (English Literature)</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="upload-subject" className="mb-1 block text-xs font-bold text-indigo-950">
+                Subject / Focus Area
+              </label>
+              <select
+                id="upload-subject"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="clay-input"
+              >
+                {Object.keys(SUBJECT_FOCUS_GUIDES).map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="upload-title" className="mb-1 block text-xs font-bold text-indigo-950">
+              Title <span aria-hidden="true">*</span>
+            </label>
+            <input
+              id="upload-title"
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g., Paper 2 Full UGC-NET 6-Format Test"
+              className="clay-input"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="upload-desc" className="mb-1 block text-xs font-bold text-indigo-950">
+              Description
+            </label>
+            <textarea
+              id="upload-desc"
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Instructions or learning summary..."
+              className="clay-input"
+            />
+          </div>
+
+          {/* Quiz Timing & Release Controls */}
+          {(type === 'quiz' || type === 'import') && (
+            <div className="clay-card-lavender grid gap-4 p-4 sm:grid-cols-3">
+              <div>
+                <label
+                  htmlFor="quiz-timer-mins"
+                  className="mb-1 flex items-center gap-1 text-xs font-extrabold text-indigo-950"
+                >
+                  <Clock className="h-3.5 w-3.5 text-violet-700" aria-hidden="true" />
+                  Quiz Timer (mins)
+                </label>
+                <input
+                  id="quiz-timer-mins"
+                  type="number"
+                  min={1}
+                  max={180}
+                  value={timerMinutes}
+                  onChange={(e) => setTimerMinutes(e.target.value)}
+                  className="clay-input min-h-10! py-1.5! text-sm!"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="quiz-release-mode"
+                  className="mb-1 flex items-center gap-1 text-xs font-extrabold text-indigo-950"
+                >
+                  <CalendarClock className="h-3.5 w-3.5 text-violet-700" aria-hidden="true" />
+                  Release Timing
+                </label>
+                <select
+                  id="quiz-release-mode"
+                  value={releaseMode}
+                  onChange={(e) => setReleaseMode(e.target.value)}
+                  className="clay-input min-h-10! py-1.5! text-xs!"
+                >
+                  <option value="now">Release Immediately</option>
+                  <option value="scheduled">Schedule Release Time</option>
+                </select>
+              </div>
+
+              {releaseMode === 'scheduled' && (
+                <div>
+                  <label
+                    htmlFor="quiz-release-at"
+                    className="mb-1 block text-xs font-extrabold text-indigo-950"
+                  >
+                    Release Date &amp; Time
+                  </label>
+                  <input
+                    id="quiz-release-at"
+                    type="datetime-local"
+                    required
+                    value={releaseAt}
+                    onChange={(e) => setReleaseAt(e.target.value)}
+                    className="clay-input min-h-10! py-1.5! text-xs!"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Excel / Word File Importer (All 6 Formats Supported) */}
+          {type === 'import' && (
+            <div className="space-y-3 rounded-2xl border-2 border-dashed border-violet-300 bg-violet-50/70 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-extrabold text-indigo-950">
+                  Upload Excel (.xlsx/.csv) or Word (.docx/.txt) in All 6 Exam Formats
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={downloadSampleExcelTemplate}
+                    className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-violet-800 shadow-sm hover:bg-violet-100 cursor-pointer"
+                  >
+                    Sample Excel (6 Formats)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadSampleWordTextTemplate}
+                    className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-violet-800 shadow-sm hover:bg-violet-100 cursor-pointer"
+                  >
+                    Sample Word Format (6 Formats)
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {QUESTION_TYPES.map((qt) => (
+                  <span
+                    key={qt}
+                    className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-extrabold text-violet-800"
+                  >
+                    {qt}
+                  </span>
+                ))}
+              </div>
+
+              <label
+                htmlFor="quiz-import-file"
+                className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl bg-white/80 p-4 text-center"
+              >
+                <FileSpreadsheet className="h-7 w-7 text-violet-600" aria-hidden="true" />
+                <span className="text-xs font-bold text-indigo-950">
+                  Click to choose .xlsx, .xls, .csv, .docx, or .txt
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  Includes Format, Assertion/Reason, List I/II, Sequence Items, Statement I/II &amp;
+                  End-of-Quiz Explanations
+                </span>
+                <input
+                  id="quiz-import-file"
+                  type="file"
+                  accept=".xlsx,.xls,.csv,.docx,.txt"
+                  onChange={handleImportQuizFile}
+                  className="visually-hidden"
+                />
+              </label>
+
+              {importStatus && (
+                <div className="rounded-xl bg-white p-3 text-xs font-bold text-violet-900 space-y-1">
+                  <p>{importStatus}</p>
+                  {importedQuestions.length > 0 && (
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {importedQuestions.map((iq, idx) => (
+                        <span
+                          key={iq.id}
+                          className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px]"
+                        >
+                          Q{idx + 1}: {iq.questionType}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Manual Quiz Builder supporting ALL 6 Formats */}
+          {type === 'quiz' && (
+            <div className="space-y-3 rounded-2xl bg-violet-50/80 p-4 border border-violet-100">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-indigo-950">
+                  Questions ({questions.length}) — Choose Format per Question
+                </h3>
+                <button
+                  type="button"
+                  onClick={handleAddQuestion}
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-violet-700 shadow-sm cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add Question
+                </button>
+              </div>
+
+              {questions.map((q, qIdx) => (
+                <div key={qIdx} className="rounded-2xl bg-white p-4 shadow-sm space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-extrabold text-violet-700">
+                        Question {qIdx + 1}
+                      </span>
+                      <select
+                        aria-label={`Question ${qIdx + 1} format`}
+                        value={q.questionType}
+                        onChange={(e) => handleChangeQuestionType(qIdx, e.target.value)}
+                        className="clay-input min-h-8! w-auto! rounded-full! py-1! px-3! text-xs! font-bold!"
+                      >
+                        {QUESTION_TYPES.map((qt) => (
+                          <option key={qt} value={qt}>
+                            {qt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {questions.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setQuestions((prev) => prev.filter((_, i) => i !== qIdx))
+                        }
+                        aria-label={`Remove question ${qIdx + 1}`}
+                        className="text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+
+                  <input
+                    type="text"
+                    required
+                    value={q.prompt}
+                    onChange={(e) =>
+                      setQuestions((prev) =>
+                        prev.map((item, i) =>
+                          i === qIdx ? { ...item, prompt: e.target.value } : item
+                        )
+                      )
+                    }
+                    placeholder="Question prompt..."
+                    className="clay-input min-h-10! py-1.5! text-sm!"
+                  />
+
+                  {/* Format-Specific Structured Inputs */}
+                  {q.questionType === 'Assertion & Reason' && (
+                    <div className="grid gap-2 rounded-xl bg-violet-50/70 p-2.5">
+                      <input
+                        type="text"
+                        required
+                        value={q.assertion}
+                        onChange={(e) =>
+                          setQuestions((prev) =>
+                            prev.map((item, i) =>
+                              i === qIdx ? { ...item, assertion: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="Assertion (A)..."
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                      <input
+                        type="text"
+                        required
+                        value={q.reason}
+                        onChange={(e) =>
+                          setQuestions((prev) =>
+                            prev.map((item, i) =>
+                              i === qIdx ? { ...item, reason: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="Reason (R)..."
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                  )}
+
+                  {q.questionType === 'Statement Type' && (
+                    <div className="grid gap-2 rounded-xl bg-sky-50/80 p-2.5">
+                      <input
+                        type="text"
+                        required
+                        value={q.statement1}
+                        onChange={(e) =>
+                          setQuestions((prev) =>
+                            prev.map((item, i) =>
+                              i === qIdx ? { ...item, statement1: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="Statement I..."
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                      <input
+                        type="text"
+                        required
+                        value={q.statement2}
+                        onChange={(e) =>
+                          setQuestions((prev) =>
+                            prev.map((item, i) =>
+                              i === qIdx ? { ...item, statement2: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="Statement II..."
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                  )}
+
+                  {q.questionType === 'Match the Following' && (
+                    <div className="grid gap-2 rounded-xl bg-amber-50/80 p-2.5">
+                      <input
+                        type="text"
+                        required
+                        value={q.listIText}
+                        onChange={(e) =>
+                          setQuestions((prev) =>
+                            prev.map((item, i) =>
+                              i === qIdx ? { ...item, listIText: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="List I separated by | (e.g., (a) Author 1 | (b) Author 2)"
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                      <input
+                        type="text"
+                        required
+                        value={q.listIIText}
+                        onChange={(e) =>
+                          setQuestions((prev) =>
+                            prev.map((item, i) =>
+                              i === qIdx ? { ...item, listIIText: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="List II separated by | (e.g., (i) Work 1 | (ii) Work 2)"
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                  )}
+
+                  {(q.questionType === 'Chronological Order' ||
+                    q.questionType === 'Ascending / Descending Order') && (
+                    <div className="grid gap-2 rounded-xl bg-violet-50/70 p-2.5">
+                      {q.questionType === 'Ascending / Descending Order' && (
+                        <select
+                          value={q.orderDirection}
+                          onChange={(e) =>
+                            setQuestions((prev) =>
+                              prev.map((item, i) =>
+                                i === qIdx ? { ...item, orderDirection: e.target.value } : item
+                              )
+                            )
+                          }
+                          className="clay-input min-h-9! py-1! text-xs!"
+                        >
+                          <option value="Ascending Order">Ascending Order</option>
+                          <option value="Descending Order">Descending Order</option>
+                        </select>
+                      )}
+                      <input
+                        type="text"
+                        required
+                        value={q.itemsText}
+                        onChange={(e) =>
+                          setQuestions((prev) =>
+                            prev.map((item, i) =>
+                              i === qIdx ? { ...item, itemsText: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="Items separated by | (e.g., (i) Work A | (ii) Work B | (iii) Work C | (iv) Work D)"
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                  )}
+
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {q.options.map((opt, optIdx) => (
+                      <div key={optIdx} className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name={`manual-correct-${qIdx}`}
+                          checked={q.correctIndex === optIdx}
+                          onChange={() =>
+                            setQuestions((prev) =>
+                              prev.map((item, i) =>
+                                i === qIdx ? { ...item, correctIndex: optIdx } : item
+                              )
+                            )
+                          }
+                          aria-label={`Mark option ${optIdx + 1} correct`}
+                          className="h-4 w-4 accent-violet-600"
+                        />
+                        <input
+                          type="text"
+                          required
+                          value={opt}
+                          onChange={(e) =>
+                            setQuestions((prev) =>
+                              prev.map((item, i) =>
+                                i === qIdx
+                                  ? {
+                                      ...item,
+                                      options: item.options.map((o, j) =>
+                                        j === optIdx ? e.target.value : o
+                                      ),
+                                    }
+                                  : item
+                              )
+                            )
+                          }
+                          placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
+                          className="clay-input min-h-9! py-1! text-xs!"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={q.explanation}
+                    onChange={(e) =>
+                      setQuestions((prev) =>
+                        prev.map((item, i) =>
+                          i === qIdx ? { ...item, explanation: e.target.value } : item
+                        )
+                      )
+                    }
+                    placeholder="End-of-quiz explanation for this question..."
+                    className="clay-input min-h-9! py-1! text-xs!"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* YouTube Video Input */}
+          {type === 'video' && (
+            <div className="space-y-3">
+              <div>
+                <label
+                  htmlFor="upload-video-url"
+                  className="mb-1 block text-xs font-bold text-indigo-950"
+                >
+                  YouTube Video Link <span aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="upload-video-url"
+                  type="url"
+                  required
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  className="clay-input"
+                />
+              </div>
+              <div>
+                <label htmlFor="upload-duration" className="mb-1 block text-xs font-bold text-indigo-950">
+                  Duration
+                </label>
+                <input
+                  id="upload-duration"
+                  type="text"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  placeholder="22:00"
+                  className="clay-input"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* PDF Flipbook & Clickable Term Builder */}
+          {type === 'material' && (
+            <div className="space-y-3 rounded-2xl bg-violet-50/70 p-4 border border-violet-200">
+              <label
+                htmlFor="upload-pdf-file"
+                className="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed border-violet-300 bg-white p-4 text-center"
+              >
+                <UploadCloud className="h-6 w-6 text-violet-600" aria-hidden="true" />
+                <span className="text-xs font-bold text-indigo-950">
+                  {selectedFile
+                    ? `Selected PDF: ${selectedFile.fileName} (${selectedFile.fileSize})`
+                    : 'Upload PDF file (converted into Interactive Flipbook)'}
+                </span>
+                <input
+                  id="upload-pdf-file"
+                  type="file"
+                  accept=".pdf,.doc,.docx,.txt"
+                  onChange={handleFileChange}
+                  className="visually-hidden"
+                />
+              </label>
+
+              <p className="text-xs font-extrabold text-violet-900">
+                Flipbook Interactive Term Popup (wrap term in {'{{Term}}'}):
+              </p>
+              <textarea
+                rows={2}
+                value={flipbookBody}
+                onChange={(e) => setFlipbookBody(e.target.value)}
+                className="clay-input text-xs!"
+              />
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={termEntry.term}
+                  onChange={(e) => setTermEntry((t) => ({ ...t, term: e.target.value }))}
+                  placeholder="Highlighted Term"
+                  className="clay-input min-h-9! py-1! text-xs!"
+                />
+                <input
+                  type="text"
+                  value={termEntry.year}
+                  onChange={(e) => setTermEntry((t) => ({ ...t, year: e.target.value }))}
+                  placeholder="Year (e.g., 1994)"
+                  className="clay-input min-h-9! py-1! text-xs!"
+                />
+                <input
+                  type="text"
+                  value={termEntry.author}
+                  onChange={(e) => setTermEntry((t) => ({ ...t, author: e.target.value }))}
+                  placeholder="Author Name"
+                  className="clay-input min-h-9! py-1! text-xs!"
+                />
+                <input
+                  type="text"
+                  value={termEntry.book}
+                  onChange={(e) => setTermEntry((t) => ({ ...t, book: e.target.value }))}
+                  placeholder="Book / Work Name"
+                  className="clay-input min-h-9! py-1! text-xs!"
+                />
+                <input
+                  type="text"
+                  value={termEntry.definition}
+                  onChange={(e) => setTermEntry((t) => ({ ...t, definition: e.target.value }))}
+                  placeholder="Definition..."
+                  className="clay-input min-h-9! py-1! text-xs! sm:col-span-2"
+                />
+                <input
+                  type="text"
+                  value={termEntry.analysisApplication}
+                  onChange={(e) =>
+                    setTermEntry((t) => ({ ...t, analysisApplication: e.target.value }))
+                  }
+                  placeholder="How it can be applied in literary analysis..."
+                  className="clay-input min-h-9! py-1! text-xs! sm:col-span-2"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Interactive Motion + Sound PPT Builder */}
+          {type === 'ppt' && (
+            <div className="space-y-3 rounded-2xl bg-amber-50/70 p-4 border border-amber-200">
+              <label
+                htmlFor="upload-ppt-file"
+                className="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed border-amber-300 bg-white p-4 text-center"
+              >
+                <FileText className="h-6 w-6 text-amber-600" aria-hidden="true" />
+                <span className="text-xs font-bold text-indigo-950">
+                  {selectedFile
+                    ? `Selected PPT: ${selectedFile.fileName} (${selectedFile.fileSize})`
+                    : 'Upload PPT / PPTX file (rendered with Motion & Sound)'}
+                </span>
+                <input
+                  id="upload-ppt-file"
+                  type="file"
+                  accept=".ppt,.pptx,.pdf"
+                  onChange={handleFileChange}
+                  className="visually-hidden"
+                />
+              </label>
+              <input
+                type="text"
+                value={slideBullet}
+                onChange={(e) => setSlideBullet(e.target.value)}
+                placeholder="Key animated slide takeaway..."
+                className="clay-input min-h-10! py-1.5! text-xs!"
+              />
+            </div>
+          )}
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-700 shadow-sm cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="clay-pill-purple px-6 py-2.5 text-sm font-extrabold cursor-pointer"
+            >
+              Publish to Student Portal
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+  );
+}

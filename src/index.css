@@ -1,0 +1,518 @@
+@import "tailwindcss";
+@import "./lms/clay.css";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+:root {
+  color-scheme: dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Signature Midnight Navy + Vibrant Orange tokens (light & dark via light-dark()) */
+  --bg-canvas: light-dark(#fffaf5, #070c1a);
+  --bg-surface: light-dark(#ffffff, #0d1426);
+  --bg-elevated: light-dark(#fff1e6, #131d36);
+  --bg-glass: light-dark(rgb(255 255 255 / 0.88), rgb(6 10 22 / 0.82));
+  --bg-nav-pill: light-dark(rgb(255 255 255 / 0.92), rgb(4 6 14 / 0.88));
+
+  --text-primary: light-dark(#0f172a, #ffffff);
+  --text-secondary: light-dark(#334155, #cbd5e1);
+  --text-muted: light-dark(#475569, #94a3b8);
+
+  --border-subtle: light-dark(rgb(15 23 42 / 0.12), rgb(255 255 255 / 0.1));
+  --border-strong: light-dark(rgb(15 23 42 / 0.24), rgb(255 255 255 / 0.2));
+
+  --accent: light-dark(#c2410c, #ff7a00);
+  --accent-hover: light-dark(#9a3412, #ff8f26);
+  --accent-strong: light-dark(#c2410c, #fb923c);
+  --accent-cyan: light-dark(#0369a1, #38bdf8);
+  --accent-soft: light-dark(rgb(234 88 12 / 0.12), rgb(255 122 0 / 0.16));
+  --accent-border: light-dark(rgb(234 88 12 / 0.34), rgb(255 122 0 / 0.4));
+
+  --success: light-dark(#15803d, #4ade80);
+  --success-bg: light-dark(#dcfce7, rgb(22 163 74 / 0.16));
+  --error: light-dark(#b91c1c, #fca5a5);
+  --error-bg: light-dark(#fee2e2, rgb(220 38 38 / 0.18));
+
+  --focus-ring: light-dark(#c2410c, #ff8f26);
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  text-align: start;
+  scroll-padding-top: 6rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+main section[id] {
+  scroll-margin-top: 6rem;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  overflow-x: clip;
+  background-image:
+    radial-gradient(circle at 6% 4%, rgb(255 122 0 / 0.22) 0%, rgb(255 122 0 / 0.06) 18%, transparent 38%),
+    radial-gradient(circle at 92% 28%, rgb(99 102 241 / 0.12) 0%, transparent 34%);
+  background-attachment: fixed;
+}
+
+/* Fluid Typography */
+.fluid-hero-title {
+  font-size: clamp(2.25rem, 1.5rem + 2.8vw, 3.85rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.fluid-section-title {
+  font-size: clamp(1.65rem, 1.2rem + 1.4vw, 2.35rem);
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.prose-pretty {
+  max-inline-size: 62ch;
+  text-wrap: pretty;
+}
+
+.break-anywhere {
+  overflow-wrap: anywhere;
+}
+
+/* Skip Link */
+.skip-link {
+  position: fixed;
+  inset-block-start: -100%;
+  inset-inline-start: 1rem;
+  z-index: 100;
+  padding-block: 0.75rem;
+  padding-inline: 1.25rem;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 10px 25px rgb(0 0 0 / 0.35);
+
+  &:focus-visible {
+    inset-block-start: 1rem;
+  }
+}
+
+/* Focus indicators */
+:where(a:any-link, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* ============================================================
+   Floating Centered Pill Header (Screenshot Match)
+   ============================================================ */
+.site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 50;
+  padding-block: 0.875rem;
+  padding-inline: clamp(0.75rem, 3vw, 1.5rem);
+  pointer-events: none;
+}
+
+.header-pill {
+  pointer-events: auto;
+  max-inline-size: 76rem;
+  margin-inline: auto;
+  border-radius: 9999px;
+  background-color: var(--bg-nav-pill);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 16px 42px rgb(0 0 0 / 0.42);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding-block: 0.45rem;
+  padding-inline: 0.75rem 0.45rem;
+}
+
+@media (min-width: 640px) {
+  .header-inner {
+    gap: 0.75rem;
+    padding-block: 0.5rem;
+    padding-inline: 1.5rem 0.75rem;
+  }
+}
+
+.header-inner > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.site-header.is-measuring * {
+  transition: none !important;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  scroll-target-group: auto;
+}
+
+.menu-button {
+  anchor-name: --menu-button;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 36px;
+  padding-block: 0.35rem;
+  padding-inline: 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 9999px;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+@supports not selector(:popover-open) {
+  .site-menu[popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+.site-menu {
+  position: fixed;
+  inset: auto;
+  inset-block-start: 4.75rem;
+  inset-block-start: anchor(--menu-button bottom);
+  inset-inline-end: 1rem;
+  inline-size: min(84dvw, 19rem);
+  max-inline-size: calc(100dvw - 2rem);
+  block-size: fit-content;
+  max-block-size: calc(100dvh - 6rem);
+  margin-block-start: 0.5rem;
+  padding: 0.75rem;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 1.25rem;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 20px 45px rgb(0 0 0 / 0.45);
+}
+
+.site-menu::backdrop {
+  background: rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-menu[popover] {
+    opacity: 0;
+    translate: 0 -8px;
+    transition:
+      opacity 0.18s ease-out,
+      translate 0.18s ease-out,
+      display 0.18s ease-out,
+      overlay 0.18s ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  .site-menu[popover]:is(:popover-open, .\:popover-open) {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  @starting-style {
+    .site-menu[popover]:is(:popover-open, .\:popover-open) {
+      opacity: 0;
+      translate: 0 -8px;
+    }
+  }
+}
+
+.site-menu a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 38px;
+  padding-block: 0.4rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--text-primary);
+  }
+}
+
+/* Signature orange text + underline on active nav link */
+.site-menu a[aria-current="true"] {
+  color: var(--accent-strong);
+  font-weight: 700;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0.75rem;
+    inset-block-end: 0.2rem;
+    border-block-end: 2px solid var(--accent);
+  }
+}
+
+.site-header.is-wide {
+  .menu-button {
+    display: none;
+  }
+
+  .site-menu {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    inline-size: auto;
+    max-inline-size: none;
+    block-size: auto;
+    max-block-size: none;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    opacity: 1;
+    translate: none;
+  }
+
+  .site-menu::backdrop {
+    display: none;
+  }
+}
+
+/* ============================================================
+   3D Hero Character Soft Edge Blend
+   ============================================================ */
+.hero-character-blend {
+  mask-image: radial-gradient(ellipse 66% 72% at 50% 50%, black 40%, transparent 88%);
+  -webkit-mask-image: radial-gradient(ellipse 66% 72% at 50% 50%, black 40%, transparent 88%);
+}
+
+/* Glossy 3D Squircle Social / Academic Badges */
+.glossy-squircle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.875rem;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.45),
+    0 10px 20px rgb(0 0 0 / 0.35);
+}
+
+/* ============================================================
+   Single-Row Scrollable Tablist with Edge Fades
+   ============================================================ */
+.tablist-scroller {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+  scroll-padding-inline: 2.5rem;
+  border-block-end: 1px solid var(--border-subtle);
+  --fade-size: 2.5rem;
+  --fade-dir: right;
+  --fade-start-pos: 0;
+  --fade-end-pos: 100%;
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+  animation: reveal-fade-start linear both, hide-fade-end linear both;
+  animation-timeline: scroll(self inline);
+  animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes reveal-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes hide-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
+.tab-button {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+  padding-block: 0.625rem;
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: 0.625rem 0.625rem 0 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    color: var(--text-primary);
+    background-color: var(--accent-soft);
+  }
+}
+
+.tab-button[aria-selected="true"] {
+  color: var(--accent-strong);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: 3px solid var(--accent);
+  }
+}
+
+/* ============================================================
+   Post-Interaction Form Validation
+   ============================================================ */
+.field-control {
+  width: 100%;
+  min-block-size: 48px;
+  padding-block: 0.75rem;
+  padding-inline: 0.9375rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.875rem;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: max(1rem, 1em);
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+@media (pointer: coarse) {
+  .field-control {
+    min-block-size: 52px;
+  }
+}
+
+.field-control:is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--error);
+  background-color: var(--error-bg);
+}
+
+.field-control:is(:user-valid, .user-valid-fallback) {
+  border-color: var(--success);
+}
+
+.field-error-msg {
+  display: none;
+  margin-block-start: 0.375rem;
+  color: var(--error);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.field-control:is(:user-invalid, .user-invalid-fallback) + .field-error-msg {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* ============================================================
+   Forced Colors Mode & Print CV Support
+   ============================================================ */
+@media (forced-colors: active) {
+  .header-pill,
+  .site-menu,
+  .glass-card,
+  .field-control,
+  .menu-button {
+    border: 1px solid CanvasText;
+  }
+
+  .site-menu a[aria-current="true"]::after,
+  .tab-button[aria-selected="true"]::after {
+    border-block-end-color: Highlight;
+  }
+}
+
+@media print {
+  .site-header,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

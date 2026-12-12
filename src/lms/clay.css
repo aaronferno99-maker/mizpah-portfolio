@@ -1,0 +1,192 @@
+/* ============================================================
+   3D Claymorphic Pastel LMS Theme (Matching Attached Screenshot)
+   ============================================================ */
+.lms-canvas {
+  min-block-size: 100dvh;
+  background:
+    radial-gradient(circle at 12% 10%, #fde7dc 0%, transparent 40%),
+    radial-gradient(circle at 88% 18%, #ede4ff 0%, transparent 44%),
+    linear-gradient(155deg, #fdf8f5 0%, #f8f1ec 55%, #f5eefb 100%);
+  color: #1e1b4b;
+}
+
+.clay-shell {
+  background: #fdf9f6;
+  border-radius: 32px;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  box-shadow:
+    inset 0 2px 10px rgb(255 255 255 / 0.95),
+    0 24px 60px rgb(109 40 217 / 0.12),
+    0 8px 20px rgb(15 23 42 / 0.06);
+}
+
+.clay-sidebar {
+  background: linear-gradient(180deg, #a78bfa 0%, #8b5cf6 58%, #7c3aed 100%);
+  border-radius: 26px;
+  color: #ffffff;
+  box-shadow:
+    inset 0 2px 6px rgb(255 255 255 / 0.45),
+    inset 0 -4px 12px rgb(91 33 182 / 0.35),
+    0 18px 36px rgb(124 58 237 / 0.28);
+}
+
+.clay-sidebar-active {
+  background: #ffffff;
+  color: #5b21b6;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 -2px 4px rgb(196 181 253 / 0.35),
+    0 8px 18px rgb(76 29 149 / 0.18);
+}
+
+.clay-card {
+  background: #ffffff;
+  border-radius: 24px;
+  border: 1px solid rgb(237 233 254 / 0.9);
+  box-shadow:
+    inset 0 2px 6px rgb(255 255 255 / 0.95),
+    0 12px 28px rgb(109 40 217 / 0.08),
+    0 4px 10px rgb(15 23 42 / 0.04);
+}
+
+.clay-card-lavender {
+  background: linear-gradient(145deg, #f3ebff 0%, #ede3ff 100%);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 2px 5px rgb(255 255 255 / 0.9),
+    0 10px 22px rgb(139 92 246 / 0.12);
+}
+
+.clay-card-peach {
+  background: linear-gradient(145deg, #ffece8 0%, #ffe2dc 100%);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 2px 5px rgb(255 255 255 / 0.9),
+    0 10px 22px rgb(244 63 94 / 0.1);
+}
+
+.clay-card-butter {
+  background: linear-gradient(145deg, #fef7dc 0%, #fdeec0 100%);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 2px 5px rgb(255 255 255 / 0.9),
+    0 10px 22px rgb(245 158 11 / 0.12);
+}
+
+.clay-card-sky {
+  background: linear-gradient(145deg, #e7f3ff 0%, #dceeff 100%);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 2px 5px rgb(255 255 255 / 0.9),
+    0 10px 22px rgb(59 130 246 / 0.11);
+}
+
+.clay-banner {
+  background: linear-gradient(135deg, #d7c0fa 0%, #c6a8f7 55%, #baa0f5 100%);
+  border-radius: 26px;
+  box-shadow:
+    inset 0 3px 8px rgb(255 255 255 / 0.55),
+    inset 0 -4px 10px rgb(109 40 217 / 0.2),
+    0 16px 32px rgb(139 92 246 / 0.22);
+}
+
+.clay-pill-purple {
+  background: linear-gradient(180deg, #9368f8 0%, #7c3aed 100%);
+  color: #ffffff;
+  border-radius: 9999px;
+  box-shadow:
+    inset 0 2px 4px rgb(255 255 255 / 0.45),
+    0 8px 18px rgb(124 58 237 / 0.35);
+}
+
+.clay-pill-peach {
+  background: linear-gradient(180deg, #fb928e 0%, #f46c67 100%);
+  color: #ffffff;
+  border-radius: 9999px;
+  box-shadow:
+    inset 0 2px 4px rgb(255 255 255 / 0.45),
+    0 8px 18px rgb(244 108 103 / 0.32);
+}
+
+.clay-input {
+  width: 100%;
+  min-block-size: 48px;
+  padding: 0.7rem 1rem;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #1e1b4b;
+  border: 1.5px solid #e5dcfb;
+  font: inherit;
+  font-size: max(1rem, 1em);
+  box-shadow:
+    inset 0 2px 5px rgb(139 92 246 / 0.08),
+    0 4px 12px rgb(15 23 42 / 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.clay-input:focus-visible {
+  outline: 3px solid #7c3aed;
+  outline-offset: 2px;
+  border-color: #7c3aed;
+}
+
+.clay-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
+.clay-bar-pill {
+  border-radius: 9999px;
+  box-shadow:
+    inset 0 3px 6px rgb(255 255 255 / 0.65),
+    inset 0 -3px 6px rgb(0 0 0 / 0.12),
+    0 8px 14px rgb(109 40 217 / 0.15);
+}
+
+/* Accessible Progress Bar inside LMS */
+progress.clay-progress {
+  appearance: none;
+  border: 0 solid;
+  inline-size: 100%;
+  block-size: 10px;
+  border-radius: 9999px;
+  overflow: clip;
+  background: #ede9fe;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+progress.clay-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.clay-progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
+  border-radius: 9999px;
+  transition: inline-size 0.35s ease;
+}
+
+progress.clay-progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
+  border-radius: 9999px;
+  transition: inline-size 0.35s ease;
+}
+
+/* Native <dialog> Clay Modal */
+dialog.clay-dialog {
+  margin: auto;
+  max-inline-size: min(94dvw, 44rem);
+  max-block-size: 90dvh;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: #fdf9f6;
+  color: #1e1b4b;
+  box-shadow: 0 28px 70px rgb(30 27 75 / 0.35);
+  overflow: auto;
+}
+
+dialog.clay-dialog::backdrop {
+  background: rgb(30 27 75 / 0.45);
+  backdrop-filter: blur(6px);
+}
