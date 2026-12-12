@@ -88,6 +88,12 @@ function loadLmsLocal() {
 function findEarlierEdits() {
   if (readJson(EARLIER_DONE_KEY)) return null;
   const differs = (value, original) => JSON.stringify(value) !== JSON.stringify(original);
+  const hasNewItems = (items, originals) =>
+    items.some((item) => !originals.some((original) => !differs(item, original)));
+  const withOriginals = (items, originals) => [
+    ...items,
+    ...originals.filter((original) => !items.some((item) => item.id === original.id)),
+  ];
   const found = {};
   const portfolio = readJson(EARLIER_KEYS.portfolio);
   if (portfolio?.profile && portfolio.journalArticles && differs(portfolio, DEFAULT_PORTFOLIO)) {
@@ -99,14 +105,16 @@ function findEarlierEdits() {
   if (
     Array.isArray(lms?.contents) &&
     Array.isArray(lms.flashcards) &&
-    (differs(lms.contents, DEFAULT_LMS.contents) || differs(lms.flashcards, DEFAULT_LMS.flashcards))
+    // Only new or changed items count, so old test deletions can't remove quizzes for everyone
+    (hasNewItems(lms.contents, DEFAULT_LMS.contents) ||
+      hasNewItems(lms.flashcards, DEFAULT_LMS.flashcards))
   ) {
     found.lms = {
       // Files picked in an earlier version were never uploaded, so their links no longer open
-      contents: lms.contents.map((item) =>
+      contents: withOriginals(lms.contents, DEFAULT_LMS.contents).map((item) =>
         item.previewUrl?.startsWith('blob:') ? { ...item, previewUrl: undefined } : item
       ),
-      flashcards: lms.flashcards,
+      flashcards: withOriginals(lms.flashcards, DEFAULT_LMS.flashcards),
     };
   }
   return Object.keys(found).length ? found : null;
