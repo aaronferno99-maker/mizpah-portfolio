@@ -13,6 +13,7 @@ import BlogEditorModal from './components/BlogEditorModal';
 import PortfolioEditorModal from './components/PortfolioEditorModal';
 import LmsLogin from './lms/LmsLogin';
 import LmsDashboard from './lms/LmsDashboard';
+import ProfessorSetup from './lms/ProfessorSetup';
 import { INITIAL_LMS_DATA } from './lms/lmsData';
 import { listStudents, restoreUser, reviewStudent, signOut } from './lms/lmsApi';
 import { INITIAL_BLOG_DATA } from './data/blogData';
@@ -100,6 +101,13 @@ function loadInitialBlogData() {
   return INITIAL_BLOG_DATA;
 }
 
+const SETUP_HASH = '#professor-setup=';
+
+function readSetupCode() {
+  const { hash } = window.location;
+  return hash.startsWith(SETUP_HASH) ? hash.slice(SETUP_HASH.length) : '';
+}
+
 const SECTION_DEFAULT_EDITOR_MAP = {
   home: 'profile',
   about: 'education',
@@ -123,6 +131,7 @@ export default function App() {
     postId: null,
   });
   const [selectedBlogPostId, setSelectedBlogPostId] = useState(null);
+  const [setupCode, setSetupCode] = useState(readSetupCode);
   const [lmsUser, setLmsUser] = useState(null);
   const [lmsReady, setLmsReady] = useState(false);
   const [roster, setRoster] = useState({ approved: [], pending: [] });
@@ -223,6 +232,7 @@ export default function App() {
   useEffect(() => {
     const onHashChange = () => {
       if (window.location.hash === '#lms') setView('lms');
+      if (readSetupCode()) setSetupCode(readSetupCode());
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -239,6 +249,12 @@ export default function App() {
     setView('portfolio');
     setPortfolioSection(section);
     window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const handleSetupDone = (signedInUser) => {
+    setSetupCode('');
+    setLmsUser(signedInUser);
+    openLms();
   };
 
   const handleNavigateSection = (sectionId) => {
@@ -295,6 +311,8 @@ export default function App() {
       };
     });
   };
+
+  if (setupCode) return <ProfessorSetup code={setupCode} onDone={handleSetupDone} />;
 
   return (
     <MotionConfig reducedMotion="user">

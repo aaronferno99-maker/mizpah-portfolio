@@ -107,6 +107,23 @@ export async function signIn({ email, password, role }) {
   };
 }
 
+// Sets the professor's password with a single-use code, then signs in. Returns the signed-in user.
+export async function setUpProfessor({ code, password }) {
+  const { data, error } = await supabase.functions.invoke('professor-setup', {
+    body: { code, password },
+  });
+  if (error) {
+    const expired = error.context?.status === 403;
+    throw new Error(
+      expired
+        ? 'This link has expired or was already used. Please ask for a new one.'
+        : 'The password was not saved. Please try again, or ask for a new link.'
+    );
+  }
+  const result = await signIn({ email: data.email, password, role: 'instructor' });
+  return result.user || null;
+}
+
 export async function restoreUser() {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return null;
