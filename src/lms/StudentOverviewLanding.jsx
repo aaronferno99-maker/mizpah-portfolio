@@ -200,12 +200,12 @@ export default function StudentOverviewLanding({
             <p className="mt-1.5 text-lg font-black text-indigo-950">
               {isInstructor
                 ? `${pendingCount} Pending`
-                : `Level ${currentStudent?.levelNumber || 4}`}
+                : `Level ${currentStudent?.levelNumber || 2}`}
             </p>
             <p className="text-[11px] font-bold text-amber-900">
               {isInstructor
                 ? 'Student Approvals'
-                : `${currentStudent?.streakDays || 7}-Day Study Streak`}
+                : `${currentStudent?.streakDays ?? 0}-Day Study Streak`}
             </p>
           </div>
         </div>

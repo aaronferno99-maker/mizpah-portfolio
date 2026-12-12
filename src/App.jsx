@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { ArrowLeft, Edit3 } from 'lucide-react';
 import Navbar from './components/Navbar';
@@ -14,11 +14,12 @@ import PortfolioEditorModal from './components/PortfolioEditorModal';
 import LmsLogin from './lms/LmsLogin';
 import LmsDashboard from './lms/LmsDashboard';
 import { INITIAL_LMS_DATA } from './lms/lmsData';
+import { listStudents, restoreUser, reviewStudent, signOut } from './lms/lmsApi';
 import { INITIAL_BLOG_DATA } from './data/blogData';
 import * as defaultCvData from './data/cvData';
 
 const LMS_STORAGE_KEY = 'mizpah_lms_state_v3';
-const USER_STORAGE_KEY = 'mizpah_lms_user_v3';
+const OLD_USER_STORAGE_KEY = 'mizpah_lms_user_v3';
 const PORTFOLIO_STORAGE_KEY = 'mizpah_portfolio_data_v1';
 const BLOG_STORAGE_KEY = 'mizpah_blog_data_v4';
 
@@ -66,7 +67,10 @@ function loadInitialLmsState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed?.contents && parsed?.students && parsed?.flashcards) {
-        return parsed;
+        return {
+          ...parsed,
+          notifications: (parsed.notifications || []).filter((n) => n.id !== 'notif-1'),
+        };
       }
     }
   } catch {
@@ -74,21 +78,11 @@ function loadInitialLmsState() {
   }
   return {
     contents: INITIAL_LMS_DATA.contents,
-    students: INITIAL_LMS_DATA.users.students,
-    pendingStudents: INITIAL_LMS_DATA.users.pendingStudents,
+    students: [],
     weeklyActivity: INITIAL_LMS_DATA.weeklyActivity,
     notifications: INITIAL_LMS_DATA.notifications,
     flashcards: INITIAL_LMS_DATA.flashcards,
   };
-}
-
-function loadInitialUser() {
-  try {
-    const raw = localStorage.getItem(USER_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
 }
 
 function loadInitialBlogData() {
@@ -129,7 +123,10 @@ export default function App() {
     postId: null,
   });
   const [selectedBlogPostId, setSelectedBlogPostId] = useState(null);
-  const [lmsUser, setLmsUser] = useState(loadInitialUser);
+  const [lmsUser, setLmsUser] = useState(null);
+  const [lmsReady, setLmsReady] = useState(false);
+  const [roster, setRoster] = useState({ approved: [], pending: [] });
+  const [rosterError, setRosterError] = useState('');
   const [lmsState, setLmsState] = useState(loadInitialLmsState);
 
   useEffect(() => {
@@ -158,12 +155,70 @@ export default function App() {
 
   useEffect(() => {
     try {
-      if (lmsUser) localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(lmsUser));
-      else localStorage.removeItem(USER_STORAGE_KEY);
+      localStorage.removeItem(OLD_USER_STORAGE_KEY);
     } catch {
       // Ignore storage errors
     }
-  }, [lmsUser]);
+    restoreUser()
+      .then(setLmsUser)
+      .catch(() => setLmsUser(null))
+      .finally(() => setLmsReady(true));
+  }, []);
+
+  const isProfessor = lmsUser?.role === 'instructor';
+
+  const refreshRoster = useCallback(async () => {
+    try {
+      setRoster(await listStudents());
+      setRosterError('');
+    } catch {
+      setRosterError('Could not load the student list. Please check your connection.');
+    }
+  }, []);
+
+  // Keep the professor's list current: on sign-in, every minute, and on returning to the tab.
+  useEffect(() => {
+    if (!isProfessor) return undefined;
+    refreshRoster();
+    const timer = setInterval(refreshRoster, 60000);
+    window.addEventListener('focus', refreshRoster);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refreshRoster);
+    };
+  }, [isProfessor, refreshRoster]);
+
+  const handleReviewStudent = async (studentId, decision) => {
+    try {
+      await reviewStudent(studentId, decision);
+      await refreshRoster();
+    } catch {
+      setRosterError('That change was not saved. Please try again.');
+    }
+  };
+
+  const handleLmsLogout = async () => {
+    setLmsUser(null);
+    setRoster({ approved: [], pending: [] });
+    await signOut();
+  };
+
+  // Accounts come from the database; quiz progress is still kept in this browser.
+  const dashboardState = useMemo(() => {
+    const sameEmail = (a, b) => a.email.toLowerCase() === b.email.toLowerCase();
+    const accounts = isProfessor ? roster.approved : lmsUser ? [lmsUser] : [];
+    return {
+      ...lmsState,
+      pendingStudents: isProfessor ? roster.pending : [],
+      students: accounts.map((account) => ({
+        ...account,
+        ...lmsState.students.find((s) => sameEmail(s, account)),
+        id: account.id,
+        name: account.name,
+        firstName: account.firstName,
+      })),
+    };
+  }, [isProfessor, lmsState, lmsUser, roster]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -241,50 +296,27 @@ export default function App() {
     });
   };
 
-  const handleRequestStudentAccess = ({ name, email, targetPaper }) => {
-    const newReq = {
-      id: `pend-${Date.now()}`,
-      name,
-      firstName: name.split(' ')[0],
-      email,
-      targetPaper,
-      requestedAt: 'Just now',
-    };
-    setLmsState((prev) => ({
-      ...prev,
-      pendingStudents: [newReq, ...(prev.pendingStudents || [])],
-      notifications: [
-        {
-          id: `notif-${Date.now()}`,
-          title: 'New Student Access Request',
-          message: `${name} (${email}) requested login approval for ${targetPaper}.`,
-          time: 'Just now',
-          kind: 'approval',
-          unread: true,
-        },
-        ...prev.notifications,
-      ],
-    }));
-  };
-
   return (
     <MotionConfig reducedMotion="user">
       {view === 'lms' ? (
-        lmsUser ? (
+        !lmsReady ? (
+          <div className="lms-canvas flex items-center justify-center" role="status">
+            Loading…
+          </div>
+        ) : lmsUser ? (
           <LmsDashboard
             user={lmsUser}
-            lmsState={lmsState}
+            lmsState={dashboardState}
+            rosterError={rosterError}
+            onReviewStudent={handleReviewStudent}
             onUpdateState={setLmsState}
-            onLogout={() => setLmsUser(null)}
+            onLogout={handleLmsLogout}
             onBackToPortfolio={() => openPortfolio('home')}
             onOpenPortfolioEditor={() => handleOpenEditor('journalArticles')}
           />
         ) : (
           <LmsLogin
-            approvedStudents={lmsState.students}
-            pendingStudents={lmsState.pendingStudents || []}
             onLogin={(signedInUser) => setLmsUser(signedInUser)}
-            onRequestStudentAccess={handleRequestStudentAccess}
             onBackToPortfolio={() => openPortfolio('home')}
           />
         )

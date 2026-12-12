@@ -13,128 +13,60 @@ import {
   UserCheck,
   UserPlus,
 } from 'lucide-react';
-import { INITIAL_LMS_DATA } from './lmsData';
+import { signIn, signUpStudent } from './lmsApi';
+import { TAMIL_NADU_DISTRICTS } from '../data/districts';
 
 export default function LmsLogin({
-  approvedStudents,
-  pendingStudents,
   onLogin,
-  onRequestStudentAccess,
   onBackToPortfolio,
 }) {
   const [role, setRole] = useState('instructor');
   const [studentMode, setStudentMode] = useState('signin'); // 'signin' | 'register'
-  const [email, setEmail] = useState('mizpahrobin@gmail.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [studentName, setStudentName] = useState('');
-  const [targetPaper, setTargetPaper] = useState('Paper 1 & Paper 2');
+  const [phone, setPhone] = useState('');
+  const [district, setDistrict] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const isSignUp = role === 'student' && studentMode === 'register';
 
   const handleSelectRole = (nextRole) => {
     setRole(nextRole);
-    setStatusMsg(null);
-    if (nextRole === 'instructor') {
-      setEmail('mizpahrobin@gmail.com');
-      setPassword('');
-      setStudentName('');
-    } else {
-      setStudentMode('signin');
-      const firstApproved = approvedStudents[0] || INITIAL_LMS_DATA.users.students[0];
-      setEmail(firstApproved.email);
-      setPassword('');
-      setStudentName(firstApproved.name);
-    }
-  };
-
-  const handleDemoStudent = (stu) => {
-    setRole('student');
     setStudentMode('signin');
-    setEmail(stu.email);
-    setPassword('');
-    setStudentName(stu.name);
     setStatusMsg(null);
+    setPassword('');
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (busy) return;
     setStatusMsg(null);
-
-    const form = event.currentTarget;
-    if (!form.checkValidity()) {
-      const firstInvalid = form.querySelector(':invalid');
-      if (firstInvalid) firstInvalid.focus();
-      setStatusMsg({
-        type: 'error',
-        text: 'Please enter a valid email and password (at least 6 characters).',
-      });
-      return;
-    }
-
-    if (role === 'instructor') {
-      onLogin({
-        ...INITIAL_LMS_DATA.users.instructor,
-        email: email.trim(),
-      });
-      return;
-    }
-
-    const cleanEmail = email.trim().toLowerCase();
-
-    if (studentMode === 'register') {
-      const alreadyApproved = approvedStudents.find(
-        (s) => s.email.toLowerCase() === cleanEmail
-      );
-      if (alreadyApproved) {
-        onLogin(alreadyApproved);
-        return;
-      }
-      const alreadyPending = pendingStudents.find(
-        (s) => s.email.toLowerCase() === cleanEmail
-      );
-      if (alreadyPending) {
+    setBusy(true);
+    try {
+      if (isSignUp) {
+        await signUpStudent({ name: studentName, phone, district, email, password });
+        setStudentMode('signin');
+        setPassword('');
         setStatusMsg({
           type: 'pending',
-          text: `${alreadyPending.name}, your login request is awaiting Professor Mizpah R's approval in the Professor Portal.`,
+          text: 'Thank you for signing up. You can sign in once Professor Mizpah R approves your account.',
         });
         return;
       }
-      onRequestStudentAccess({
-        name:
-          studentName.trim() ||
-          cleanEmail
-            .split('@')[0]
-            .replace(/[._-]+/g, ' ')
-            .replace(/\b\w/g, (c) => c.toUpperCase()),
-        email: email.trim(),
-        targetPaper,
-      });
-      setStatusMsg({
-        type: 'pending',
-        text: 'Access request submitted! Switch to Professor Portal (Mizpah R) to approve this student login.',
-      });
-      return;
+      const result = await signIn({ email: email.trim(), password, role });
+      if (result.user) {
+        onLogin(result.user);
+        return;
+      }
+      setStatusMsg({ type: result.pending ? 'pending' : 'error', text: result.message });
+    } catch (error) {
+      setStatusMsg({ type: 'error', text: error.message });
+    } finally {
+      setBusy(false);
     }
-
-    const approved = approvedStudents.find((s) => s.email.toLowerCase() === cleanEmail);
-    if (approved) {
-      onLogin(approved);
-      return;
-    }
-
-    const pending = pendingStudents.find((s) => s.email.toLowerCase() === cleanEmail);
-    if (pending) {
-      setStatusMsg({
-        type: 'pending',
-        text: `Login pending approval for ${pending.name}. Professor Mizpah R must accept your access in the Professor Portal first.`,
-      });
-      return;
-    }
-
-    setStatusMsg({
-      type: 'error',
-      text: 'Student account not found or not yet approved. Use "Request Student Access" below or pick an approved demo student.',
-    });
   };
 
   return (
@@ -213,12 +145,11 @@ export default function LmsLogin({
 
             <div className="clay-card-peach mt-6 p-4 text-indigo-950">
               <p className="text-xs font-extrabold uppercase tracking-wider text-rose-700">
-                {pendingStudents.length} Pending Student Approval
-                {pendingStudents.length === 1 ? '' : 's'}
+                New Students
               </p>
               <p className="mt-1 text-xs font-medium text-slate-700">
-                Professor Mizpah R reviews and accepts new student login requests directly inside
-                the Professor Portal.
+                Sign up with your details. Professor Mizpah R reviews each request before you can
+                sign in.
               </p>
             </div>
           </div>
@@ -226,9 +157,13 @@ export default function LmsLogin({
           {/* Right Sign-In / Student Request Form */}
           <div className="flex flex-col justify-center p-4 sm:p-6 lg:col-span-7">
             <div className="mb-5">
-              <h2 className="text-2xl font-extrabold text-indigo-950">Sign in to LMS</h2>
+              <h2 className="text-2xl font-extrabold text-indigo-950">
+                {isSignUp ? 'Student Sign Up' : 'Sign in to LMS'}
+              </h2>
               <p className="mt-1 text-sm text-slate-600">
-                Choose Professor Portal (myself) or Student Portal below.
+                {isSignUp
+                  ? 'Create your account. Professor Mizpah R approves each new student.'
+                  : 'Choose Professor Portal or Student Portal below.'}
               </p>
             </div>
 
@@ -281,7 +216,7 @@ export default function LmsLogin({
                       : 'bg-violet-100 text-violet-900'
                   }`}
                 >
-                  Approved Student Sign In
+                  Sign In
                 </button>
                 <button
                   type="button"
@@ -290,6 +225,8 @@ export default function LmsLogin({
                     setEmail('');
                     setPassword('');
                     setStudentName('');
+                    setPhone('');
+                    setDistrict('');
                     setStatusMsg(null);
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
@@ -299,52 +236,83 @@ export default function LmsLogin({
                   }`}
                 >
                   <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                  Request Student Access
+                  Sign Up
                 </button>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {role === 'student' && studentMode === 'register' && (
+              {isSignUp && (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
+                  <div className="sm:col-span-2">
                     <label
                       htmlFor="lms-student-name"
                       className="mb-1.5 block text-sm font-bold text-indigo-950"
                     >
-                      Student Full Name <span aria-hidden="true">*</span>
+                      Full Name <span aria-hidden="true">*</span>
                     </label>
                     <input
                       id="lms-student-name"
-                      name="fullname"
+                      name="name"
                       type="text"
-                      required
                       autoComplete="name"
-                      enterKeyHint="next"
                       value={studentName}
                       onChange={(e) => setStudentName(e.target.value)}
                       placeholder="e.g., Priya Dharshini"
+                      required
+                      enterKeyHint="next"
                       className="clay-input"
                     />
                   </div>
                   <div>
                     <label
-                      htmlFor="lms-target-paper"
+                      htmlFor="lms-student-phone"
                       className="mb-1.5 block text-sm font-bold text-indigo-950"
                     >
-                      Target Paper
+                      Phone Number <span aria-hidden="true">*</span>
                     </label>
-                    <select
-                      id="lms-target-paper"
-                      value={targetPaper}
-                      onChange={(e) => setTargetPaper(e.target.value)}
+                    <input
+                      id="lms-student-phone"
+                      name="phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      pattern="(\+91[ \-]?|0)?[6-9][0-9]{4}[ \-]?[0-9]{5}"
+                      title="Enter a 10-digit Indian mobile number"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="10-digit mobile number"
+                      required
+                      enterKeyHint="next"
                       className="clay-input"
-                    >
-                      <option value="Paper 1 & Paper 2">Paper 1 &amp; Paper 2</option>
-                      <option value="Paper 1">Paper 1 Only</option>
-                      <option value="Paper 2">Paper 2 (English)</option>
-                    </select>
+                    />
                   </div>
+                  <div>
+                    <label
+                      htmlFor="lms-student-district"
+                      className="mb-1.5 block text-sm font-bold text-indigo-950"
+                    >
+                      District <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id="lms-student-district"
+                      name="district"
+                      type="text"
+                      list="lms-district-options"
+                      autoComplete="off"
+                      value={district}
+                      onChange={(e) => setDistrict(e.target.value)}
+                      placeholder="e.g., Kanniyakumari"
+                      required
+                      enterKeyHint="next"
+                      className="clay-input"
+                    />
+                  </div>
+                  <datalist id="lms-district-options">
+                    {TAMIL_NADU_DISTRICTS.map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
                 </div>
               )}
 
@@ -367,7 +335,7 @@ export default function LmsLogin({
                     enterKeyHint="next"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@msuniv.ac.in"
+                    placeholder="you@example.com"
                     className="clay-input ps-10!"
                   />
                 </div>
@@ -390,12 +358,13 @@ export default function LmsLogin({
                     name="password"
                     type={showPassword ? 'text' : 'password'}
                     required
-                    minLength={6}
-                    autoComplete={studentMode === 'register' ? 'new-password' : 'current-password'}
+                    minLength={isSignUp ? 8 : undefined}
+                    maxLength={72}
+                    autoComplete={isSignUp ? 'new-password' : 'current-password'}
                     enterKeyHint="done"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 6 characters"
+                    placeholder={isSignUp ? 'At least 8 characters' : 'Your password'}
                     className="clay-input ps-10! pe-12!"
                   />
                   <button
@@ -413,6 +382,13 @@ export default function LmsLogin({
                   </button>
                 </div>
               </div>
+
+              {isSignUp && (
+                <p className="text-xs text-slate-600">
+                  Your details are used only for your LMS account and are visible to Professor
+                  Mizpah R.
+                </p>
+              )}
 
               {statusMsg && (
                 <div
@@ -432,43 +408,21 @@ export default function LmsLogin({
 
               <button
                 type="submit"
+                disabled={busy}
                 className="clay-pill-purple flex min-h-12 w-full items-center justify-center gap-2 px-6 py-3 text-sm font-extrabold cursor-pointer transition-transform hover:scale-[1.01]"
               >
                 <span>
-                  {role === 'instructor'
+                  {busy
+                    ? 'Please wait…'
+                    : role === 'instructor'
                     ? 'Sign In to Professor Portal (Mizpah R)'
                     : studentMode === 'register'
-                    ? 'Submit Student Access Request'
+                    ? 'Create Student Account'
                     : 'Sign In to Student Portal'}
                 </span>
               </button>
             </form>
 
-            {/* Quick Demo Account Chips */}
-            <div className="mt-5 rounded-2xl bg-violet-50/90 p-4 border border-violet-100">
-              <p className="text-xs font-bold uppercase tracking-wider text-violet-800">
-                Quick Demo Accounts
-              </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleSelectRole('instructor')}
-                  className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-violet-900 shadow-sm hover:bg-violet-100 cursor-pointer"
-                >
-                  Professor: Mizpah R
-                </button>
-                {approvedStudents.slice(0, 3).map((stu) => (
-                  <button
-                    key={stu.id}
-                    type="button"
-                    onClick={() => handleDemoStudent(stu)}
-                    className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-indigo-950 shadow-sm hover:bg-violet-100 cursor-pointer"
-                  >
-                    Student: {stu.name} ({stu.level})
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
         </motion.div>
       </div>

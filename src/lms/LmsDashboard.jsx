@@ -83,6 +83,8 @@ function getContentBadgeStyle(type) {
 export default function LmsDashboard({
   user,
   lmsState,
+  rosterError,
+  onReviewStudent,
   onUpdateState,
   onLogout,
   onBackToPortfolio,
@@ -99,7 +101,7 @@ export default function LmsDashboard({
   const [activePptItem, setActivePptItem] = useState(null);
   const [activeFlipbookItem, setActiveFlipbookItem] = useState(null);
   const [selectedStudentId, setSelectedStudentId] = useState(
-    lmsState.students[0]?.id || 'stu-1'
+    lmsState.students[0]?.id || ''
   );
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -226,54 +228,6 @@ export default function LmsDashboard({
     }));
   };
 
-  const handleApproveStudent = (pendingStu) => {
-    const approved = {
-      id: `stu-${Date.now()}`,
-      role: 'student',
-      name: pendingStu.name,
-      firstName: pendingStu.firstName || pendingStu.name.split(' ')[0],
-      email: pendingStu.email,
-      level: 'Beginner',
-      levelNumber: 2,
-      progress: 40,
-      avgScore: 65,
-      hoursStudied: 2.0,
-      streakDays: 1,
-      completedIds: [],
-      subjectScores: {
-        'Teaching & Research Aptitude': 60,
-        'Communication & ICT': 68,
-        'Literary Theory & Postcolonialism': 64,
-        'Regional & Indian Writing in English': 70,
-        'ELT & Pronunciation Pedagogy': 62,
-      },
-      quizResults: {},
-    };
-
-    const newNotif = {
-      id: `notif-${Date.now()}`,
-      title: 'Student Access Approved',
-      message: `${pendingStu.name} was approved by Professor Mizpah R and can now sign in.`,
-      time: 'Just now',
-      kind: 'approval',
-      unread: true,
-    };
-
-    onUpdateState((prev) => ({
-      ...prev,
-      pendingStudents: (prev.pendingStudents || []).filter((p) => p.id !== pendingStu.id),
-      students: [approved, ...prev.students],
-      notifications: [newNotif, ...prev.notifications],
-    }));
-  };
-
-  const handleDeclineStudent = (pendingId) => {
-    onUpdateState((prev) => ({
-      ...prev,
-      pendingStudents: (prev.pendingStudents || []).filter((p) => p.id !== pendingId),
-    }));
-  };
-
   const handleCompleteItem = (item, quizPct, answersMap = {}) => {
     if (isInstructor) return;
     onUpdateState((prev) => {
@@ -283,16 +237,16 @@ export default function LmsDashboard({
       const completedSet = new Set(baseStudent.completedIds || []);
       completedSet.add(item.id);
 
-      const newProgress = Math.min(100, Math.max(baseStudent.progress || 50, baseStudent.progress + 8));
+      const newProgress = Math.min(100, (baseStudent.progress || 0) + 8);
       const newAvgScore =
         quizPct !== null && quizPct !== undefined
-          ? Math.round(((baseStudent.avgScore || 75) + quizPct) / 2)
+          ? Math.round(((baseStudent.avgScore || quizPct) + quizPct) / 2)
           : baseStudent.avgScore;
       const { level, levelNumber } = computeLevelFromScore(newProgress);
 
       const nextSubjectScores = { ...(baseStudent.subjectScores || {}) };
       if (item.subject && quizPct !== null && quizPct !== undefined) {
-        const prevSubj = nextSubjectScores[item.subject] ?? 70;
+        const prevSubj = nextSubjectScores[item.subject] ?? quizPct;
         nextSubjectScores[item.subject] = Math.round((prevSubj + quizPct) / 2);
       }
 
@@ -755,6 +709,12 @@ export default function LmsDashboard({
                       </span>
                     </div>
 
+                    {rosterError && (
+                      <p role="alert" className="mt-3 text-xs font-bold text-red-700">
+                        {rosterError}
+                      </p>
+                    )}
+
                     {pendingCount === 0 ? (
                       <p className="mt-3 text-xs font-semibold text-slate-600">
                         All student login requests have been reviewed.
@@ -770,13 +730,14 @@ export default function LmsDashboard({
                               <p className="text-sm font-extrabold text-indigo-950">{p.name}</p>
                               <p className="truncate text-xs text-slate-600">{p.email}</p>
                               <p className="mt-0.5 text-[11px] font-bold text-violet-700">
-                                {p.targetPaper} • Requested {p.requestedAt}
+                                {[p.phone, p.district, p.targetPaper].filter(Boolean).join(' • ')} •
+                                Requested {p.requestedAt}
                               </p>
                             </div>
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => handleApproveStudent(p)}
+                                onClick={() => onReviewStudent(p.id, 'approved')}
                                 className="inline-flex h-9 items-center gap-1 rounded-full bg-emerald-600 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 cursor-pointer"
                               >
                                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -784,7 +745,7 @@ export default function LmsDashboard({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDeclineStudent(p.id)}
+                                onClick={() => onReviewStudent(p.id, 'declined')}
                                 className="inline-flex h-9 items-center gap-1 rounded-full bg-rose-100 px-3 text-xs font-bold text-rose-800 hover:bg-rose-200 cursor-pointer"
                               >
                                 Decline
