@@ -536,8 +536,8 @@ export default function ContactSection({ data, onEditSection }) {
                   type="submit"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-7 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02] cursor-pointer"
                   style={{
-                    backgroundColor: '#ff7a00',
-                    boxShadow: '0 10px 24px rgb(255 122 0 / 0.35)',
+                    backgroundColor: '#3a68d8',
+                    boxShadow: '0 10px 24px rgb(127 166 242 / 0.35)',
                   }}
                 >
                   <Send className="h-4 w-4" aria-hidden="true" />

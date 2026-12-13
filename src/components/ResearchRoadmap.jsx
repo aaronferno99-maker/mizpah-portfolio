@@ -1,15 +1,5 @@
 import { motion } from 'framer-motion';
-import {
-  ArrowRight,
-  Award,
-  BookOpen,
-  Briefcase,
-  Compass,
-  Feather,
-  Mail,
-  Presentation,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRight, Award, BookOpen, Briefcase, Feather, Mail, Presentation } from 'lucide-react';
 
 export default function ResearchRoadmap({ data, onNavigate }) {
   const icssrCount = (data.icssrAndCreative || []).filter(
@@ -33,7 +23,7 @@ export default function ResearchRoadmap({ data, onNavigate }) {
         'Fieldwork and doctoral close-reading across Ponneelan’s Black Soil, Joe D’Cruz’s Ocean Rimmed World, Madhaviah’s Clarinda & Oyilattam performance.',
       target: 'about',
       cta: 'Explore Research Profile',
-      color: '#ff7a00',
+      color: '#7fa6f2',
     },
     {
       motif: 'Ecocriticism & Literary AI',
@@ -43,7 +33,7 @@ export default function ResearchRoadmap({ data, onNavigate }) {
         'Published by Routledge (Scopus) & UGC-CARE journals—bridging Anthropocene energy humanities, cyborg cinema, and AI-assisted poetic analysis.',
       target: 'publications',
       cta: 'Read Publications',
-      color: '#8b5cf6',
+      color: '#a9c3f7',
     },
     {
       motif: 'Pedagogy & Civic Translation',
@@ -53,7 +43,7 @@ export default function ResearchRoadmap({ data, onNavigate }) {
         'Resource Person workshops on tech-integrated literature, Vithaigal election-awareness subtitling, and live UGC-NET English crash-course mentoring.',
       target: 'projects',
       cta: 'View Talks & Media',
-      color: '#0ea5e9',
+      color: '#8fd3ff',
     },
     {
       motif: 'Scholarly Recognition',
@@ -63,7 +53,7 @@ export default function ResearchRoadmap({ data, onNavigate }) {
         'Prof. Fred Jeyaprakash Gold Medal, Dr. A. Joseph Cash Award, TN Chief Minister Research Fellowship Rank Holder & 4× UGC-NET (incl. JRF).',
       target: 'credentials',
       cta: 'Open Credentials',
-      color: '#10b981',
+      color: '#e3c16f',
     },
   ];
 
@@ -73,7 +63,7 @@ export default function ResearchRoadmap({ data, onNavigate }) {
       title: 'About & CV',
       desc: 'Research interests, degrees, UGC-NET/GATE exams & experience timeline',
       icon: Briefcase,
-      gradient: 'linear-gradient(135deg, #ff7a00 0%, #ea580c 100%)',
+      gradient: 'linear-gradient(135deg, #7fa6f2 0%, #2f62d6 100%)',
     },
     {
       id: 'publications',
@@ -94,7 +84,7 @@ export default function ResearchRoadmap({ data, onNavigate }) {
       title: 'Blog & Essays',
       desc: 'Literary journal, radial photo arc, YouTube, Instagram & live uploads',
       icon: Feather,
-      gradient: 'linear-gradient(135deg, #d97706 0%, #9a3412 100%)',
+      gradient: 'linear-gradient(135deg, #8aa1d6 0%, #34467e 100%)',
     },
     {
       id: 'credentials',
@@ -113,143 +103,105 @@ export default function ResearchRoadmap({ data, onNavigate }) {
   ];
 
   return (
-    <section
-      id="research-roadmap"
-      tabIndex={-1}
-      className="border-t py-14 sm:py-20"
-      style={{ borderColor: 'var(--border-subtle)' }}
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
-        {/* Bespoke Literary & Critical Inquiry Praxis Path */}
-        <div
-          className="glass-card rounded-3xl p-6 sm:p-8"
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            border: '1px solid var(--border-subtle)',
-          }}
-        >
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p
-                className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest"
-                style={{ color: 'var(--accent-strong)' }}
-              >
-                <Compass className="h-4 w-4" aria-hidden="true" />
-                <span>Critical Inquiry &amp; Literary Praxis</span>
-              </p>
-              <h2 className="fluid-section-title mt-1.5 font-extrabold tracking-tight">
-                Literary Scholarship &amp; Pedagogical Compass
-              </h2>
-              <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Select any thematic pillar or top navigation tab to open its dedicated portfolio
-                page.
-              </p>
-            </div>
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold"
-              style={{
-                backgroundColor: 'var(--accent-soft)',
-                color: 'var(--accent-strong)',
-                border: '1px solid var(--accent-border)',
-              }}
-            >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              English Studies &amp; Digital Humanities
-            </span>
-          </div>
-
-          <ol
-            className="relative space-y-4 border-s-2 ps-6"
-            style={{ borderColor: 'var(--accent-border)' }}
-            role="list"
-          >
-            {literaryFolios.map((folio, idx) => (
-              <motion.li
-                key={folio.motif}
-                initial={{ opacity: 0, x: -16 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.38, delay: idx * 0.08 }}
-                whileHover={{ x: 4 }}
-                className="relative flex flex-col justify-between gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:p-5"
-                style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                <motion.span
-                  aria-hidden="true"
-                  animate={{ scale: [1, 1.18, 1] }}
-                  transition={{ duration: 2.4, repeat: Infinity, delay: idx * 0.28 }}
-                  className="absolute -start-[33px] top-6 h-4 w-4 rounded-full border-2"
-                  style={{
-                    backgroundColor: folio.color,
-                    borderColor: 'var(--bg-canvas)',
-                    boxShadow: `0 0 12px ${folio.color}`,
-                  }}
-                />
-
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className="inline-flex items-center gap-1 rounded-full px-3 py-0.5 font-mono text-[11px] font-extrabold text-white"
-                      style={{ backgroundColor: folio.color }}
-                    >
-                      <Feather className="h-3 w-3" aria-hidden="true" />
-                      {folio.motif}
-                    </span>
-                    <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-                      {folio.epigraph}
-                    </span>
-                  </div>
-                  <h3 className="text-base font-bold">{folio.title}</h3>
-                  <p className="text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
-                    {folio.subtitle}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigate(folio.target)}
-                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 py-2 text-xs font-extrabold text-white transition-transform hover:scale-[1.03] cursor-pointer"
-                  style={{
-                    backgroundColor: '#ff7a00',
-                    boxShadow: '0 6px 18px rgb(255 122 0 / 0.28)',
-                  }}
-                >
-                  <span>{folio.cta}</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </motion.li>
-            ))}
-          </ol>
+    <section id="research-roadmap" tabIndex={-1} className="py-20 sm:py-28">
+      <div className="mx-auto max-w-7xl space-y-20 px-4 sm:px-6 lg:px-8">
+        <div>
+          <p className="eyebrow">Core research</p>
+          <h2 className="fluid-section-title mt-4 max-w-3xl">
+            Literary scholarship &amp; <em style={{ color: 'var(--accent-strong)' }}>pedagogical compass</em>
+          </h2>
         </div>
 
-        {/* Dedicated Section Launcher Cards */}
+        <ol className="space-y-24 sm:space-y-32" role="list">
+          {literaryFolios.map((folio, idx) => (
+            <li key={folio.motif} className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                className={`lg:col-span-6 ${idx % 2 ? 'lg:order-2' : ''}`}
+              >
+                <p className="font-mono text-[0.68rem] uppercase tracking-[0.2em]" style={{ color: 'var(--text-muted)' }}>
+                  {String(idx + 1).padStart(2, '0')} · {folio.motif}
+                </p>
+                <h3 className="mt-4 font-serif text-[2rem] leading-[1.02] sm:text-5xl">{folio.title}</h3>
+                <p className="mt-4 font-serif text-lg italic" style={{ color: 'var(--accent-strong)' }}>
+                  {folio.epigraph}
+                </p>
+                <p className="mt-6 font-mono text-[0.62rem] uppercase tracking-[0.22em]" style={{ color: 'var(--text-muted)' }}>
+                  The work
+                </p>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed sm:text-base" style={{ color: 'var(--text-secondary)' }}>
+                  {folio.subtitle}
+                </p>
+                <button type="button" onClick={() => onNavigate(folio.target)} className="pill-cta mt-8">
+                  <span className="pill-cta-icon">
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span>{folio.cta}</span>
+                </button>
+              </motion.div>
+
+              <motion.div
+                aria-hidden="true"
+                initial={{ opacity: 0, y: 50, rotateX: 12 }}
+                whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                className={`folio-visual lg:col-span-6 ${idx % 2 ? 'lg:order-1' : ''}`}
+                style={{ '--folio': folio.color }}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[0.6rem] uppercase tracking-[0.2em] opacity-60">{folio.motif}</span>
+                  <span className="font-serif text-3xl leading-none opacity-40">{String(idx + 1).padStart(2, '0')}</span>
+                </div>
+                <div className="folio-grid">
+                  {Array.from({ length: 28 }, (_, cell) => (
+                    <motion.span
+                      key={cell}
+                      initial={{ opacity: 0, scale: 0.6 }}
+                      whileInView={{ opacity: 1, scale: 1 }}
+                      viewport={{ once: true }}
+                      transition={{ delay: 0.3 + ((cell * 7 + idx * 3) % 28) * 0.025, duration: 0.35 }}
+                      className={`folio-cell level-${(cell * 5 + idx * 11) % 4}`}
+                    />
+                  ))}
+                </div>
+                <div className="folio-footer">
+                  <span className="font-mono text-[0.6rem] uppercase tracking-[0.2em] opacity-60">Focus</span>
+                  <span className="font-serif text-lg leading-tight">{folio.epigraph.split('•')[0].trim()}</span>
+                </div>
+              </motion.div>
+            </li>
+          ))}
+        </ol>
+
+        {/* Section launcher */}
         <div>
-          <h3 className="mb-4 text-lg font-bold">Explore Dedicated Portfolio Sections</h3>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {sectionCards.map((card) => {
+          <p className="eyebrow">Explore</p>
+          <div className="mt-6 grid gap-px overflow-hidden rounded-3xl sm:grid-cols-2 lg:grid-cols-3" style={{ backgroundColor: 'var(--border-subtle)', border: '1px solid var(--border-subtle)' }}>
+            {sectionCards.map((card, idx) => {
               const Icon = card.icon;
               return (
                 <button
                   key={card.id}
                   type="button"
                   onClick={() => onNavigate(card.id)}
-                  className="glass-card flex flex-col items-start justify-between rounded-2xl p-5 text-start transition-transform hover:-translate-y-1 cursor-pointer"
-                  style={{
-                    backgroundColor: 'var(--bg-surface)',
-                    border: '1px solid var(--border-subtle)',
-                  }}
+                  className="launcher-card group flex flex-col items-start gap-6 p-6 text-start cursor-pointer sm:p-8"
                 >
-                  <span className="glossy-squircle h-10 w-10" style={{ background: card.gradient }}>
-                    <Icon className="h-5 w-5 text-white" aria-hidden="true" />
-                  </span>
-                  <div className="mt-4">
-                    <p className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>
-                      {card.title} →
+                  <div className="flex w-full items-center justify-between">
+                    <span className="font-mono text-[0.62rem] tracking-[0.2em]" style={{ color: 'var(--text-muted)' }}>
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <Icon className="h-4 w-4" style={{ color: 'var(--accent-strong)' }} aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="font-serif text-2xl leading-tight sm:text-3xl" style={{ color: 'var(--text-primary)' }}>
+                      {card.title}
+                      <span className="ms-2 inline-block transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
                     </p>
-                    <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
+                    <p className="mt-2 text-xs leading-relaxed sm:text-sm" style={{ color: 'var(--text-muted)' }}>
                       {card.desc}
                     </p>
                   </div>

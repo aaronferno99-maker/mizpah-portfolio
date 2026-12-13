@@ -127,7 +127,7 @@ export default function ClientLogin({ open, onClose, onLogin }) {
           type="submit"
           disabled={busy}
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-bold cursor-pointer"
-          style={{ backgroundColor: '#ff7a00', color: '#1a0d00' }}
+          style={{ backgroundColor: '#7fa6f2', color: '#0a0f22' }}
         >
           <LogIn className="h-4 w-4" aria-hidden="true" />
           {busy ? 'Please wait…' : 'Sign In'}
