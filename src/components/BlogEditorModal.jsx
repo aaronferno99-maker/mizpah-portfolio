@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Bold,
   Camera,
   Edit3,
   Globe,
+  Heading2,
   ImagePlus,
+  Italic,
+  List,
+  ListOrdered,
   Plus,
+  Quote,
   RotateCcw,
   Save,
   Trash2,
+  Type,
   X,
 } from 'lucide-react';
 import { InstagramIcon, YouTubeIcon } from './SocialBrandIcons';
 import {
   BLOG_CATEGORY_BUTTONS,
+  BLOG_READING_STYLES,
   INITIAL_BLOG_DATA,
   formatReadableBlogDate,
   getDayNameFromIsoDate,
@@ -24,6 +32,40 @@ function getTodayIsoAndDay() {
   return { iso, day: getDayNameFromIsoDate(iso) };
 }
 
+const BLOG_FONT_OPTIONS = [
+  { id: 'sans', label: 'Sans Editorial (Plus Jakarta)' },
+  { id: 'serif', label: 'Literary Serif (Newsreader)' },
+  { id: 'mono', label: 'Typewriter (JetBrains Mono)' },
+  { id: 'tamil-sans', label: 'தமிழ் Sans (Noto Sans Tamil)' },
+  { id: 'tamil-serif', label: 'தமிழ் Serif (Noto Serif Tamil)' },
+];
+
+const BLOG_SIZE_OPTIONS = [
+  { id: 'normal', label: 'Normal' },
+  { id: 'comfortable', label: 'Comfortable' },
+  { id: 'large', label: 'Editorial XL' },
+];
+
+const TAMIL_QUICK_CHARS = [
+  'அ', 'ஆ', 'இ', 'ஈ', 'உ', 'ஊ', 'எ', 'ஏ', 'ஐ', 'ஒ', 'ஓ', 'ஔ', 'ஃ',
+  'க', 'ச', 'ட', 'த', 'ப', 'ம', 'ந', 'வ', 'ர', 'ல', 'ழ', 'ள', 'ற', 'ன',
+];
+
+function getEditorFontCss(fontKey = 'sans') {
+  switch (fontKey) {
+    case 'serif':
+      return '"Newsreader", Georgia, serif';
+    case 'mono':
+      return 'var(--font-mono)';
+    case 'tamil-sans':
+      return '"Noto Sans Tamil", "Plus Jakarta Sans", sans-serif';
+    case 'tamil-serif':
+      return '"Noto Serif Tamil", "Newsreader", serif';
+    default:
+      return 'var(--font-sans)';
+  }
+}
+
 function getEmptyPost() {
   const { iso, day } = getTodayIsoAndDay();
   return {
@@ -32,6 +74,9 @@ function getEmptyPost() {
     date: iso,
     day,
     readTime: '5 min read',
+    readingStyle: 'newspaper',
+    fontFamily: 'sans',
+    fontSize: 'comfortable',
     coverImage: './blog-arc-1.jpg',
     excerpt: '',
     body: '',
@@ -65,7 +110,9 @@ export default function BlogEditorModal({
   onClose,
 }) {
   const dialogRef = useRef(null);
+  const contentTextareaRef = useRef(null);
   const blog = blogData || INITIAL_BLOG_DATA;
+  const [showTamilBar, setShowTamilBar] = useState(false);
 
   const [tab, setTab] = useState(initialTab);
   const [editingPostId, setEditingPostId] = useState(initialPostId);
@@ -160,6 +207,9 @@ export default function BlogEditorModal({
       date: resolvedDate,
       day: resolvedDay,
       readTime: postForm.readTime.trim() || '5 min read',
+      readingStyle: postForm.readingStyle || 'newspaper',
+      fontFamily: postForm.fontFamily || 'sans',
+      fontSize: postForm.fontSize || 'comfortable',
       coverImage: postForm.coverImage.trim() || './blog-arc-1.jpg',
       excerpt: postForm.excerpt.trim(),
       body: postForm.body.trim() || postForm.excerpt.trim(),
@@ -276,6 +326,26 @@ export default function BlogEditorModal({
     { id: 'portrait', label: 'Landing Page Image' },
   ];
 
+  const insertIntoBody = (before, after = '', placeholder = '') => {
+    const el = contentTextareaRef.current;
+    const currentText = postForm.body || '';
+    if (!el) {
+      setPostForm((f) => ({ ...f, body: `${currentText}${before}${placeholder}${after}` }));
+      return;
+    }
+    const start = el.selectionStart ?? currentText.length;
+    const end = el.selectionEnd ?? currentText.length;
+    const selected = currentText.slice(start, end) || placeholder;
+    const nextBody =
+      currentText.slice(0, start) + before + selected + after + currentText.slice(end);
+    setPostForm((f) => ({ ...f, body: nextBody }));
+    requestAnimationFrame(() => {
+      el.focus();
+      const cursorPos = start + before.length + selected.length + after.length;
+      el.setSelectionRange(cursorPos, cursorPos);
+    });
+  };
+
   return (
     <dialog
       ref={dialogRef}
@@ -284,9 +354,9 @@ export default function BlogEditorModal({
         e.preventDefault();
         onClose();
       }}
-      className="clay-dialog max-w-4xl!"
+      className="fixed inset-0 m-0 h-dvh w-screen max-w-none max-h-none overflow-y-auto border-0 bg-[#fbf7f0] p-0 text-[#1d0f07]"
     >
-      <div className="bg-[#fbf7f0] p-6 text-[#251307] sm:p-8">
+      <div className="mx-auto min-h-full max-w-7xl bg-[#fbf7f0] p-5 text-[#1d0f07] sm:p-8">
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -514,18 +584,160 @@ export default function BlogEditorModal({
                 />
               </div>
 
-              <div>
-                <label htmlFor="blog-content-input" className="mb-1 block text-[10px] font-extrabold uppercase text-[#5a3b26]">
-                  Content *
-                </label>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="blog-content-input" className="block text-xs font-extrabold uppercase tracking-wider text-[#3f210e]">
+                    Content * (Supports Styles, Bullets, Headings &amp; Tamil Fonts)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <select
+                      aria-label="Article reading style"
+                      value={postForm.readingStyle || 'newspaper'}
+                      onChange={(e) => setPostForm((f) => ({ ...f, readingStyle: e.target.value }))}
+                      className="rounded-lg border border-[#d6c5b3] bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-[#3f210e]"
+                    >
+                      {BLOG_READING_STYLES.map((st) => (
+                        <option key={st.id} value={st.id}>
+                          Style: {st.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Writing font family"
+                      value={postForm.fontFamily || 'sans'}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPostForm((f) => ({ ...f, fontFamily: val }));
+                        if (val.startsWith('tamil')) setShowTamilBar(true);
+                      }}
+                      className="rounded-lg border border-[#d6c5b3] bg-white px-2.5 py-1 text-xs font-bold text-[#251307]"
+                    >
+                      {BLOG_FONT_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Writing font size"
+                      value={postForm.fontSize || 'comfortable'}
+                      onChange={(e) => setPostForm((f) => ({ ...f, fontSize: e.target.value }))}
+                      className="rounded-lg border border-[#d6c5b3] bg-white px-2 py-1 text-xs font-bold text-[#251307]"
+                    >
+                      {BLOG_SIZE_OPTIONS.map((sz) => (
+                        <option key={sz.id} value={sz.id}>
+                          {sz.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Writing Styles, Bullets & Tamil Toolbar */}
+                <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#e3d4c3] bg-[#faf4ec] p-2">
+                  <button
+                    type="button"
+                    onClick={() => insertIntoBody('**', '**', 'bold text')}
+                    title="Bold"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#d6c5b3] bg-white px-2.5 text-xs font-extrabold text-[#251307] hover:bg-amber-50 cursor-pointer"
+                  >
+                    <Bold className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Bold</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertIntoBody('*', '*', 'italic text')}
+                    title="Italic"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#d6c5b3] bg-white px-2.5 text-xs font-bold text-[#251307] hover:bg-amber-50 cursor-pointer"
+                  >
+                    <Italic className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Italic</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertIntoBody('\n\n## ', '\n', 'Section Heading')}
+                    title="Section Heading"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#d6c5b3] bg-white px-2.5 text-xs font-bold text-[#251307] hover:bg-amber-50 cursor-pointer"
+                  >
+                    <Heading2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Heading</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertIntoBody('\n\n> ', '\n', 'Literary quote or insight')}
+                    title="Quote block"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#d6c5b3] bg-white px-2.5 text-xs font-bold text-[#251307] hover:bg-amber-50 cursor-pointer"
+                  >
+                    <Quote className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Quote</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertIntoBody('\n\n- ', '\n- ', 'Bullet point')}
+                    title="Bullet list"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#d6c5b3] bg-white px-2.5 text-xs font-bold text-[#251307] hover:bg-amber-50 cursor-pointer"
+                  >
+                    <List className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Bullets</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertIntoBody('\n\n1. ', '\n2. ', 'Numbered point')}
+                    title="Numbered list"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#d6c5b3] bg-white px-2.5 text-xs font-bold text-[#251307] hover:bg-amber-50 cursor-pointer"
+                  >
+                    <ListOrdered className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Numbered</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !showTamilBar;
+                      setShowTamilBar(next);
+                      if (next && !String(postForm.fontFamily || '').startsWith('tamil')) {
+                        setPostForm((f) => ({ ...f, fontFamily: 'tamil-sans' }));
+                      }
+                    }}
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold cursor-pointer ${
+                      showTamilBar
+                        ? 'border-[#be123c] bg-[#be123c] text-white'
+                        : 'border-[#d6c5b3] bg-white text-[#251307] hover:bg-amber-50'
+                    }`}
+                  >
+                    <Type className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>தமிழ் / Tamil</span>
+                  </button>
+                </div>
+
+                {showTamilBar && (
+                  <div className="flex flex-wrap gap-1 rounded-xl border border-amber-300 bg-amber-50/90 p-2">
+                    <span className="me-1 self-center text-[10px] font-extrabold uppercase text-amber-900">
+                      Quick Tamil Letters:
+                    </span>
+                    {TAMIL_QUICK_CHARS.map((ch) => (
+                      <button
+                        key={ch}
+                        type="button"
+                        onClick={() => insertIntoBody(ch, '', '')}
+                        className="flex h-7 min-w-7 items-center justify-center rounded-md border border-amber-300 bg-white px-1.5 text-xs font-bold text-[#251307] hover:bg-amber-200 cursor-pointer"
+                        style={{ fontFamily: '"Noto Sans Tamil", sans-serif' }}
+                      >
+                        {ch}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 <textarea
+                  ref={contentTextareaRef}
                   id="blog-content-input"
-                  rows={5}
+                  rows={10}
                   required
                   value={postForm.body}
                   onChange={(e) => setPostForm((f) => ({ ...f, body: e.target.value }))}
-                  placeholder="Write your full blog content here (separate paragraphs with a blank line)..."
-                  className="clay-input text-xs!"
+                  placeholder="Write your full blog content here in English or தமிழ் (separate comic panels with a blank line)..."
+                  style={{ fontFamily: getEditorFontCss(postForm.fontFamily) }}
+                  className="w-full rounded-2xl border-2 border-[#d6c5b3] bg-white p-4 text-base leading-relaxed text-[#1a0d06] placeholder:text-[#8c705d] focus:border-[#3f210e] focus:outline-none"
                 />
               </div>
 

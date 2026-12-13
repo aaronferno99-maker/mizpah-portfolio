@@ -22,12 +22,17 @@ export default function TopicGrid({ kind, topics, total, selected, onSelect, onR
 
   return (
     <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3" role="list">
-      {tiles.map((topic) => {
+      {tiles.map((topic, idx) => {
         const active = selected === topic.name;
+        const cardAccents = [
+          'border-[#9f1239] bg-gradient-to-br from-[#4c0519]/90 to-[#1f0d24] text-white hover:border-[#fb7185]',
+          'border-[#c2410c] bg-gradient-to-br from-[#431407]/90 to-[#1a0f26] text-white hover:border-[#fb923c]',
+          'border-[#be123c] bg-gradient-to-br from-[#3b0722]/90 to-[#0d1426] text-white hover:border-[#fda4af]',
+        ];
         const tone = isCards
           ? active
-            ? 'border-[#7b8aff] bg-[#4255ff] text-white'
-            : 'border-[#3a4583] bg-[#2e3856] text-white hover:border-[#7b8aff]'
+            ? 'border-[#ff7a00] bg-gradient-to-br from-[#be123c] via-[#9f1239] to-[#ea580c] text-white shadow-lg shadow-rose-950/50'
+            : cardAccents[idx % cardAccents.length]
           : active
           ? 'border-violet-700 bg-violet-700 text-white'
           : 'border-violet-200 bg-white text-indigo-950 hover:border-violet-500';

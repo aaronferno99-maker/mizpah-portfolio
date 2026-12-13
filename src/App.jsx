@@ -190,6 +190,31 @@ export default function App() {
   const { data: portfolioData, setData: setPortfolioData } = portfolio;
   const { data: blogData, setData: setBlogData } = blog;
 
+  const effectiveBlogData = useMemo(() => {
+    const existingPosts = Array.isArray(blogData?.posts) ? blogData.posts : [];
+    const deletedDefaults = new Set(blogData?.deletedDefaultPostIds || []);
+    const existingIds = new Set(existingPosts.map((p) => p.id));
+    const missingDefaults = (INITIAL_BLOG_DATA.posts || []).filter(
+      (p) => !existingIds.has(p.id) && !deletedDefaults.has(p.id)
+    );
+    if (missingDefaults.length === 0) return blogData;
+    return {
+      ...blogData,
+      posts: [...existingPosts, ...missingDefaults],
+    };
+  }, [blogData]);
+
+  useEffect(() => {
+    if (view !== 'lms' && portfolioSection === 'blog') {
+      document.body.style.backgroundColor = '#fbf7f0';
+      return () => {
+        document.body.style.backgroundColor = '';
+      };
+    }
+    document.body.style.backgroundColor = '';
+    return undefined;
+  }, [view, portfolioSection]);
+
   // Only the signed-in client can edit, and only once the saved content has loaded
   const canEdit = isProfessor && portfolio.loaded && blog.loaded;
   const saveStatus =
@@ -436,7 +461,13 @@ export default function App() {
           />
         )
       ) : (
-        <>
+        <div
+          style={
+            portfolioSection === 'blog'
+              ? { backgroundColor: '#fbf7f0', color: '#251307', minHeight: '100dvh' }
+              : undefined
+          }
+        >
           <a
             href="#main-content"
             className="skip-link"
@@ -458,8 +489,17 @@ export default function App() {
 
           <PrintCv data={portfolioData} />
 
-          <main id="main-content" tabIndex={-1} className="no-print">
-            {portfolioSection !== 'home' && (
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="no-print"
+            style={
+              portfolioSection === 'blog'
+                ? { backgroundColor: '#fbf7f0', color: '#251307' }
+                : undefined
+            }
+          >
+            {portfolioSection !== 'home' && portfolioSection !== 'blog' && (
               <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pt-6 sm:px-6 lg:px-8">
                 <button
                   type="button"
@@ -505,7 +545,7 @@ export default function App() {
 
             {portfolioSection === 'blog' && (
               <BlogPage
-                blogData={blogData}
+                blogData={effectiveBlogData}
                 portfolioData={portfolioData}
                 activePostSlug={route.postSlug}
                 onSelectPost={handleSelectPost}
@@ -531,6 +571,9 @@ export default function App() {
                   setBlogData((prev) => ({
                     ...prev,
                     posts: (prev.posts || []).filter((p) => p.id !== postId),
+                    deletedDefaultPostIds: Array.from(
+                      new Set([...(prev.deletedDefaultPostIds || []), postId])
+                    ),
                   }));
                 }}
                 onNavigateSection={handleNavigateSection}
@@ -607,7 +650,7 @@ export default function App() {
               </div>
             </div>
           </footer>}
-        </>
+        </div>
       )}
 
       {/* Live Portfolio Add / Edit / Remove Studio (Accessible from Researcher Portfolio & Professor LMS Portal) */}
@@ -625,7 +668,7 @@ export default function App() {
         open={blogEditorState.open}
         initialTab={blogEditorState.tab}
         initialPostId={blogEditorState.postId}
-        blogData={blogData}
+        blogData={effectiveBlogData}
         heroImage={portfolioData.profile?.heroImage}
         onUpdateBlogData={setBlogData}
         onResetBlogData={() => setBlogData(INITIAL_BLOG_DATA)}

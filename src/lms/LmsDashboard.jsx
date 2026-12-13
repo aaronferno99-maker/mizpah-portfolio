@@ -362,6 +362,25 @@ export default function LmsDashboard({
     }));
   };
 
+  const handleImportFlashcards = (importedCards, sourceLabel = 'Google Sheets / Docs') => {
+    if (!Array.isArray(importedCards) || importedCards.length === 0) return;
+    onUpdateState((prev) => ({
+      ...prev,
+      flashcards: [...importedCards, ...(prev.flashcards || [])],
+      notifications: [
+        {
+          id: `notif-${Date.now()}`,
+          title: `Imported ${importedCards.length} Flashcards`,
+          message: `Added ${importedCards.length} revision cards from ${sourceLabel}.`,
+          time: 'Just now',
+          kind: 'flashcard',
+          unread: true,
+        },
+        ...prev.notifications,
+      ],
+    }));
+  };
+
   const handleMarkAllRead = () => {
     onUpdateState((prev) => ({
       ...prev,
@@ -1016,6 +1035,7 @@ export default function LmsDashboard({
                   {...(isInstructor && {
                     onUpdateSet: handleUpdateFlashcardSet,
                     onAddFlashcard: handleAddFlashcard,
+                    onImportFlashcards: handleImportFlashcards,
                     onUpdateFlashcard: handleUpdateFlashcard,
                     onDeleteFlashcard: handleDeleteFlashcard,
                     onClearAllFlashcards: handleClearAllFlashcards,

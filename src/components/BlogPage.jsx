@@ -30,10 +30,12 @@ import {
 } from 'lucide-react';
 import {
   BLOG_CATEGORY_BUTTONS,
+  BLOG_READING_STYLES,
   INITIAL_BLOG_DATA,
   formatReadableBlogDate,
   getDayNameFromIsoDate,
 } from '../data/blogData';
+import BlogArticleReaderBody from './BlogArticleReaderBody';
 import { mergePortfolioResearchArticles } from '../data/researchArticleSynopses';
 import {
   compressAndReadImageFile,
@@ -132,6 +134,18 @@ export default function BlogPage({
   const articleDialogRef = useRef(null);
   const dragStartXRef = useRef(null);
   const didDragRef = useRef(false);
+  const [readProgress, setReadProgress] = useState(0);
+  const [readerStyleOverride, setReaderStyleOverride] = useState('');
+
+  useEffect(() => {
+    setReaderStyleOverride('');
+    setReadProgress(0);
+  }, [activePostSlug]);
+
+  const effectiveReaderStyle =
+    readerStyleOverride ||
+    activePost?.readingStyle ||
+    (activePost?.category === 'Movie' ? 'movie' : 'newspaper');
 
   useEffect(() => {
     const onResize = () => setIsMobileViewport(window.innerWidth < 640);
@@ -310,13 +324,13 @@ export default function BlogPage({
     <section
       id="blog"
       tabIndex={-1}
-      className="mx-auto max-w-7xl px-4 pb-16 pt-4 sm:px-6 lg:px-8"
+      className="w-full pb-16"
     >
-      {/* Editorial Frame matching Attached Terracotta + Ivory Clockwork Design */}
+      {/* Full-Width End-to-End Editorial Frame */}
       <div
-        className="overflow-hidden rounded-[2rem] shadow-2xl"
+        className="w-full overflow-hidden border-y"
         style={{
-          border: '1px solid rgb(214 180 148 / 0.35)',
+          borderColor: 'rgb(214 180 148 / 0.35)',
           backgroundColor: '#fbf7f0',
         }}
       >
@@ -1308,7 +1322,7 @@ export default function BlogPage({
         </div>
       </div>
 
-      {/* Full Essay Reader <dialog> (Date, Day, Title, Full Content, Gear Prev/Next, Media Links & Edit) */}
+      {/* Full-Screen Scrollable Multi-Style Article Reader (Newspaper Default, Comic, Research, Poetry, Movie Theater) */}
       <dialog
         ref={readerDialogRef}
         aria-labelledby="blog-reader-title"
@@ -1316,168 +1330,142 @@ export default function BlogPage({
           e.preventDefault();
           setActivePost(null);
         }}
-        className="clay-dialog max-w-3xl!"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+          setReadProgress(Math.min(100, Math.round((el.scrollTop / maxScroll) * 100)));
+        }}
+        className={`fixed inset-0 m-0 h-dvh w-screen max-w-none max-h-none overflow-y-auto scroll-smooth border-0 p-0 ${
+          effectiveReaderStyle === 'movie'
+            ? 'bg-[#09060c] text-[#f8f1e6]'
+            : 'bg-[#faf6ed] text-[#221208]'
+        }`}
       >
         {activePost && (
-          <div className="bg-[#fffcf7] text-[#251307]">
-            <div className="relative aspect-[16/8] w-full overflow-hidden bg-[#3a1e0c]">
-              <img
-                src={activePost.coverImage || './blog-arc-1.jpg'}
-                alt={activePost.title}
-                className="h-full w-full object-cover"
+          <div className="min-h-full">
+            {/* Sticky Reader Top Bar + Style Switcher + Scroll Progress */}
+            <div
+              className={`sticky top-0 z-30 border-b backdrop-blur-md ${
+                effectiveReaderStyle === 'movie'
+                  ? 'border-white/15 bg-[#120b18]/92 text-[#f8f1e6]'
+                  : 'border-[#d6c6b2] bg-[#fffaf2]/95 text-[#251307]'
+              }`}
+            >
+              <div
+                aria-hidden="true"
+                className="h-1 transition-[width] duration-150"
+                style={{
+                  width: `${readProgress}%`,
+                  background: 'linear-gradient(90deg, #be123c 0%, #ff7a00 100%)',
+                }}
               />
-              <button
-                type="button"
-                onClick={() => setActivePost(null)}
-                aria-label="Close essay reader"
-                className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#251307] shadow-md hover:bg-white cursor-pointer"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-              <span className="absolute bottom-4 left-6 inline-flex items-center gap-2 rounded-full bg-[#2a1408]/90 px-3.5 py-1 text-xs font-bold text-amber-100">
-                <span>{activePost.category}</span>
-                <span aria-hidden="true">•</span>
-                <span>
-                  {activePost.day || getDayNameFromIsoDate(activePost.date)},{' '}
-                  {formatReadableBlogDate(activePost.date)}
-                </span>
-                <span aria-hidden="true">•</span>
-                <span>{activePost.readTime}</span>
-              </span>
+              <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+                <button
+                  type="button"
+                  onClick={() => setActivePost(null)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-extrabold cursor-pointer ${
+                    effectiveReaderStyle === 'movie'
+                      ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                      : 'border-[#251307] bg-white text-[#251307] hover:bg-amber-50'
+                  }`}
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Back to Blog</span>
+                </button>
+
+                {/* Live Reading Style Format Switcher */}
+                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Reading format">
+                  {BLOG_READING_STYLES.map((st) => {
+                    const isAct = effectiveReaderStyle === st.id;
+                    const shortLabel =
+                      st.id === 'comic'
+                        ? 'Comic'
+                        : st.id === 'research'
+                        ? 'Research'
+                        : st.id === 'movie'
+                        ? 'Theater'
+                        : st.id === 'poetry'
+                        ? 'Poetry'
+                        : 'Newspaper';
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setReaderStyleOverride(st.id)}
+                        className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors cursor-pointer ${
+                          isAct
+                            ? 'bg-[#be123c] text-white shadow'
+                            : effectiveReaderStyle === 'movie'
+                            ? 'bg-white/10 text-amber-100 hover:bg-white/20'
+                            : 'bg-[#efe4d4] text-[#3f210e] hover:bg-[#e5d4bd]'
+                        }`}
+                      >
+                        {shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {onOpenEditor && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const id = activePost.id;
+                        setActivePost(null);
+                        onOpenEditor('posts', id);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-amber-300 px-3.5 py-1.5 text-xs font-extrabold text-[#251307] hover:bg-amber-200 cursor-pointer"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Edit Content</span>
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-5 p-6 sm:p-8">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <h2 id="blog-reader-title" className="text-2xl font-extrabold leading-tight sm:text-3xl">
-                  {activePost.title}
-                </h2>
-                {onOpenEditor && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const id = activePost.id;
-                      setActivePost(null);
-                      onOpenEditor('posts', id);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#d6c5b3] bg-white px-3.5 py-1.5 text-xs font-bold text-[#3f210e] hover:bg-[#f5ece0] cursor-pointer"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Edit / Modify Content</span>
-                  </button>
-                )}
+            <BlogArticleReaderBody
+              post={activePost}
+              styleMode={effectiveReaderStyle}
+              embedUrl={activeEmbedUrl}
+              onOpenLms={onOpenLms}
+              onCloseReader={() => setActivePost(null)}
+            />
+
+            {dialPosts.length > 1 && (
+              <div className="mx-auto flex max-w-4xl items-center justify-between px-4 pb-10 pt-2 sm:px-8">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const curr = dialPosts.findIndex((p) => p.id === activePost.id);
+                    const nextIdx = (curr - 1 + dialPosts.length) % dialPosts.length;
+                    setActiveDialIndex(nextIdx);
+                    if (soundEnabled) playGearTickSound(nextIdx);
+                    setActivePost(dialPosts[nextIdx]);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#d6c5b3] bg-white px-4 py-2 text-xs font-extrabold text-[#251307] shadow hover:bg-amber-50 cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Previous Issue</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const curr = dialPosts.findIndex((p) => p.id === activePost.id);
+                    const nextIdx = (curr + 1) % dialPosts.length;
+                    setActiveDialIndex(nextIdx);
+                    if (soundEnabled) playGearTickSound(nextIdx);
+                    setActivePost(dialPosts[nextIdx]);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#3f210e] px-4 py-2 text-xs font-extrabold text-white shadow hover:bg-[#5a2f15] cursor-pointer"
+                >
+                  <span>Next Issue</span>
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
-
-              <div className="space-y-4 text-sm leading-relaxed text-[#463123] sm:text-base">
-                {String(activePost.body || activePost.excerpt)
-                  .split(/\n\s*\n/)
-                  .map((para, idx) => (
-                    <p key={idx}>{para}</p>
-                  ))}
-              </div>
-
-              {activeEmbedUrl && (
-                <div className="overflow-hidden rounded-2xl border border-[#e3d4c3] bg-black">
-                  <div className="aspect-video w-full">
-                    <iframe
-                      src={activeEmbedUrl}
-                      title={`${activePost.title} YouTube video`}
-                      className="h-full w-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  </div>
-                </div>
-              )}
-
-              {(activePost.youtubeUrl || activePost.instagramUrl || activePost.websiteUrl) && (
-                <div className="rounded-2xl border border-[#e6d7c7] bg-[#f7efe4] p-4">
-                  <p className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-amber-900">
-                    Connected Videos, Social Posts &amp; External Websites
-                  </p>
-                  <div className="flex flex-wrap gap-2.5">
-                    {activePost.youtubeUrl && (
-                      <a
-                        href={normalizeExternalUrl(activePost.youtubeUrl)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-4 py-2 text-xs font-bold text-white no-underline hover:bg-rose-700"
-                      >
-                        <YouTubeIcon className="h-4 w-4" aria-hidden="true" />
-                        <span>{activePost.youtubeLabel || 'Watch on YouTube'}</span>
-                      </a>
-                    )}
-                    {activePost.instagramUrl && (
-                      <a
-                        href={normalizeExternalUrl(activePost.instagramUrl)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-500 via-pink-600 to-purple-600 px-4 py-2 text-xs font-bold text-white no-underline"
-                      >
-                        <InstagramIcon className="h-4 w-4" aria-hidden="true" />
-                        <span>{activePost.instagramLabel || 'View on Instagram'}</span>
-                      </a>
-                    )}
-                    {activePost.websiteUrl && (
-                      <a
-                        href={
-                          activePost.websiteUrl.startsWith('#')
-                            ? activePost.websiteUrl
-                            : normalizeExternalUrl(activePost.websiteUrl)
-                        }
-                        onClick={(e) => {
-                          if (activePost.websiteUrl === '#lms' && onOpenLms) {
-                            e.preventDefault();
-                            setActivePost(null);
-                            onOpenLms();
-                          }
-                        }}
-                        target={activePost.websiteUrl.startsWith('#') ? undefined : '_blank'}
-                        rel={activePost.websiteUrl.startsWith('#') ? undefined : 'noopener noreferrer'}
-                        className="inline-flex items-center gap-2 rounded-full bg-[#3f210e] px-4 py-2 text-xs font-bold text-white no-underline hover:bg-[#592f14]"
-                      >
-                        <Globe className="h-4 w-4" aria-hidden="true" />
-                        <span>{activePost.websiteLabel || 'Open External Website'}</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Clockwise / Counter-Clockwise Navigation inside Reader */}
-              {dialPosts.length > 1 && (
-                <div className="flex items-center justify-between border-t border-[#eadfd4] pt-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const curr = dialPosts.findIndex((p) => p.id === activePost.id);
-                      const nextIdx = (curr - 1 + dialPosts.length) % dialPosts.length;
-                      setActiveDialIndex(nextIdx);
-                      if (soundEnabled) playGearTickSound(nextIdx);
-                      setActivePost(dialPosts[nextIdx]);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#d6c5b3] bg-white px-4 py-2 text-xs font-bold text-[#3f210e] hover:bg-[#f5ece0] cursor-pointer"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Previous Dial Essay</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const curr = dialPosts.findIndex((p) => p.id === activePost.id);
-                      const nextIdx = (curr + 1) % dialPosts.length;
-                      setActiveDialIndex(nextIdx);
-                      if (soundEnabled) playGearTickSound(nextIdx);
-                      setActivePost(dialPosts[nextIdx]);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#3f210e] px-4 py-2 text-xs font-bold text-white hover:bg-[#592f14] cursor-pointer"
-                  >
-                    <span>Next Dial Essay</span>
-                    <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              )}
-            </div>
+            )}
           </div>
         )}
       </dialog>

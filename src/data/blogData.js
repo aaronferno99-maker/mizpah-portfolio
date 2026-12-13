@@ -1,5 +1,13 @@
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+export const BLOG_READING_STYLES = [
+  { id: 'newspaper', label: 'Newspaper Style' },
+  { id: 'comic', label: 'Comic Style (Bubbles & Panels)' },
+  { id: 'research', label: 'Research Article Style' },
+  { id: 'poetry', label: 'Poetry Style' },
+  { id: 'movie', label: 'Movie Theater Screen' },
+];
+
 export const BLOG_CATEGORY_BUTTONS = [
   'Research',
   'Movie',
@@ -123,6 +131,7 @@ export const INITIAL_BLOG_DATA = {
       id: 'post-cinema-subtitling',
       title: 'Vaazhai, Alita & Vithaigal: Subtitling Reality and Posthuman Bodies in Film',
       category: 'Movie',
+      readingStyle: 'movie',
       date: '2026-12-08',
       day: 'Tuesday',
       readTime: '6 min read',

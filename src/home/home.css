@@ -161,16 +161,21 @@
   position: sticky;
   inset-block-start: 0;
   block-size: 100svh;
-  min-block-size: 34rem;
+  min-block-size: 36rem;
   overflow: clip;
-  background: radial-gradient(90% 90% at 50% 20%, #1b2557 0%, #0d1330 52%, var(--night) 100%);
+  background:
+    radial-gradient(circle at 16% 24%, rgb(255 122 0 / 0.24) 0%, transparent 42%),
+    radial-gradient(circle at 84% 20%, rgb(56 189 248 / 0.22) 0%, transparent 44%),
+    radial-gradient(circle at 60% 82%, rgb(190 18 60 / 0.24) 0%, transparent 46%),
+    radial-gradient(95% 95% at 50% 20%, #161d46 0%, #0b1029 55%, #060919 100%);
 }
 
 .hero-strip {
   position: absolute;
   inset-inline: 0;
-  inset-block-start: 17svh;
-  transform: rotate(-2deg);
+  inset-block-start: clamp(4.75rem, 10svh, 6.25rem);
+  z-index: 5;
+  transform: rotate(-1.5deg);
 }
 
 .hero-strip-track {
@@ -181,10 +186,12 @@
 
 .hero-tile {
   flex: none;
-  inline-size: clamp(11rem, 21vw, 20rem);
+  inline-size: clamp(10.5rem, 18vw, 17.5rem);
   aspect-ratio: 16 / 10;
-  margin-inline-end: clamp(0.75rem, 2vw, 2rem);
-  border-radius: 6px;
+  margin-inline-end: clamp(0.75rem, 1.8vw, 1.65rem);
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  box-shadow: 0 12px 32px rgb(3 6 20 / 0.38);
   object-fit: cover;
 }
 
@@ -210,6 +217,7 @@
   position: absolute;
   inset-inline: 0;
   inset-block-end: 0;
+  z-index: 10;
   display: flex;
   justify-content: center;
   padding-inline-start: 7vw;
@@ -217,14 +225,14 @@
 }
 
 .hero-portrait img {
-  block-size: min(82svh, 62rem);
+  block-size: min(80svh, 58rem);
   inline-size: auto;
   object-fit: contain;
   object-position: bottom;
 }
 
 .hero-portrait.is-photo img {
-  block-size: min(74svh, 52rem);
+  block-size: min(72svh, 50rem);
   inline-size: auto;
   aspect-ratio: 3 / 4;
   object-fit: cover;
@@ -235,37 +243,57 @@
 .hero-copy {
   position: absolute;
   inset-inline-start: var(--edge);
-  inset-block-end: clamp(1.5rem, 6svh, 4rem);
-  max-inline-size: min(36rem, 44vw);
+  inset-block-end: clamp(2.25rem, 6.5svh, 4.25rem);
+  z-index: 20;
+  max-inline-size: min(35rem, 43vw);
+  padding: 1.35rem 1.65rem;
+  border-radius: 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.14) 0%, rgb(15 23 56 / 0.62) 100%);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    0 24px 52px rgb(4 8 24 / 0.52);
 }
 
 .hero-copy h1 {
   display: grid;
-  gap: 0.15em;
-  font-size: clamp(2.1rem, 3.3vw, 3.75rem);
+  gap: 0.14em;
+  font-size: clamp(1.85rem, 2.8vw, 3.2rem);
 }
 
 .hero-copy h1 .label {
-  margin-block-end: 0.75rem;
-  font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.45rem;
+  margin-block-end: 0.6rem;
+  padding: 0.32rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 159 67 / 0.48);
+  background: rgb(255 122 0 / 0.2);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 800;
   letter-spacing: 0.02em;
-  color: var(--white);
+  color: #fff8ef;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.5rem;
-  margin-block-start: 1.5rem;
+  gap: 0.5rem 1.25rem;
+  margin-block-start: 1.15rem;
 }
 
 .hero-edit {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  /* Leaves room for the edit bar at the bottom of the screen */
-  margin-block: 1rem 2.5rem;
+  gap: 0.45rem;
+  margin-block: 0.85rem 0;
   font-size: 0.8125rem;
 }
 
@@ -273,11 +301,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-block-size: 2.25rem;
+  min-block-size: 2.15rem;
   padding-inline: 0.85rem;
-  border: 1px dashed var(--soft);
+  border: 1px solid rgb(255 255 255 / 0.24);
   border-radius: 99px;
-  background: rgb(8 12 32 / 0.8);
+  background: rgb(255 255 255 / 0.1);
+  color: #f4f7ff;
+  backdrop-filter: blur(10px);
   cursor: pointer;
 }
 
@@ -288,8 +318,16 @@
 .hero-aside {
   position: absolute;
   inset-inline-end: var(--edge);
-  inset-block-end: clamp(1.5rem, 6svh, 4rem);
-  max-inline-size: 19rem;
+  inset-block-end: clamp(2.25rem, 6.5svh, 4.25rem);
+  z-index: 20;
+  max-inline-size: 20rem;
+  padding: 1.15rem 1.35rem;
+  border-radius: 1.35rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.12) 0%, rgb(15 23 56 / 0.55) 100%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 20px 44px rgb(4 8 24 / 0.45);
   text-align: end;
 }
 
@@ -419,17 +457,18 @@
 .about-inner {
   block-size: 100%;
   display: grid;
-  grid-template-columns: minmax(15rem, 0.62fr) 1fr;
-  align-items: center;
-  gap: clamp(2rem, 6vw, 6rem);
+  grid-template-columns: minmax(14rem, 0.58fr) 1fr;
+  align-items: safe center;
+  gap: clamp(1.5rem, 5vw, 5rem);
   max-inline-size: 84rem;
   margin-inline: auto;
-  padding: 5.5rem var(--edge) 2rem;
+  overflow-y: auto;
+  padding: clamp(5rem, 9.5svh, 6.25rem) var(--edge) clamp(1.5rem, 3.5svh, 2.5rem);
 }
 
 .about-arch {
   position: relative;
-  block-size: min(70svh, 40rem);
+  block-size: min(60svh, 35rem);
   overflow: hidden;
   border-radius: 99rem 99rem 0 0;
   background: linear-gradient(180deg, #1c5ecb, #4b90ec);
@@ -457,9 +496,9 @@
 }
 
 .home .about-statement {
-  margin-block: 1rem 1.25rem;
-  font-size: clamp(1.7rem, 3.5vw, 3.4rem);
-  line-height: 1.12;
+  margin-block: 0.45rem 0.75rem;
+  font-size: clamp(1.4rem, min(2.6vw, 4.1svh), 2.85rem);
+  line-height: 1.1;
   text-wrap: pretty;
 }
 
@@ -471,15 +510,15 @@
 .about-summary {
   max-inline-size: 38rem;
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.6;
+  font-size: clamp(0.875rem, 1.55svh, 1rem);
+  line-height: 1.5;
 }
 
 .about-copy dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem 2.5rem;
-  margin-block: 1.5rem 0.75rem;
+  gap: 0.75rem 2rem;
+  margin-block: 0.9rem 0.5rem;
 }
 
 .about-copy dt {
