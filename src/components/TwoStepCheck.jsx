@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { finishTwoStep, startTwoStepSetup } from '../lms/lmsApi';
 
 /**
  * The second sign-in step for the professor account: a 6-digit code from an authenticator app
  * (Google Authenticator, Microsoft Authenticator and the like). The first time, it links the app.
- * `step` is { twoStep: 'verify', factorId } or { twoStep: 'enroll' }.
+ * `step` is { twoStep: 'verify', factorIds } or { twoStep: 'enroll' }; add `extra: true` to link
+ * one more device for a professor who is already signed in.
  */
 export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, inputStyle, buttonClassName, buttonStyle, mutedStyle }) {
   const enrolling = step.twoStep === 'enroll';
@@ -25,7 +26,7 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
     };
   }, [enrolling]);
 
-  const factorId = enrolling ? setup?.factorId : step.factorId;
+  const factorId = enrolling ? setup?.factorId : step.factorIds;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -52,12 +53,14 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
         <div>
           <p className="text-sm font-bold">
-            {enrolling ? 'Set up two-step sign-in' : 'Enter your 6-digit code'}
+            {step.extra ? 'Add another device' : enrolling ? 'Set up two-step sign-in' : 'Enter your 6-digit code'}
           </p>
           <p className="mt-1 text-xs" style={mutedStyle}>
-            {enrolling
+            {step.extra
+              ? 'Open Google Authenticator or Microsoft Authenticator on the other phone or tablet, add an account, and scan this code. After this, a code from either device works.'
+              : enrolling
               ? 'Editing the website now needs a code from an authenticator app on your phone, as well as your password. Open Google Authenticator or Microsoft Authenticator, add an account, and scan this code.'
-              : 'Open your authenticator app and type the code shown for mizpah360.in.'}
+              : 'Open your authenticator app on any of your linked devices and type the code shown for mizpah360.in.'}
           </p>
         </div>
       </div>
@@ -75,6 +78,12 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
             Can't scan? Type this key in the app instead:
           </p>
           <p className="select-all break-all font-mono text-xs font-bold">{setup.secret}</p>
+          {!step.extra && (
+            <p className="text-xs" style={mutedStyle}>
+              Want a backup? Scan this same code with a second phone or tablet now, and either one
+              will work.
+            </p>
+          )}
         </div>
       )}
       {enrolling && !setup && !error && (
@@ -108,7 +117,7 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
       )}
 
       <button type="submit" disabled={busy || !factorId} className={buttonClassName} style={buttonStyle}>
-        {busy ? 'Checking…' : enrolling ? 'Turn On and Sign In' : 'Verify and Sign In'}
+        {busy ? 'Checking…' : step.extra ? 'Add This Device' : enrolling ? 'Turn On and Sign In' : 'Verify and Sign In'}
       </button>
       {onCancel && (
         <button
@@ -117,9 +126,46 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
           className="w-full text-xs font-bold underline cursor-pointer"
           style={mutedStyle}
         >
-          Cancel and sign out
+          {step.extra ? 'Cancel' : 'Cancel and sign out'}
         </button>
       )}
     </form>
+  );
+}
+
+/** Lets the signed-in professor link one more phone or tablet. */
+export function AddDeviceDialog({ open, onClose }) {
+  const dialogRef = useRef(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
+  }, [open]);
+  const fieldStyle = { backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-strong)', color: 'var(--text-primary)' };
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-label="Add another device"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl p-6 shadow-2xl backdrop:bg-black/65"
+      style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-strong)', color: 'var(--text-primary)' }}
+    >
+      {open && (
+        <TwoStepCheck
+          step={{ twoStep: 'enroll', extra: true }}
+          onDone={onClose}
+          onCancel={onClose}
+          inputClassName="min-h-11 w-full rounded-xl px-3.5 text-center font-mono text-lg tracking-[0.3em]"
+          inputStyle={fieldStyle}
+          buttonClassName="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-bold cursor-pointer"
+          buttonStyle={{ backgroundColor: '#2f74dc', color: '#ffffff' }}
+          mutedStyle={{ color: 'var(--text-secondary)' }}
+        />
+      )}
+    </dialog>
   );
 }

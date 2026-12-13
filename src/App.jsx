@@ -13,6 +13,7 @@ import BlogEditorModal from './components/BlogEditorModal';
 import PortfolioEditorModal from './components/PortfolioEditorModal';
 import ClientLogin from './components/ClientLogin';
 import ClientEditBar from './components/ClientEditBar';
+import { AddDeviceDialog } from './components/TwoStepCheck';
 import LmsLogin from './lms/LmsLogin';
 import LmsDashboard from './lms/LmsDashboard';
 import ProfessorSetup from './lms/ProfessorSetup';
@@ -157,6 +158,7 @@ export default function App() {
   const { view, section: portfolioSection } = route;
   const [setupCode, setSetupCode] = useState(readSetupCode);
   const [clientLoginOpen, setClientLoginOpen] = useState(false);
+  const [addDeviceOpen, setAddDeviceOpen] = useState(false);
   const [lmsUser, setLmsUser] = useState(null);
   const [lmsReady, setLmsReady] = useState(false);
   const [roster, setRoster] = useState({ approved: [], pending: [] });
@@ -692,6 +694,8 @@ export default function App() {
         }}
       />
 
+      {isProfessor && <AddDeviceDialog open={addDeviceOpen} onClose={() => setAddDeviceOpen(false)} />}
+
       {isProfessor && (view === 'portfolio' || saveStatus !== 'idle' || offerEarlierEdits) && (
         <ClientEditBar
           status={saveStatus}
@@ -699,6 +703,7 @@ export default function App() {
             sources.forEach((c) => (c.status === 'load-error' ? c.refresh() : c.save()))
           }
           onSignOut={view === 'portfolio' ? handleSignOut : undefined}
+          onAddDevice={view === 'portfolio' ? () => setAddDeviceOpen(true) : undefined}
           earlierEdits={offerEarlierEdits}
           onUseEarlier={handleUseEarlierEdits}
           onSkipEarlier={finishEarlierEdits}
