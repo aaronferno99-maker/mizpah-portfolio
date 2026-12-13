@@ -1471,7 +1471,7 @@ export default function BlogPage({
           </div>
         )}
       </dialog>
-      {/* Research Article Full-Text Reader & Inline Content Editor <dialog> */}
+      {/* Research Article Full-Text Reader & Inline Content Editor <dialog> (Full Page) */}
       <dialog
         ref={articleDialogRef}
         aria-labelledby="research-article-dialog-title"
@@ -1479,10 +1479,10 @@ export default function BlogPage({
           e.preventDefault();
           setActiveResearchArticle(null);
         }}
-        className="clay-dialog max-w-3xl!"
+        className="fixed inset-0 m-0 h-dvh w-screen max-w-none max-h-none overflow-y-auto border-0 bg-[#fffcf7] p-0 text-[#251307]"
       >
         {activeResearchArticle && (
-          <div className="bg-[#fffcf7] p-6 text-[#251307] sm:p-8 space-y-5">
+          <div className="min-h-full w-full bg-[#fffcf7] px-5 py-7 text-[#251307] sm:px-10 lg:px-16 space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#eadfd4] pb-4">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">

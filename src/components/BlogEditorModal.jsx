@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Bold,
   Camera,
+  Download,
   Edit3,
+  FileText,
   Globe,
   Heading2,
   ImagePlus,
@@ -15,6 +17,7 @@ import {
   Save,
   Trash2,
   Type,
+  Upload,
   X,
 } from 'lucide-react';
 import { InstagramIcon, YouTubeIcon } from './SocialBrandIcons';
@@ -26,6 +29,7 @@ import {
   getDayNameFromIsoDate,
 } from '../data/blogData';
 import { compressAndReadImageFile, normalizeExternalUrl } from '../utils/imageUpload';
+import { downloadWordStyleTemplate, parseBlogWordFile } from '../utils/wordBlogFormat';
 
 function getTodayIsoAndDay() {
   const iso = new Date().toISOString().slice(0, 10);
@@ -728,16 +732,73 @@ export default function BlogEditorModal({
                   </div>
                 )}
 
+                {/* Word File Format (Download Template & Import .docx / .doc for Selected Style) */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/70 bg-amber-50/80 px-3 py-2">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-[#3f210e]">
+                    <FileText className="h-4 w-4 text-amber-800" aria-hidden="true" />
+                    <span>Word File Format ({(BLOG_READING_STYLES.find((s) => s.id === (postForm.readingStyle || 'newspaper')) || BLOG_READING_STYLES[0]).label})</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        downloadWordStyleTemplate(postForm);
+                        flashNotice('Downloaded Word template for this style!');
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#3f210e] bg-white px-3 py-1 text-[11px] font-extrabold text-[#3f210e] hover:bg-amber-100 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Download Word Template (.doc)</span>
+                    </button>
+                    <label className="inline-flex items-center gap-1.5 rounded-full bg-[#3f210e] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#572f16] cursor-pointer">
+                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Upload Word File (.docx / .doc)</span>
+                      <input
+                        type="file"
+                        accept=".docx,.doc,.txt,.md"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          try {
+                            const parsed = await parseBlogWordFile(file);
+                            setPostForm((f) => ({
+                              ...f,
+                              title: parsed.title || f.title,
+                              category: parsed.category || f.category,
+                              excerpt: parsed.excerpt || f.excerpt,
+                              readingStyle: parsed.readingStyle || f.readingStyle,
+                              body: parsed.body || f.body,
+                            }));
+                            flashNotice(`Imported "${file.name}" into essay editor!`);
+                          } catch (err) {
+                            flashNotice(err?.message || 'Could not parse that Word file.');
+                          }
+                        }}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+                </div>
+
                 <textarea
                   ref={contentTextareaRef}
                   id="blog-content-input"
-                  rows={10}
+                  rows={12}
                   required
                   value={postForm.body}
                   onChange={(e) => setPostForm((f) => ({ ...f, body: e.target.value }))}
                   placeholder="Write your full blog content here in English or தமிழ் (separate comic panels with a blank line)..."
-                  style={{ fontFamily: getEditorFontCss(postForm.fontFamily) }}
-                  className="w-full rounded-2xl border-2 border-[#d6c5b3] bg-white p-4 text-base leading-relaxed text-[#1a0d06] placeholder:text-[#8c705d] focus:border-[#3f210e] focus:outline-none"
+                  style={{
+                    fontFamily: getEditorFontCss(postForm.fontFamily),
+                    fontSize:
+                      postForm.fontSize === 'large'
+                        ? '20px'
+                        : postForm.fontSize === 'normal'
+                        ? '15px'
+                        : '17px',
+                  }}
+                  className="w-full rounded-2xl border-2 border-[#d6c5b3] bg-white p-4 leading-relaxed text-[#1a0d06] placeholder:text-[#8c705d] focus:border-[#3f210e] focus:outline-none"
                 />
               </div>
 

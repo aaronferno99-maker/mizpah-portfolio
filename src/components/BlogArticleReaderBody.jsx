@@ -200,8 +200,6 @@ export default function BlogArticleReaderBody({
      STYLE 1: NEWSPAPER STYLE (Full-Page Broadsheet + Merinda Editorial)
      ------------------------------------------------------------- */
   if (styleMode === 'newspaper') {
-    const leadBlocks = blocks.slice(0, Math.max(2, Math.ceil(blocks.length * 0.6)));
-    const tailBlocks = blocks.slice(leadBlocks.length);
     return (
       <div
         className="min-h-full w-full bg-[#fcf9f2] px-5 py-7 text-[#1f140c] sm:px-10 lg:px-16 lg:py-9"
@@ -231,10 +229,10 @@ export default function BlogArticleReaderBody({
           </div>
         </div>
 
-        {/* Full-Page Broadsheet Spread (Main Columns + Editorial Photo & Sand Callout Sidebar) */}
-        <div className="mt-7 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <header className="border-b-2 border-[#e3d4c3] pb-5">
+        {/* Balanced Top Lead Spread: Headline + Editorial Note (left) & Photograph (right) */}
+        <div className="mt-7 grid grid-cols-1 items-stretch gap-8 border-b-2 border-[#cabaa6] pb-7 lg:grid-cols-12">
+          <div className="flex flex-col justify-between gap-5 lg:col-span-7">
+            <header>
               <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#9f1239]">
                 Featured {post.category} Story
               </p>
@@ -251,32 +249,6 @@ export default function BlogArticleReaderBody({
               )}
             </header>
 
-            <div
-              className={`mt-6 space-y-4 md:columns-2 md:gap-8 [column-rule:1px_solid_#dccbb5] ${sizeClass} text-[#23140b]`}
-            >
-              {leadBlocks.map((block, i) => (
-                <div key={i} className="break-inside-avoid-column pb-3">
-                  <FormattedBlock block={block} dropCap={i === 0} />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Right Broadsheet Column: Editorial Photo + Warm Sand Highlight Box */}
-          <aside className="space-y-6 border-t border-[#cabaa6] pt-6 lg:col-span-4 lg:border-s lg:border-t-0 lg:ps-8 lg:pt-0">
-            <figure>
-              <div className="aspect-[4/3] w-full overflow-hidden border border-[#bfa98e] bg-[#2c1608]">
-                <img
-                  src={post.coverImage || './blog-arc-1.jpg'}
-                  alt={post.title}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <figcaption className="mt-2 border-b border-[#dccbb5] pb-2 font-mono text-[11px] text-[#6c513e]">
-                FIG. 1 — Archival &amp; editorial photograph accompanying &ldquo;{post.title}&rdquo;.
-              </figcaption>
-            </figure>
-
             <div className="border-t-4 border-[#9f1239] bg-[#f3e6cf] p-5 text-[#2a170b]">
               <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#9f1239]">
                 Editorial Note &amp; Context
@@ -285,36 +257,48 @@ export default function BlogArticleReaderBody({
                 {post.excerpt ||
                   'Prepared in full-page Merinda broadsheet format for clear, distraction-free literary reading.'}
               </p>
-              <div className="mt-4 border-t border-[#d8c3a3] pt-3 font-mono text-[11px] font-bold uppercase tracking-wider text-[#5b3822]">
-                {post.category} • {dateString}
+              <div className="mt-3 border-t border-[#d8c3a3] pt-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#5b3822]">
+                {post.category} • {dateString} • {post.readTime}
               </div>
             </div>
+          </div>
 
-            {embedUrl && (
-              <div className="overflow-hidden border border-[#1f140c] bg-black">
-                <div className="aspect-video w-full">
-                  <iframe
-                    src={embedUrl}
-                    title={`${post.title} YouTube video`}
-                    className="h-full w-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                </div>
-              </div>
-            )}
-          </aside>
+          <figure className="flex flex-col justify-between lg:col-span-5">
+            <div className="aspect-[16/10] w-full flex-1 overflow-hidden border border-[#bfa98e] bg-[#2c1608]">
+              <img
+                src={post.coverImage || './blog-arc-1.jpg'}
+                alt={post.title}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <figcaption className="mt-2 border-b border-[#dccbb5] pb-2 font-mono text-[11px] text-[#6c513e]">
+              FIG. 1 — Archival &amp; editorial photograph accompanying &ldquo;{post.title}&rdquo;.
+            </figcaption>
+          </figure>
         </div>
 
-        {tailBlocks.length > 0 && (
-          <div
-            className={`mt-8 space-y-4 border-t border-[#cabaa6] pt-7 md:columns-2 lg:columns-3 md:gap-8 [column-rule:1px_solid_#dccbb5] ${sizeClass} text-[#23140b]`}
-          >
-            {tailBlocks.map((block, i) => (
-              <div key={i} className="break-inside-avoid-column pb-3">
-                <FormattedBlock block={block} />
-              </div>
-            ))}
+        {/* Full-Width Balanced Broadsheet Columns (Zero Empty Right Column) */}
+        <div
+          className={`mt-8 space-y-4 md:columns-2 xl:columns-3 md:gap-9 [column-rule:1px_solid_#dccbb5] ${sizeClass} text-[#23140b]`}
+        >
+          {blocks.map((block, i) => (
+            <div key={i} className="break-inside-avoid-column pb-3">
+              <FormattedBlock block={block} dropCap={i === 0} />
+            </div>
+          ))}
+        </div>
+
+        {embedUrl && (
+          <div className="mt-8 overflow-hidden border border-[#1f140c] bg-black">
+            <div className="aspect-video w-full">
+              <iframe
+                src={embedUrl}
+                title={`${post.title} YouTube video`}
+                className="h-full w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
           </div>
         )}
 
