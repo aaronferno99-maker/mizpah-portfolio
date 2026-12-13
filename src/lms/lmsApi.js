@@ -125,8 +125,9 @@ async function twoStepNeeded() {
   if ((await currentLevel()) === 'aal2') return null;
   const { data, error } = await supabase.auth.mfa.listFactors();
   if (error) throw error;
-  const factor = (data.totp || []).find((f) => f.status === 'verified');
-  return factor ? { twoStep: 'verify', factorId: factor.id } : { twoStep: 'enroll' };
+  // Each linked phone or tablet has its own factor; a code from any of them is accepted
+  const factorIds = (data.totp || []).filter((f) => f.status === 'verified').map((f) => f.id);
+  return factorIds.length ? { twoStep: 'verify', factorIds } : { twoStep: 'enroll' };
 }
 
 // Starts linking an authenticator app. Returns the QR code picture and the key to type by hand.
@@ -139,16 +140,20 @@ export async function startTwoStepSetup() {
   }
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: 'totp',
-    friendlyName: `Authenticator ${new Date().toISOString().slice(0, 10)}`,
+    friendlyName: `Authenticator ${new Date().toISOString().slice(0, 16)} ${crypto.randomUUID().slice(0, 4)}`,
     issuer: 'mizpah360.in',
   });
   if (error) throw new Error('Two-step setup could not start. Please try again.');
   return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
 }
 
-// Checks a 6-digit code. Returns { user } or { message }.
-export async function finishTwoStep(factorId, code) {
-  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+// Checks a 6-digit code against one factor or any of several. Returns { user } or { message }.
+export async function finishTwoStep(factorIds, code) {
+  let error;
+  for (const factorId of [].concat(factorIds)) {
+    ({ error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code }));
+    if (!error || error.status === 429) break;
+  }
   if (error) {
     return {
       message:
