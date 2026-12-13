@@ -410,7 +410,7 @@ function MagazineSpreadReader({
           {spreadIndex === 0 && (embedUrl || post.youtubeUrl || post.instagramUrl || post.websiteUrl) && (
             <div className="border-t border-[#e5dfd6] px-6 py-5 sm:px-10">
               {embedUrl && (
-                <div className="mb-4 overflow-hidden rounded-lg border border-[#d2c8bc] bg-black">
+                <div className="mb-4 max-w-md overflow-hidden rounded-xl border border-[#d2c8bc] bg-black shadow-sm">
                   <div className="aspect-video w-full">
                     <iframe
                       src={embedUrl}
@@ -739,7 +739,7 @@ export default function BlogArticleReaderBody({
         </div>
 
         {embedUrl && (
-          <div className="mt-8 overflow-hidden border border-[#1f140c] bg-black">
+          <div className="mt-8 max-w-md overflow-hidden rounded-xl border border-[#1f140c] bg-black shadow-sm">
             <div className="aspect-video w-full">
               <iframe
                 src={embedUrl}
