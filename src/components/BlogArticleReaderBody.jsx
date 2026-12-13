@@ -1,8 +1,439 @@
-import { motion } from 'framer-motion';
-import { BookOpen, Film, Globe, Sparkles, Star } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Film,
+  Globe,
+  Sparkles,
+  Star,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { formatReadableBlogDate, getDayNameFromIsoDate } from '../data/blogData';
 import { normalizeExternalUrl } from '../utils/imageUpload';
 import { InstagramIcon, YouTubeIcon } from './SocialBrandIcons';
+
+let magazineAudioCtx = null;
+
+function playPaperFlipSound() {
+  if (typeof window === 'undefined') return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!magazineAudioCtx) magazineAudioCtx = new Ctx();
+    if (magazineAudioCtx.state === 'suspended') {
+      magazineAudioCtx.resume().catch(() => {});
+    }
+    const ctx = magazineAudioCtx;
+    const duration = 0.28;
+    const sampleRate = ctx.sampleRate;
+    const length = Math.floor(sampleRate * duration);
+    const buffer = ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    // Pinkish filtered paper-brush noise envelope
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.95 * b2 + white * 0.048;
+      const t = i / length;
+      const env = Math.sin(Math.PI * t) * (1 - t * 0.35);
+      data[i] = (b0 + b1 + b2 + white * 0.14) * env * 0.42;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.setValueAtTime(1.1, ctx.currentTime);
+    filter.frequency.setValueAtTime(1150, ctx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(3200, ctx.currentTime + 0.11);
+    filter.frequency.exponentialRampToValueAtTime(850, ctx.currentTime + duration);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.01, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.005, ctx.currentTime + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start();
+  } catch {
+    // Ignore Web Audio autoplay restrictions
+  }
+}
+
+function MagazineSpreadReader({
+  post,
+  blogMeta,
+  blocks,
+  dateString,
+  fontCss,
+  sizeClass,
+  embedUrl,
+  onOpenLms,
+  onCloseReader,
+}) {
+  const [spreadIndex, setSpreadIndex] = useState(0);
+  const [flipDirection, setFlipDirection] = useState(1);
+  const [paperSoundOn, setPaperSoundOn] = useState(true);
+
+  useEffect(() => {
+    setSpreadIndex(0);
+    setFlipDirection(1);
+  }, [post.id]);
+
+  // Split essay into two-page spreads (Spread 0 = Cover Feature; Spread 1..N = Spotlight Spreads)
+  const spreads = useMemo(() => {
+    if (blocks.length <= 4) {
+      return [blocks];
+    }
+    const list = [blocks.slice(0, 4)];
+    for (let i = 4; i < blocks.length; i += 4) {
+      list.push(blocks.slice(i, i + 4));
+    }
+    return list;
+  }, [blocks]);
+
+  const totalSpreads = spreads.length;
+  const activeBlocks = spreads[spreadIndex] || blocks;
+  const leftBlocks = activeBlocks.slice(0, Math.ceil(activeBlocks.length / 2));
+  const rightBlocks = activeBlocks.slice(leftBlocks.length);
+
+  // Stacked red headline bars matching the uploaded Magazine screenshot
+  const headlineWords = String(post.title || 'Editorial Feature').split(/\s+/);
+  const headlineLines = [];
+  for (let i = 0; i < headlineWords.length && headlineLines.length < 4; i += 2) {
+    headlineLines.push(headlineWords.slice(i, i + 2).join(' '));
+  }
+  if (headlineWords.length > 8 && headlineLines.length === 4) {
+    headlineLines[3] = `${headlineLines[3]}…`;
+  }
+
+  const quoteText =
+    post.magazineQuote ||
+    post.excerpt ||
+    'Every region, text, and classroom holds a living geography of voice and memory.';
+  const calloutTitle = post.magazineCalloutTitle || 'At a glance';
+  const calloutLines = String(
+    post.magazineCalloutText ||
+      `${post.category} Feature • ${dateString}\nPrepared for full-page interactive magazine reading\nExplore insights across literature, pedagogy & culture`
+  )
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^[-*•]\s+/, '').trim())
+    .filter(Boolean);
+
+  const photo1 = post.magazinePhoto1 || post.coverImage || './blog-arc-1.jpg';
+  const photo2 = post.magazinePhoto2 || blogMeta?.heroImage || './blog-hero.jpg';
+  const photo3 = post.magazinePhoto3 || './blog-arc-2.jpg';
+
+  const turnSpread = (nextIdx) => {
+    const clamped = Math.max(0, Math.min(totalSpreads - 1, nextIdx));
+    if (clamped === spreadIndex) return;
+    setFlipDirection(clamped > spreadIndex ? 1 : -1);
+    if (paperSoundOn) playPaperFlipSound();
+    setSpreadIndex(clamped);
+  };
+
+  return (
+    <div
+      className="min-h-full w-full bg-[#e6e1da] px-3 py-5 text-[#1f140c] sm:px-8 lg:px-12 lg:py-7"
+      style={{ fontFamily: fontCss, perspective: '1800px' }}
+    >
+      {/* Magazine Flipbook Controls Bar */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d2c8bc] bg-[#faf7f2] px-4 py-2.5 shadow-sm">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#be123c] px-3 py-1 font-mono text-[11px] font-extrabold uppercase tracking-wider text-white">
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Magazine Spread {spreadIndex + 1} / {totalSpreads}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setPaperSoundOn((s) => !s)}
+            className="inline-flex items-center gap-1 rounded-full border border-[#d6c5b3] bg-white px-3 py-1 text-[11px] font-bold text-[#3f210e] hover:bg-amber-50 cursor-pointer"
+            title="Toggle realistic paper flip sound"
+          >
+            {paperSoundOn ? (
+              <Volume2 className="h-3.5 w-3.5 text-[#be123c]" aria-hidden="true" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5 text-[#7a5c46]" aria-hidden="true" />
+            )}
+            <span>{paperSoundOn ? 'Paper Sound On' : 'Muted'}</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={spreadIndex === 0}
+            onClick={() => turnSpread(spreadIndex - 1)}
+            className="inline-flex items-center gap-1 rounded-full border border-[#251307] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#251307] disabled:opacity-40 hover:bg-rose-50 cursor-pointer"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Flip Back</span>
+          </button>
+          <button
+            type="button"
+            disabled={spreadIndex >= totalSpreads - 1}
+            onClick={() => turnSpread(spreadIndex + 1)}
+            className="inline-flex items-center gap-1 rounded-full bg-[#be123c] px-4 py-1.5 text-xs font-extrabold text-white shadow disabled:opacity-40 hover:bg-[#9f1239] cursor-pointer"
+          >
+            <span>Flip Page</span>
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* 3D Animated Two-Page Glossy Magazine Spread */}
+      <AnimatePresence mode="wait" custom={flipDirection}>
+        <motion.div
+          key={spreadIndex}
+          custom={flipDirection}
+          initial={{
+            opacity: 0.4,
+            rotateY: flipDirection > 0 ? 18 : -18,
+            scale: 0.985,
+          }}
+          animate={{
+            opacity: 1,
+            rotateY: 0,
+            scale: 1,
+          }}
+          exit={{
+            opacity: 0.35,
+            rotateY: flipDirection > 0 ? -18 : 18,
+            scale: 0.985,
+          }}
+          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+          style={{ transformStyle: 'preserve-3d', transformOrigin: 'center center' }}
+          className="relative w-full overflow-hidden border border-[#cbc2b6] bg-[#fcfbf8] shadow-[0_24px_60px_rgba(25,15,8,0.22)]"
+        >
+          {/* Center Magazine Spine Fold Shadow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-1/2 z-20 hidden w-10 -translate-x-1/2 lg:block"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.05) 38%, rgba(0,0,0,0.14) 50%, rgba(0,0,0,0.04) 62%, transparent 100%)',
+            }}
+          />
+
+          {/* Magazine Running Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5dfd6] px-6 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#6a5a4d] sm:px-10">
+            <span>{spreadIndex * 2 + 2} &nbsp;|&nbsp; {post.category} Feature</span>
+            <span>Mizpah Literary Magazine &nbsp;•&nbsp; {dateString} &nbsp;|&nbsp; {spreadIndex * 2 + 3}</span>
+          </div>
+
+          {spreadIndex === 0 ? (
+            /* SPREAD 1: Full-Bleed Top Hero + Stacked Crimson Headline Blocks + 2-Page Columns */
+            <div>
+              <div className="relative min-h-[260px] w-full overflow-hidden bg-[#2b150c] sm:min-h-[340px]">
+                <img
+                  src={photo1}
+                  alt={post.title}
+                  className="h-[280px] w-full object-cover sm:h-[380px]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-black/45"
+                />
+
+                {/* Stacked Crimson Red Title Blocks (Left Overlay) */}
+                <div className="absolute left-5 top-1/2 z-10 flex max-w-[78%] -translate-y-1/2 flex-col items-start gap-1.5 sm:left-10 sm:max-w-[52%]">
+                  {headlineLines.map((line, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-block bg-[#be123c] px-3.5 py-1 font-sans text-xl font-black leading-tight text-white shadow-md sm:px-4 sm:py-1.5 sm:text-3xl lg:text-4xl"
+                    >
+                      {line}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Italic Serif Pull-Quote (Top Right Overlay) */}
+                <blockquote className="absolute right-5 top-5 z-10 hidden max-w-[36%] text-right font-serif text-sm italic leading-relaxed text-white drop-shadow-md md:block lg:right-10 lg:top-8 lg:text-base">
+                  <span className="mr-1 font-serif text-3xl font-black not-italic leading-none text-[#fb7185]">
+                    &ldquo;
+                  </span>
+                  {quoteText}
+                </blockquote>
+              </div>
+
+              {/* Lower Half: Left Page (Author + Drop-Cap Columns) & Right Page (Columns + Tinted Callout) */}
+              <div className="grid grid-cols-1 gap-8 px-6 py-8 sm:px-10 lg:grid-cols-2 lg:gap-14">
+                {/* Left Magazine Page */}
+                <div className="space-y-5">
+                  <div className="flex items-start gap-4 border-b border-[#ebe4da] pb-4">
+                    <img
+                      src={photo2}
+                      alt="Mizpah R"
+                      className="h-16 w-16 shrink-0 rounded-md border border-[#d6c9b8] object-cover"
+                    />
+                    <div className="text-xs leading-relaxed text-[#5c4838]">
+                      <p className="font-extrabold text-[#1f140c]">Mizpah R</p>
+                      <p>Assistant Professor &amp; Doctoral Scholar in English Literature.</p>
+                      <p className="mt-0.5 font-mono text-[10px] font-bold uppercase text-[#be123c]">
+                        {post.readTime} • {dateString}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className={`space-y-4 md:columns-2 md:gap-6 ${sizeClass} text-[#23140b]`}>
+                    {leftBlocks.map((block, i) => (
+                      <div key={i} className="break-inside-avoid-column pb-2">
+                        <FormattedBlock block={block} dropCap={i === 0} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Right Magazine Page */}
+                <div className="flex flex-col justify-between gap-6">
+                  <div className={`space-y-4 md:columns-2 md:gap-6 ${sizeClass} text-[#23140b]`}>
+                    {rightBlocks.map((block, i) => (
+                      <div key={i} className="break-inside-avoid-column pb-2">
+                        <FormattedBlock block={block} />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="border-l-4 border-[#be123c] bg-[#f8ecec] p-5 text-[#2f161a]">
+                    <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#be123c]">
+                      {calloutTitle}
+                    </p>
+                    <ul className="mt-2 space-y-1.5 text-sm leading-relaxed">
+                      {calloutLines.map((line, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#be123c]" />
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* SPREAD 2+: Spotlight Collage + Circular Inset Photos + Tinted Sidebar */
+            <div className="grid grid-cols-1 gap-8 px-6 py-8 sm:px-10 lg:grid-cols-2 lg:gap-14">
+              {/* Left Page: Spotlight Photo Grid + Crimson Pill Badge + Columns */}
+              <div className="space-y-5">
+                <div className="grid grid-cols-12 gap-3">
+                  <div className="relative col-span-8 overflow-hidden rounded-sm bg-[#2c1608]">
+                    <img
+                      src={photo2}
+                      alt={`${post.title} spotlight`}
+                      className="h-48 w-full object-cover sm:h-56"
+                    />
+                    <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#be123c] px-3 py-1 text-[11px] font-extrabold text-white shadow">
+                      ✦ Spotlight on {post.category}
+                    </span>
+                  </div>
+                  <div className="col-span-4 flex flex-col justify-between gap-3">
+                    <img
+                      src={photo3}
+                      alt="Magazine inset"
+                      className="h-24 w-full rounded-sm object-cover sm:h-28"
+                    />
+                    <div className="flex justify-center">
+                      <img
+                        src={photo1}
+                        alt="Circular inset"
+                        className="h-20 w-20 rounded-full border-2 border-[#be123c] object-cover shadow"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <h3 className="font-sans text-2xl font-black tracking-tight text-[#be123c] sm:text-3xl">
+                  {post.title}
+                </h3>
+
+                <div className={`space-y-4 md:columns-2 md:gap-6 ${sizeClass} text-[#23140b]`}>
+                  {leftBlocks.map((block, i) => (
+                    <div key={i} className="break-inside-avoid-column pb-2">
+                      <FormattedBlock block={block} dropCap={i === 0} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Right Page: Editorial Section + At-a-Glance Tinted Box + Media */}
+              <div className="flex flex-col justify-between gap-6">
+                <div className="space-y-5">
+                  <div className="border-b-2 border-[#be123c] pb-2">
+                    <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#be123c]">
+                      Continued Feature • Spread {spreadIndex + 1}
+                    </p>
+                  </div>
+
+                  <div className={`space-y-4 md:columns-2 md:gap-6 ${sizeClass} text-[#23140b]`}>
+                    {rightBlocks.map((block, i) => (
+                      <div key={i} className="break-inside-avoid-column pb-2">
+                        <FormattedBlock block={block} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="rounded-sm border-t-4 border-[#be123c] bg-[#f8ecec] p-5 text-[#2f161a]">
+                    <p className="font-sans text-base font-black text-[#be123c]">{calloutTitle}</p>
+                    <ul className="mt-2 space-y-1.5 text-sm leading-relaxed">
+                      {calloutLines.map((line, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#be123c]" />
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <MediaLinksStrip
+                    post={post}
+                    onOpenLms={onOpenLms}
+                    onCloseReader={onCloseReader}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {spreadIndex === 0 && (embedUrl || post.youtubeUrl || post.instagramUrl || post.websiteUrl) && (
+            <div className="border-t border-[#e5dfd6] px-6 py-5 sm:px-10">
+              {embedUrl && (
+                <div className="mb-4 overflow-hidden rounded-lg border border-[#d2c8bc] bg-black">
+                  <div className="aspect-video w-full">
+                    <iframe
+                      src={embedUrl}
+                      title={`${post.title} YouTube video`}
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                </div>
+              )}
+              <MediaLinksStrip
+                post={post}
+                onOpenLms={onOpenLms}
+                onCloseReader={onCloseReader}
+              />
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export function resolvePostFontFamily(fontKey = 'sans') {
   switch (fontKey) {
@@ -333,92 +764,21 @@ export default function BlogArticleReaderBody({
   }
 
   /* -------------------------------------------------------------
-     STYLE 2: COMIC STYLE (Speech Bubbles, Panels & Action Tags)
+     STYLE 2: MAGAZINE SPREAD (Full-Page Interactive Flipbook)
      ------------------------------------------------------------- */
-  if (styleMode === 'comic') {
-    const bubbleStyles = [
-      'bg-white border-[#1b1008]',
-      'bg-[#fffbeb] border-[#1b1008]',
-      'bg-[#fff1f2] border-[#1b1008]',
-    ];
+  if (styleMode === 'magazine' || styleMode === 'comic') {
     return (
-      <div
-        className="min-h-full w-full space-y-6 px-5 py-8 sm:px-10 lg:px-16"
-        style={{
-          fontFamily: fontCss,
-          backgroundImage: 'radial-gradient(rgb(37 19 7 / 0.08) 1px, transparent 1px)',
-          backgroundSize: '14px 14px',
-        }}
-      >
-        {/* Skewed Comic Issue Splash */}
-        <motion.div
-          initial={{ opacity: 0, y: 24, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          className="relative overflow-hidden rounded-2xl border-[3px] border-[#1b1008] bg-[#3a1e0c] shadow-[7px_7px_0_#1b1008]"
-        >
-          <span className="absolute left-4 top-4 z-10 -rotate-3 rounded-lg border-2 border-[#1b1008] bg-amber-300 px-3 py-1 font-mono text-xs font-black uppercase text-[#1b1008] shadow-[3px_3px_0_#1b1008]">
-            POW! • {post.category}
-          </span>
-          <div className="aspect-[16/8] w-full overflow-hidden">
-            <img
-              src={post.coverImage || './blog-arc-1.jpg'}
-              alt={post.title}
-              className="h-full w-full object-cover"
-            />
-          </div>
-          <div className="border-t-[3px] border-[#1b1008] bg-amber-300 px-4 py-2 font-mono text-xs font-black uppercase text-[#1b1008]">
-            COMIC ISSUE • {dateString} • {post.readTime}
-          </div>
-        </motion.div>
-
-        {/* Comic Title Caption */}
-        <header className="rounded-2xl border-[3px] border-[#1b1008] bg-white p-6 shadow-[6px_6px_0_#1b1008]">
-          <h2 id="blog-reader-title" className="text-2xl font-black leading-tight text-[#1b1008] sm:text-4xl">
-            {post.title}
-          </h2>
-          {post.excerpt && (
-            <p className="mt-3 rounded-xl border-2 border-dashed border-[#1b1008] bg-amber-50 p-3 text-sm font-bold italic text-[#402310]">
-              &ldquo;{post.excerpt}&rdquo;
-            </p>
-          )}
-        </header>
-
-        {/* Speech Bubbles & Comic Panels */}
-        <div className={`space-y-7 ${sizeClass} text-[#1b1008]`}>
-          {blocks.map((block, idx) => {
-            const alignRight = idx % 2 === 1;
-            return (
-              <motion.article
-                key={idx}
-                initial={{ opacity: 0, y: 36, scale: 0.95, rotate: alignRight ? 1 : -1 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ type: 'spring', stiffness: 220, damping: 20 }}
-                className={`relative rounded-3xl border-[3px] ${bubbleStyles[idx % bubbleStyles.length]} p-6 shadow-[6px_6px_0_#1b1008]`}
-              >
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="rounded-md border-2 border-[#1b1008] bg-amber-300 px-2 py-0.5 font-mono text-[10px] font-black text-[#1b1008]">
-                    PANEL {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <span className="font-mono text-[10px] font-extrabold uppercase text-rose-700">
-                    {alignRight ? 'Reply Bubble' : 'Narrative Bubble'}
-                  </span>
-                </div>
-                <FormattedBlock block={block} />
-                {/* Speech Bubble Tail */}
-                <span
-                  aria-hidden="true"
-                  className={`absolute -bottom-3.5 ${
-                    alignRight ? 'right-10' : 'left-10'
-                  } h-6 w-6 rotate-45 border-b-[3px] border-r-[3px] border-[#1b1008] bg-inherit`}
-                />
-              </motion.article>
-            );
-          })}
-        </div>
-
-        <MediaLinksStrip post={post} onOpenLms={onOpenLms} onCloseReader={onCloseReader} />
-      </div>
+      <MagazineSpreadReader
+        post={post}
+        blogMeta={blogMeta}
+        blocks={blocks}
+        dateString={dateString}
+        fontCss={fontCss}
+        sizeClass={sizeClass}
+        embedUrl={embedUrl}
+        onOpenLms={onOpenLms}
+        onCloseReader={onCloseReader}
+      />
     );
   }
 

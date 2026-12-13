@@ -11,17 +11,20 @@ function escapeHtml(str = '') {
 
 function styleTemplateBody(styleId) {
   switch (styleId) {
-    case 'comic':
+    case 'magazine':
       return [
-        '## Panel 1: Opening Scene',
-        'Write your opening comic narrative bubble here. Keep each panel separated by a blank line so it renders as its own speech bubble.',
+        '## Spotlight Feature: Opening Spread',
+        'Write your opening magazine feature story here. The opening paragraph automatically receives a bold crimson editorial drop cap across the two-page magazine spread.',
         '',
-        '## Panel 2: Key Insight',
-        '> Add a memorable quote or dialogue callout here.',
+        '> Add an editorial pull-quote here for the top-right hero image overlay.',
         '',
-        '## Panel 3: Takeaway',
-        '- Key point one',
-        '- Key point two',
+        '## Field Notes & Visual Context',
+        'Continue your magazine story here. Separate sections with headings so each spread flows naturally across two-page layouts with image placeholders.',
+        '',
+        '## At a Glance: Key Highlights',
+        '- Highlight one (renders in the tinted magazine sidebar box)',
+        '- Highlight two (great for locations, dates, or reading takeaways)',
+        '- Highlight three (remember to attach extra photos in Magazine Image Placeholders)',
       ];
     case 'research':
       return [

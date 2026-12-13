@@ -91,6 +91,12 @@ function getEmptyPost() {
     websiteUrl: '',
     websiteLabel: '',
     newspaperKicker: '',
+    magazinePhoto1: '',
+    magazinePhoto2: '',
+    magazinePhoto3: '',
+    magazineQuote: '',
+    magazineCalloutTitle: '',
+    magazineCalloutText: '',
     featured: true,
   };
 }
@@ -789,7 +795,7 @@ export default function BlogEditorModal({
                   required
                   value={postForm.body}
                   onChange={(e) => setPostForm((f) => ({ ...f, body: e.target.value }))}
-                  placeholder="Write your full blog content here in English or தமிழ் (separate comic panels with a blank line)..."
+                  placeholder="Write your full blog content here in English or தமிழ் (separate sections or magazine spreads with blank lines)..."
                   style={{
                     fontFamily: getEditorFontCss(postForm.fontFamily),
                     fontSize:
@@ -802,6 +808,107 @@ export default function BlogEditorModal({
                   className="w-full rounded-2xl border-2 border-[#d6c5b3] bg-white p-4 leading-relaxed text-[#1a0d06] placeholder:text-[#8c705d] focus:border-[#3f210e] focus:outline-none"
                 />
               </div>
+
+              {/* Magazine Spread Image Placeholders & Callout Format */}
+              {(postForm.readingStyle === 'magazine' || postForm.readingStyle === 'comic') && (
+                <div className="rounded-xl border border-rose-300 bg-rose-50/70 p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-extrabold text-[#be123c]">
+                      Magazine Spread Image Placeholders &amp; Callouts
+                    </p>
+                    <span className="font-mono text-[10px] font-bold uppercase text-[#5a3b26]">
+                      2-Page Glossy Flipbook Format
+                    </span>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {[
+                      { key: 'magazinePhoto1', label: 'Hero Spread Photo 1' },
+                      { key: 'magazinePhoto2', label: 'Spotlight Photo 2' },
+                      { key: 'magazinePhoto3', label: 'Inset Photo 3' },
+                    ].map((slot) => (
+                      <div key={slot.key} className="space-y-1.5 rounded-lg border border-rose-200 bg-white p-2.5">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[10px] font-extrabold uppercase text-[#5a3b26]">
+                            {slot.label}
+                          </span>
+                          <label className="cursor-pointer rounded-full bg-[#be123c] px-2 py-0.5 text-[10px] font-bold text-white hover:bg-[#9f1239]">
+                            Upload
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="sr-only"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                const dataUrl = await compressAndReadImageFile(file);
+                                setPostForm((f) => ({ ...f, [slot.key]: dataUrl }));
+                              }}
+                            />
+                          </label>
+                        </div>
+                        <div className="aspect-[16/10] w-full overflow-hidden rounded border border-dashed border-rose-300 bg-rose-50/50">
+                          <img
+                            src={postForm[slot.key] || postForm.coverImage || './blog-arc-1.jpg'}
+                            alt={slot.label}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          value={postForm[slot.key] || ''}
+                          onChange={(e) => setPostForm((f) => ({ ...f, [slot.key]: e.target.value }))}
+                          placeholder="Or paste image URL..."
+                          className="clay-input min-h-8! py-1! text-[11px]!"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Hero Top-Right Pull Quote
+                      </label>
+                      <input
+                        type="text"
+                        value={postForm.magazineQuote || ''}
+                        onChange={(e) => setPostForm((f) => ({ ...f, magazineQuote: e.target.value }))}
+                        placeholder="Italic quote displayed over top-right hero photo..."
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Sidebar Box Title (e.g. At a glance)
+                      </label>
+                      <input
+                        type="text"
+                        value={postForm.magazineCalloutTitle || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, magazineCalloutTitle: e.target.value }))
+                        }
+                        placeholder="At a glance"
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                      Sidebar Callout Bullet Points (one per line)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={postForm.magazineCalloutText || ''}
+                      onChange={(e) =>
+                        setPostForm((f) => ({ ...f, magazineCalloutText: e.target.value }))
+                      }
+                      placeholder="- Highlight 1&#10;- Highlight 2&#10;- Highlight 3"
+                      className="clay-input text-xs!"
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* Connected YouTube / Instagram / External Website Links */}
               <div className="rounded-xl border border-[#e5d5c5] bg-[#faf4ec] p-3 space-y-2">

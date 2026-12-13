@@ -142,10 +142,11 @@ export default function BlogPage({
     setReadProgress(0);
   }, [activePostSlug]);
 
-  const effectiveReaderStyle =
+  const rawStyle =
     readerStyleOverride ||
     activePost?.readingStyle ||
     (activePost?.category === 'Movie' ? 'movie' : 'newspaper');
+  const effectiveReaderStyle = rawStyle === 'comic' ? 'magazine' : rawStyle;
 
   useEffect(() => {
     const onResize = () => setIsMobileViewport(window.innerWidth < 640);
@@ -1379,8 +1380,8 @@ export default function BlogPage({
                     {BLOG_READING_STYLES.map((st) => {
                       const isAct = effectiveReaderStyle === st.id;
                       const shortLabel =
-                        st.id === 'comic'
-                          ? 'Comic'
+                        st.id === 'magazine'
+                          ? 'Magazine'
                           : st.id === 'research'
                           ? 'Research'
                           : st.id === 'movie'

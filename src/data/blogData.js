@@ -2,7 +2,7 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 
 export const BLOG_READING_STYLES = [
   { id: 'newspaper', label: 'Newspaper Style' },
-  { id: 'comic', label: 'Comic Style (Bubbles & Panels)' },
+  { id: 'magazine', label: 'Magazine Spread (Flipbook)' },
   { id: 'research', label: 'Research Article Style' },
   { id: 'poetry', label: 'Poetry Style' },
   { id: 'movie', label: 'Movie Theater Screen' },
