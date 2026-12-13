@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Camera, Edit3, RotateCcw } from 'lucide-react';
 import { compressAndReadImageFile } from '../utils/imageUpload';
 import { roleLines, selectedWork, shortTitle } from './homeData';
+import CvRequestModal from '../components/CvRequestModal';
 
 const COVER_TONES = ['cream', 'red', 'blue', 'sky', 'ochre'];
 
@@ -17,9 +18,11 @@ export default function HeroScene({
   onNavigate,
   onOpenEditor,
   onUpdateHeroImage,
+  onUpdateCvApproval,
 }) {
   const { profile } = data;
   const [status, setStatus] = useState('');
+  const [cvModalOpen, setCvModalOpen] = useState(false);
   const line = closingLine(profile.summary);
   const photos = (blogData?.posts || []).map((post) => post.coverImage).filter((src) => src && !/hero-character/.test(src));
   const tiles = selectedWork(data, 6).flatMap((work, index) => [
@@ -93,8 +96,8 @@ export default function HeroScene({
             </span>
             Read my work
           </button>
-          <button type="button" className="text-button" onClick={() => window.print()}>
-            Download CV
+          <button type="button" className="text-button" onClick={() => setCvModalOpen(true)}>
+            Request CV
           </button>
         </div>
         {onOpenEditor && (
@@ -127,6 +130,16 @@ export default function HeroScene({
           {profile.name.split(' ')[0]}
         </span>
       </div>
+
+      <CvRequestModal
+        open={cvModalOpen}
+        onClose={() => setCvModalOpen(false)}
+        profile={profile}
+        approvedEmails={data?.approvedCvEmails || []}
+        approvedCodes={data?.approvedCvCodes || []}
+        isProfessor={Boolean(onOpenEditor)}
+        onUpdateApproval={onUpdateCvApproval}
+      />
     </section>
   );
 }

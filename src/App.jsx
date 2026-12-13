@@ -540,6 +540,11 @@ export default function App() {
                 onOpenLms={openLms}
                 onOpenEditor={openEditor}
                 onUpdateHeroImage={canEdit ? handleUpdateHeroImage : undefined}
+                onUpdateCvApproval={
+                  canEdit
+                    ? (patch) => setPortfolioData((prev) => ({ ...prev, ...patch }))
+                    : undefined
+                }
               />
             )}
 

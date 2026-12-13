@@ -13,7 +13,6 @@
   </defs>
   <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#mizpahBg)" />
   <rect x="7" y="7" width="114" height="114" rx="27" stroke="rgba(255,255,255,0.28)" stroke-width="2" />
-  <!-- Open-book subtle literary arc -->
   <path
     d="M26 94 C42 87, 56 89, 64 95 C72 89, 86 87, 102 94"
     stroke="url(#mizpahGold)"
@@ -21,7 +20,6 @@
     stroke-linecap="round"
     fill="none"
   />
-  <!-- Expressive calligraphic brush M -->
   <path
     d="M32 82 C36 52, 46 34, 54 34 C60 34, 61 72, 65 72 C70 72, 74 44, 82 44 C88 44, 84 74, 92 75 C97 76, 101 71, 104 66"
     stroke="#ffffff"
@@ -30,7 +28,6 @@
     stroke-linejoin="round"
     fill="none"
   />
-  <!-- Fountain-pen nib tip accent -->
   <polygon points="103,60 111,53 107,65" fill="url(#mizpahGold)" />
   <circle cx="96" cy="30" r="4.5" fill="url(#mizpahGold)" />
 </svg>
