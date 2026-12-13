@@ -4,6 +4,8 @@ import {
   Camera,
   Download,
   Edit3,
+  Eye,
+  EyeOff,
   FileText,
   Globe,
   Heading2,
@@ -21,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { InstagramIcon, YouTubeIcon } from './SocialBrandIcons';
+import BlogArticleReaderBody from './BlogArticleReaderBody';
 import {
   BLOG_CATEGORY_BUTTONS,
   BLOG_READING_STYLES,
@@ -124,6 +127,7 @@ export default function BlogEditorModal({
   const contentTextareaRef = useRef(null);
   const blog = blogData || INITIAL_BLOG_DATA;
   const [showTamilBar, setShowTamilBar] = useState(false);
+  const [showLivePreview, setShowLivePreview] = useState(true);
 
   const [tab, setTab] = useState(initialTab);
   const [editingPostId, setEditingPostId] = useState(initialPostId);
@@ -437,22 +441,40 @@ export default function BlogEditorModal({
               onSubmit={handleSavePost}
               className="space-y-3 rounded-2xl border border-[#e3d4c3] bg-white p-5 shadow-xs lg:col-span-7"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-extrabold">
                   {editingPostId ? 'Editing Blog Essay' : 'Publish New Essay'}
                 </h3>
-                {editingPostId && (
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditingPostId(null);
-                      setPostForm(getEmptyPost());
-                    }}
-                    className="text-xs font-bold text-amber-800 underline cursor-pointer"
+                    onClick={() => setShowLivePreview((p) => !p)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold cursor-pointer ${
+                      showLivePreview
+                        ? 'border-[#be123c] bg-[#be123c] text-white'
+                        : 'border-[#d6c5b3] bg-white text-[#3f210e] hover:bg-amber-50'
+                    }`}
                   >
-                    + Switch to New Essay
+                    {showLivePreview ? (
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{showLivePreview ? 'Hide Live Preview' : 'Show Live Preview'}</span>
                   </button>
-                )}
+                  {editingPostId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPostId(null);
+                        setPostForm(getEmptyPost());
+                      }}
+                      className="text-xs font-bold text-amber-800 underline cursor-pointer"
+                    >
+                      + Switch to New Essay
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Structured Blog Format: Date + Day + Category + Read Time */}
@@ -1113,6 +1135,39 @@ export default function BlogEditorModal({
                 ))}
               </ul>
             </div>
+
+            {showLivePreview && (
+              <div className="lg:col-span-12 overflow-hidden rounded-2xl border-2 border-[#d6c5b3] bg-white shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e3d4c3] bg-[#faf4ec] px-5 py-3">
+                  <div className="flex items-center gap-2">
+                    <Eye className="h-4 w-4 text-[#be123c]" aria-hidden="true" />
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#3f210e]">
+                      Live Formatting Preview ({(BLOG_READING_STYLES.find((s) => s.id === (postForm.readingStyle || 'newspaper')) || BLOG_READING_STYLES[0]).label})
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-[#6b4832]">
+                    Updates live as you type, format, or change style
+                  </span>
+                </div>
+                <BlogArticleReaderBody
+                  post={{
+                    ...postForm,
+                    id: editingPostId || 'live-preview-draft',
+                    title: postForm.title || 'Untitled Essay Preview',
+                    excerpt:
+                      postForm.excerpt ||
+                      'Your summary excerpt and editorial note will appear here.',
+                    body:
+                      postForm.body ||
+                      'Start typing or import a Word file above to preview your formatting live across Newspaper, Magazine, Research, Poetry, or Theater layouts.',
+                  }}
+                  blogMeta={blog}
+                  styleMode={postForm.readingStyle === 'comic' ? 'magazine' : postForm.readingStyle || 'newspaper'}
+                  embedUrl=""
+                  onCloseReader={() => {}}
+                />
+              </div>
+            )}
           </div>
         )}
 
