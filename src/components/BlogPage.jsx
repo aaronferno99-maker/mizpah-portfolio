@@ -1359,7 +1359,7 @@ export default function BlogPage({
                   background: 'linear-gradient(90deg, #be123c 0%, #ff7a00 100%)',
                 }}
               />
-              <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2 px-5 py-2.5 sm:px-10 lg:px-16">
                 <button
                   type="button"
                   onClick={() => setActivePost(null)}
@@ -1373,38 +1373,40 @@ export default function BlogPage({
                   <span>Back to Blog</span>
                 </button>
 
-                {/* Live Reading Style Format Switcher */}
-                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Reading format">
-                  {BLOG_READING_STYLES.map((st) => {
-                    const isAct = effectiveReaderStyle === st.id;
-                    const shortLabel =
-                      st.id === 'comic'
-                        ? 'Comic'
-                        : st.id === 'research'
-                        ? 'Research'
-                        : st.id === 'movie'
-                        ? 'Theater'
-                        : st.id === 'poetry'
-                        ? 'Poetry'
-                        : 'Newspaper';
-                    return (
-                      <button
-                        key={st.id}
-                        type="button"
-                        onClick={() => setReaderStyleOverride(st.id)}
-                        className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors cursor-pointer ${
-                          isAct
-                            ? 'bg-[#be123c] text-white shadow'
-                            : effectiveReaderStyle === 'movie'
-                            ? 'bg-white/10 text-amber-100 hover:bg-white/20'
-                            : 'bg-[#efe4d4] text-[#3f210e] hover:bg-[#e5d4bd]'
-                        }`}
-                      >
-                        {shortLabel}
-                      </button>
-                    );
-                  })}
-                </div>
+                {/* Live Reading Style Format Switcher (Client Login Only) */}
+                {onOpenEditor && (
+                  <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Reading format">
+                    {BLOG_READING_STYLES.map((st) => {
+                      const isAct = effectiveReaderStyle === st.id;
+                      const shortLabel =
+                        st.id === 'comic'
+                          ? 'Comic'
+                          : st.id === 'research'
+                          ? 'Research'
+                          : st.id === 'movie'
+                          ? 'Theater'
+                          : st.id === 'poetry'
+                          ? 'Poetry'
+                          : 'Newspaper';
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => setReaderStyleOverride(st.id)}
+                          className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors cursor-pointer ${
+                            isAct
+                              ? 'bg-[#be123c] text-white shadow'
+                              : effectiveReaderStyle === 'movie'
+                              ? 'bg-white/10 text-amber-100 hover:bg-white/20'
+                              : 'bg-[#efe4d4] text-[#3f210e] hover:bg-[#e5d4bd]'
+                          }`}
+                        >
+                          {shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="flex items-center gap-2">
                   {onOpenEditor && (
@@ -1434,7 +1436,7 @@ export default function BlogPage({
             />
 
             {dialPosts.length > 1 && (
-              <div className="mx-auto flex max-w-4xl items-center justify-between px-4 pb-10 pt-2 sm:px-8">
+              <div className="flex w-full items-center justify-between px-5 pb-10 pt-2 sm:px-10 lg:px-16">
                 <button
                   type="button"
                   onClick={() => {

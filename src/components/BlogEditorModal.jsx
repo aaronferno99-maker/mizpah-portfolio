@@ -356,7 +356,7 @@ export default function BlogEditorModal({
       }}
       className="fixed inset-0 m-0 h-dvh w-screen max-w-none max-h-none overflow-y-auto border-0 bg-[#fbf7f0] p-0 text-[#1d0f07]"
     >
-      <div className="mx-auto min-h-full max-w-7xl bg-[#fbf7f0] p-5 text-[#1d0f07] sm:p-8">
+      <div className="min-h-full w-full bg-[#fbf7f0] px-5 py-6 text-[#1d0f07] sm:px-10 lg:px-14">
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

@@ -197,91 +197,133 @@ export default function BlogArticleReaderBody({
   const sizeClass = resolvePostTextSize(post.fontSize);
 
   /* -------------------------------------------------------------
-     STYLE 1: NEWSPAPER STYLE (Default Broadsheet Literary Dispatch)
+     STYLE 1: NEWSPAPER STYLE (Full-Page Broadsheet + Merinda Editorial)
      ------------------------------------------------------------- */
   if (styleMode === 'newspaper') {
+    const leadBlocks = blocks.slice(0, Math.max(2, Math.ceil(blocks.length * 0.6)));
+    const tailBlocks = blocks.slice(leadBlocks.length);
     return (
       <div
-        className="mx-auto max-w-4xl px-4 py-8 sm:px-8"
+        className="min-h-full w-full bg-[#fcf9f2] px-5 py-7 text-[#1f140c] sm:px-10 lg:px-16 lg:py-9"
         style={{ fontFamily: fontCss }}
       >
-        <div className="border-y-4 border-double border-[#1f140c] bg-[#fcf9f2] px-5 py-7 shadow-sm sm:px-10 sm:py-9">
-          {/* Masthead */}
-          <div className="border-b-2 border-[#1f140c] pb-3 text-center">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.28em] text-[#6b4832]">
-              The Mizpah Chronicle • Literary &amp; Critical Dispatch
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#cabaa6] py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#523827]">
-            <span>{post.category} Edition</span>
-            <span>{dateString}</span>
-            <span>{post.readTime}</span>
-          </div>
-
-          {/* Broadsheet Headline */}
-          <header className="mt-6 border-b border-[#cabaa6] pb-5">
-            <h2
-              id="blog-reader-title"
-              className="font-serif text-3xl font-bold leading-[1.08] tracking-tight text-[#170e08] sm:text-5xl"
-            >
-              {post.title}
-            </h2>
-            {post.excerpt && (
-              <p className="mt-3 font-serif text-lg italic leading-relaxed text-[#4b3526]">
-                {post.excerpt}
+        {/* Broadsheet Masthead */}
+        <div className="border-t-4 border-[#1f140c] pt-3">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-[#1f140c] pb-3">
+            <div>
+              <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.26em] text-[#9f1239]">
+                The Mizpah Chronicle • Merinda Literary Broadsheet
               </p>
-            )}
-            <p className="mt-3 font-mono text-xs font-bold uppercase tracking-wider text-[#7c1d1d]">
-              By Mizpah R • Staff Essayist &amp; Doctoral Scholar
-            </p>
-          </header>
-
-          {/* Editorial Photograph */}
-          <figure className="my-6">
-            <div className="aspect-[16/8] w-full overflow-hidden border border-[#bfa98e] bg-[#2c1608]">
-              <img
-                src={post.coverImage || './blog-arc-1.jpg'}
-                alt={post.title}
-                className="h-full w-full object-cover"
-              />
+              <h1 className="mt-1 font-serif text-3xl font-black tracking-tight text-[#170e08] sm:text-5xl">
+                The Newspaper
+              </h1>
             </div>
-            <figcaption className="mt-2 font-mono text-[11px] text-[#6c513e]">
-              FIG. 1 — Archival &amp; editorial photograph accompanying &ldquo;{post.title}&rdquo; ({post.category}).
-            </figcaption>
-          </figure>
+            <div className="rounded-md bg-[#f3e6cf] px-3.5 py-2 text-right font-mono text-[11px] font-bold uppercase tracking-wider text-[#3f210e]">
+              <div>{post.category} Edition</div>
+              <div className="text-[#9f1239]">{post.readTime}</div>
+            </div>
+          </div>
 
-          {/* Multi-Column Newspaper Body with Drop Cap */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#cabaa6] py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#523827]">
+            <span>{dateString}</span>
+            <span>By Mizpah R • Assistant Professor &amp; Doctoral Scholar</span>
+            <span>Full-Page Editorial Dispatch</span>
+          </div>
+        </div>
+
+        {/* Full-Page Broadsheet Spread (Main Columns + Editorial Photo & Sand Callout Sidebar) */}
+        <div className="mt-7 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <header className="border-b-2 border-[#e3d4c3] pb-5">
+              <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#9f1239]">
+                Featured {post.category} Story
+              </p>
+              <h2
+                id="blog-reader-title"
+                className="mt-2 font-serif text-3xl font-bold leading-[1.08] tracking-tight text-[#170e08] sm:text-5xl"
+              >
+                {post.title}
+              </h2>
+              {post.excerpt && (
+                <p className="mt-3 font-serif text-lg italic leading-relaxed text-[#4b3526] sm:text-xl">
+                  {post.excerpt}
+                </p>
+              )}
+            </header>
+
+            <div
+              className={`mt-6 space-y-4 md:columns-2 md:gap-8 [column-rule:1px_solid_#dccbb5] ${sizeClass} text-[#23140b]`}
+            >
+              {leadBlocks.map((block, i) => (
+                <div key={i} className="break-inside-avoid-column pb-3">
+                  <FormattedBlock block={block} dropCap={i === 0} />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right Broadsheet Column: Editorial Photo + Warm Sand Highlight Box */}
+          <aside className="space-y-6 border-t border-[#cabaa6] pt-6 lg:col-span-4 lg:border-s lg:border-t-0 lg:ps-8 lg:pt-0">
+            <figure>
+              <div className="aspect-[4/3] w-full overflow-hidden border border-[#bfa98e] bg-[#2c1608]">
+                <img
+                  src={post.coverImage || './blog-arc-1.jpg'}
+                  alt={post.title}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <figcaption className="mt-2 border-b border-[#dccbb5] pb-2 font-mono text-[11px] text-[#6c513e]">
+                FIG. 1 — Archival &amp; editorial photograph accompanying &ldquo;{post.title}&rdquo;.
+              </figcaption>
+            </figure>
+
+            <div className="border-t-4 border-[#9f1239] bg-[#f3e6cf] p-5 text-[#2a170b]">
+              <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#9f1239]">
+                Editorial Note &amp; Context
+              </p>
+              <p className="mt-2 font-serif text-base leading-relaxed">
+                {post.excerpt ||
+                  'Prepared in full-page Merinda broadsheet format for clear, distraction-free literary reading.'}
+              </p>
+              <div className="mt-4 border-t border-[#d8c3a3] pt-3 font-mono text-[11px] font-bold uppercase tracking-wider text-[#5b3822]">
+                {post.category} • {dateString}
+              </div>
+            </div>
+
+            {embedUrl && (
+              <div className="overflow-hidden border border-[#1f140c] bg-black">
+                <div className="aspect-video w-full">
+                  <iframe
+                    src={embedUrl}
+                    title={`${post.title} YouTube video`}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
+            )}
+          </aside>
+        </div>
+
+        {tailBlocks.length > 0 && (
           <div
-            className={`space-y-4 md:columns-2 md:gap-8 [column-rule:1px_solid_#dccbb5] ${sizeClass} text-[#23140b]`}
+            className={`mt-8 space-y-4 border-t border-[#cabaa6] pt-7 md:columns-2 lg:columns-3 md:gap-8 [column-rule:1px_solid_#dccbb5] ${sizeClass} text-[#23140b]`}
           >
-            {blocks.map((block, i) => (
+            {tailBlocks.map((block, i) => (
               <div key={i} className="break-inside-avoid-column pb-3">
-                <FormattedBlock block={block} dropCap={i === 0} />
+                <FormattedBlock block={block} />
               </div>
             ))}
           </div>
+        )}
 
-          {embedUrl && (
-            <div className="mt-7 overflow-hidden border border-[#1f140c] bg-black">
-              <div className="aspect-video w-full">
-                <iframe
-                  src={embedUrl}
-                  title={`${post.title} YouTube video`}
-                  className="h-full w-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="mt-7">
-            <MediaLinksStrip
-              post={post}
-              onOpenLms={onOpenLms}
-              onCloseReader={onCloseReader}
-            />
-          </div>
+        <div className="mt-8 border-t-2 border-[#1f140c] pt-6">
+          <MediaLinksStrip
+            post={post}
+            onOpenLms={onOpenLms}
+            onCloseReader={onCloseReader}
+          />
         </div>
       </div>
     );
@@ -298,7 +340,7 @@ export default function BlogArticleReaderBody({
     ];
     return (
       <div
-        className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6"
+        className="min-h-full w-full space-y-6 px-5 py-8 sm:px-10 lg:px-16"
         style={{
           fontFamily: fontCss,
           backgroundImage: 'radial-gradient(rgb(37 19 7 / 0.08) 1px, transparent 1px)',
@@ -382,8 +424,8 @@ export default function BlogArticleReaderBody({
      ------------------------------------------------------------- */
   if (styleMode === 'research') {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6" style={{ fontFamily: fontCss }}>
-        <article className="rounded-3xl border border-[#d6c9b8] bg-white p-6 shadow-lg sm:p-10">
+      <div className="min-h-full w-full bg-white px-5 py-8 sm:px-10 lg:px-16" style={{ fontFamily: fontCss }}>
+        <article className="w-full py-2">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eadfd2] pb-3 font-mono text-xs text-[#6e513e]">
             <span className="inline-flex items-center gap-1.5 font-bold uppercase text-[#881337]">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -445,8 +487,8 @@ export default function BlogArticleReaderBody({
      ------------------------------------------------------------- */
   if (styleMode === 'poetry') {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6" style={{ fontFamily: fontCss }}>
-        <article className="rounded-[2rem] border border-[#e4d5c3] bg-[#fffdf9] px-6 py-10 text-center shadow-xl sm:px-12 sm:py-14">
+      <div className="min-h-full w-full bg-[#fffdf9] px-5 py-10 sm:px-10 lg:px-16" style={{ fontFamily: fontCss }}>
+        <article className="w-full py-4 text-center">
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.24em] text-[#881337]">
             {post.category} • {dateString}
           </p>
@@ -503,7 +545,7 @@ export default function BlogArticleReaderBody({
           'radial-gradient(circle at 50% 18%, rgb(190 18 60 / 0.25) 0%, rgb(255 122 0 / 0.1) 28%, #08050a 70%)',
       }}
     >
-      <div className="mx-auto max-w-4xl space-y-7">
+      <div className="w-full space-y-7">
         {/* Marquee Top Header */}
         <div className="rounded-2xl border border-amber-400/35 bg-[#190a12] px-5 py-3 text-center shadow-[0_0_30px_rgba(255,122,0,0.18)]">
           <div className="flex flex-wrap items-center justify-center gap-2 font-mono text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
