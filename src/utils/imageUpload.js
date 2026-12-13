@@ -111,3 +111,12 @@ export function normalizeExternalUrl(url = '') {
   if (!trimmed) return '';
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
+
+// Only web, email and phone links may be opened from saved content, never script or data links
+export function safeUrl(url = '') {
+  const trimmed = String(url || '').trim();
+  if (!trimmed) return '';
+  if (/^(https?:|mailto:|tel:)/i.test(trimmed) || /^\.?\/(?!\/)/.test(trimmed)) return trimmed;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) || trimmed.startsWith('//')) return '';
+  return `https://${trimmed}`;
+}

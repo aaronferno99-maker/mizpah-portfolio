@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LogIn, X } from 'lucide-react';
-import { signIn } from '../lms/lmsApi';
+import { signIn, signOut } from '../lms/lmsApi';
+import TwoStepCheck from './TwoStepCheck';
 
 export default function ClientLogin({ open, onClose, onLogin }) {
   const dialogRef = useRef(null);
@@ -8,6 +9,7 @@ export default function ClientLogin({ open, onClose, onLogin }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [twoStep, setTwoStep] = useState(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -19,7 +21,15 @@ export default function ClientLogin({ open, onClose, onLogin }) {
   const handleClose = () => {
     setPassword('');
     setError('');
+    if (twoStep) signOut();
+    setTwoStep(null);
     onClose();
+  };
+
+  const finish = (user) => {
+    setPassword('');
+    setTwoStep(null);
+    onLogin(user);
   };
 
   const handleSubmit = async (event) => {
@@ -30,8 +40,10 @@ export default function ClientLogin({ open, onClose, onLogin }) {
     try {
       const result = await signIn({ email: email.trim(), password, role: 'instructor' });
       if (result.user) {
+        finish(result.user);
+      } else if (result.twoStep) {
         setPassword('');
-        onLogin(result.user);
+        setTwoStep(result);
       } else {
         setError(result.message);
       }
@@ -83,6 +95,20 @@ export default function ClientLogin({ open, onClose, onLogin }) {
         </button>
       </div>
 
+      {twoStep ? (
+        <div className="mt-5">
+          <TwoStepCheck
+            step={twoStep}
+            onDone={finish}
+            onCancel={handleClose}
+            inputClassName="min-h-11 w-full rounded-xl px-3.5 text-center font-mono text-lg tracking-[0.3em]"
+            inputStyle={inputStyle}
+            buttonClassName="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-bold cursor-pointer"
+            buttonStyle={{ backgroundColor: '#2f74dc', color: '#ffffff' }}
+            mutedStyle={{ color: 'var(--text-secondary)' }}
+          />
+        </div>
+      ) : (
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div>
           <label htmlFor="client-email" className="mb-1.5 block text-sm font-bold">
@@ -133,6 +159,7 @@ export default function ClientLogin({ open, onClose, onLogin }) {
           {busy ? 'Please wait…' : 'Sign In'}
         </button>
       </form>
+      )}
     </dialog>
   );
 }

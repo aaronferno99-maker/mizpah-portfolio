@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { extractYouTubeEmbedUrl } from './lmsData';
 import { playSuccessChord, playTone } from './soundEffects';
+import { safeUrl } from '../utils/imageUpload';
 
 function formatSeconds(sec) {
   const m = Math.floor(sec / 60);
@@ -493,7 +494,7 @@ export default function QuizPlayerModal({
                 </p>
                 {item.videoUrl && (
                   <a
-                    href={item.videoUrl}
+                    href={safeUrl(item.videoUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="clay-pill-purple inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold no-underline"

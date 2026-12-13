@@ -83,6 +83,16 @@ export async function signIn({ email, password, role }) {
   }
   const expectedRole = role === 'instructor' ? 'professor' : 'student';
   if (profile?.role === expectedRole && profile.status === 'approved') {
+    if (expectedRole === 'professor') {
+      let step;
+      try {
+        step = await twoStepNeeded();
+      } catch {
+        await signOut();
+        return { message: 'Sign-in did not go through. Please try again.' };
+      }
+      if (step) return step;
+    }
     return { user: toUser(profile) };
   }
   await signOut();
@@ -103,7 +113,58 @@ export async function signIn({ email, password, role }) {
   };
 }
 
-// Sets the professor's password with a single-use code, then signs in. Returns the signed-in user.
+async function currentLevel() {
+  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) throw error;
+  return data.currentLevel;
+}
+
+// The professor account always needs a 6-digit code from an authenticator app after the password.
+// Returns null when this session already passed it, otherwise the step to show.
+async function twoStepNeeded() {
+  if ((await currentLevel()) === 'aal2') return null;
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if (error) throw error;
+  const factor = (data.totp || []).find((f) => f.status === 'verified');
+  return factor ? { twoStep: 'verify', factorId: factor.id } : { twoStep: 'enroll' };
+}
+
+// Starts linking an authenticator app. Returns the QR code picture and the key to type by hand.
+export async function startTwoStepSetup() {
+  const { data: existing } = await supabase.auth.mfa.listFactors();
+  for (const factor of existing?.all || []) {
+    if (factor.factor_type === 'totp' && factor.status !== 'verified') {
+      await supabase.auth.mfa.unenroll({ factorId: factor.id });
+    }
+  }
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: 'totp',
+    friendlyName: `Authenticator ${new Date().toISOString().slice(0, 10)}`,
+    issuer: 'mizpah360.in',
+  });
+  if (error) throw new Error('Two-step setup could not start. Please try again.');
+  return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
+}
+
+// Checks a 6-digit code. Returns { user } or { message }.
+export async function finishTwoStep(factorId, code) {
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+  if (error) {
+    return {
+      message:
+        error.code === 'mfa_verification_failed' || error.code === 'mfa_challenge_expired'
+          ? 'That code is not right. Use the newest code in your authenticator app.'
+          : error.status === 429
+          ? 'Too many tries. Please wait a few minutes and try again.'
+          : 'The code was not checked. Please try again.',
+    };
+  }
+  const { data } = await supabase.auth.getSession();
+  const profile = await loadOwnProfile(data.session.user.id);
+  return { user: toUser(profile) };
+}
+
+// Sets the professor's password with a single-use code, then signs in.
 export async function setUpProfessor({ code, password }) {
   const { data, error } = await supabase.functions.invoke('professor-setup', {
     body: { code, password },
@@ -116,14 +177,19 @@ export async function setUpProfessor({ code, password }) {
         : 'The password was not saved. Please try again, or ask for a new link.'
     );
   }
-  const result = await signIn({ email: data.email, password, role: 'instructor' });
-  return result.user || null;
+  // Returns { user } or, the first time, { twoStep: 'enroll' } to link an authenticator app
+  return signIn({ email: data.email, password, role: 'instructor' });
 }
 
 export async function restoreUser() {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return null;
   const profile = await loadOwnProfile(data.session.user.id);
+  // A professor session that has not passed the authenticator code must sign in again
+  if (profile?.role === 'professor' && (await currentLevel()) !== 'aal2') {
+    await signOut();
+    return null;
+  }
   if (profile?.status === 'approved') return toUser(profile);
   await signOut();
   return null;

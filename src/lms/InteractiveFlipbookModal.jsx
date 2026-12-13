@@ -163,7 +163,7 @@ export default function InteractiveFlipbookModal({ item, onClose, onCompleteItem
         {viewMode === 'rawpdf' && item.previewUrl ? (
           <div className="mt-5">
             <iframe
-              src={item.previewUrl}
+              src={/^(https:|blob:)/.test(item.previewUrl || '') ? item.previewUrl : undefined}
               title={item.title}
               className="h-[60dvh] w-full rounded-2xl border border-violet-200 bg-white"
             />
