@@ -137,10 +137,13 @@ const NAV = [
   ['/contact/', 'Contact'],
   ['/lms/', 'UGC NET portal'],
 ];
+// The loading screen matches the page that is coming: the home page is always night navy, the blog ivory
+const bootTone = (pagePath) => (pagePath === '/' ? 'night' : pagePath.startsWith('/blog/') ? 'ivory' : '');
+
 // Search engines and screen readers get this text; on screen a loader shows until the app starts,
 // so visitors no longer see plain text jump into the real page.
-const layout = (heading, body) =>
-  `<div class="boot-loader" role="status" aria-label="Loading"></div><div class="seo-fallback" style="max-width:60rem;margin:0 auto;padding:2rem 1.25rem"><nav aria-label="Main">${NAV.map(
+const layout = (heading, body, tone) =>
+  `<div class="boot-loader${tone ? ` is-${tone}` : ''}" role="status" aria-label="Loading"></div><div class="seo-fallback" style="max-width:60rem;margin:0 auto;padding:2rem 1.25rem"><nav aria-label="Main">${NAV.map(
     ([href, label]) => `<a href="${href}">${label}</a>`
   ).join(' ')}</nav><main><h1>${esc(heading)}</h1>${body}</main></div>`;
 
@@ -162,7 +165,7 @@ function writePage({ meta, heading, body, graph, image = `${SITE_URL}/og-image.p
     .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(meta.title)}</title>`)
     .replace(/<meta\s+name="description"[\s\S]*?\/>/, () => `<meta name="description" content="${esc(meta.description)}" />`)
     .replace('</head>', () => head)
-    .replace('<div id="root"></div>', () => `<div id="root">${noindex ? '' : layout(heading, body)}</div>`);
+    .replace('<div id="root"></div>', () => `<div id="root">${noindex ? '' : layout(heading, body, bootTone(meta.path))}</div>`);
   const target = path.join(dist, file || path.join(decodeURIComponent(meta.path), 'index.html'));
   if (!target.startsWith(dist + path.sep)) throw new Error(`Unexpected page address: ${meta.path}`);
   fs.mkdirSync(path.dirname(target), { recursive: true });
