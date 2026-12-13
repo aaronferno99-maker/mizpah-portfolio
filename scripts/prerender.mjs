@@ -137,8 +137,10 @@ const NAV = [
   ['/contact/', 'Contact'],
   ['/lms/', 'UGC NET portal'],
 ];
+// Search engines and screen readers get this text; on screen a loader shows until the app starts,
+// so visitors no longer see plain text jump into the real page.
 const layout = (heading, body) =>
-  `<div style="max-width:60rem;margin:0 auto;padding:2rem 1.25rem"><nav aria-label="Main">${NAV.map(
+  `<div class="boot-loader" role="status" aria-label="Loading"></div><div class="seo-fallback" style="max-width:60rem;margin:0 auto;padding:2rem 1.25rem"><nav aria-label="Main">${NAV.map(
     ([href, label]) => `<a href="${href}">${label}</a>`
   ).join(' ')}</nav><main><h1>${esc(heading)}</h1>${body}</main></div>`;
 
