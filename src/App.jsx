@@ -221,6 +221,12 @@ export default function App() {
     ['load-error', 'error', 'saving', 'saved'].find((s) => sources.some((c) => c.status === s)) ||
     'idle';
 
+  // The CV approval list now lives in its own private table; drop the old public copy on the next save
+  useEffect(() => {
+    if (!canEdit || !('approvedCvEmails' in portfolioData || 'approvedCvCodes' in portfolioData)) return;
+    setPortfolioData(({ approvedCvEmails: _emails, approvedCvCodes: _codes, ...rest }) => rest);
+  }, [canEdit, portfolioData, setPortfolioData]);
+
   useEffect(() => {
     restoreUser()
       .then(setLmsUser)
@@ -540,11 +546,6 @@ export default function App() {
                 onOpenLms={openLms}
                 onOpenEditor={openEditor}
                 onUpdateHeroImage={canEdit ? handleUpdateHeroImage : undefined}
-                onUpdateCvApproval={
-                  canEdit
-                    ? (patch) => setPortfolioData((prev) => ({ ...prev, ...patch }))
-                    : undefined
-                }
               />
             )}
 

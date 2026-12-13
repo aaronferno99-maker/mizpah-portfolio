@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <!-- Pages live at /about/, /blog/ and so on, and share images kept at the top level -->
     <base href="/" />
+    <!-- Limits where scripts, connections and frames may come from. The hash covers the colour-scheme
+         script below: update it if that script changes. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KQlvRBCj6m1BERca/Z02cnstHJhPV4on+AM5UxV2Jy4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' data: blob: https://bygqvbxgsjdnjxxzlscv.supabase.co wss://bygqvbxgsjdnjxxzlscv.supabase.co https://docs.google.com https://*.googleusercontent.com; frame-src 'self' blob: https://bygqvbxgsjdnjxxzlscv.supabase.co https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <script>
