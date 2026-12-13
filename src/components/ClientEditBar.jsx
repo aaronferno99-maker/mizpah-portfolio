@@ -24,7 +24,7 @@ export default function ClientEditBar({ status, onRetry, onSignOut, earlierEdits
           <p className="text-xs font-semibold">
             This browser has earlier edits that visitors cannot see. Publish them?
           </p>
-          <button type="button" onClick={onUseEarlier} className={button} style={{ backgroundColor: '#ff7a00', color: '#1a0d00' }}>
+          <button type="button" onClick={onUseEarlier} className={button} style={{ backgroundColor: '#2f74dc', color: '#1a0d00' }}>
             Publish them
           </button>
           <button type="button" onClick={onSkipEarlier} className={button} style={{ border: '1px solid #64748b' }}>
@@ -42,7 +42,7 @@ export default function ClientEditBar({ status, onRetry, onSignOut, earlierEdits
             {MESSAGES[status]}
           </p>
           {failed && (
-            <button type="button" onClick={onRetry} className={button} style={{ backgroundColor: '#ff7a00', color: '#1a0d00' }}>
+            <button type="button" onClick={onRetry} className={button} style={{ backgroundColor: '#2f74dc', color: '#1a0d00' }}>
               Try again
             </button>
           )}

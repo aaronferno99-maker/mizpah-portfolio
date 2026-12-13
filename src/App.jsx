@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { ArrowLeft, Edit3 } from 'lucide-react';
 import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import ResearchRoadmap from './components/ResearchRoadmap';
+import HomePage from './home/HomePage';
+import PrintCv from './home/PrintCv';
 import ProfileSection from './components/ProfileSection';
 import PublicationsSection from './components/PublicationsSection';
 import ProjectsAndCredentialsSection from './components/ProjectsAndCredentialsSection';
@@ -328,7 +328,7 @@ export default function App() {
   };
 
   const handleNavigateSection = (sectionId) =>
-    navigate({ view: 'portfolio', section: sectionId, postSlug: '' }, 'smooth');
+    navigate({ view: 'portfolio', section: sectionId, postSlug: '' });
 
   const handleSelectPost = (post) =>
     navigate(
@@ -456,7 +456,9 @@ export default function App() {
             onOpenClientLogin={isProfessor ? undefined : () => setClientLoginOpen(true)}
           />
 
-          <main id="main-content" tabIndex={-1}>
+          <PrintCv data={portfolioData} />
+
+          <main id="main-content" tabIndex={-1} className="no-print">
             {portfolioSection !== 'home' && (
               <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pt-6 sm:px-6 lg:px-8">
                 <button
@@ -470,7 +472,7 @@ export default function App() {
                   }}
                 >
                   <ArrowLeft className="h-4 w-4" style={{ color: 'var(--accent-strong)' }} aria-hidden="true" />
-                  <span>Back to Home &amp; Research Roadmap</span>
+                  <span>Back to home</span>
                 </button>
 
                 {openEditor && (
@@ -491,15 +493,14 @@ export default function App() {
             )}
 
             {portfolioSection === 'home' && (
-              <>
-                <Hero
-                  data={portfolioData}
-                  onNavigate={handleNavigateSection}
-                  onOpenEditor={openEditor}
-                  onUpdateHeroImage={canEdit ? handleUpdateHeroImage : undefined}
-                />
-                <ResearchRoadmap data={portfolioData} onNavigate={handleNavigateSection} />
-              </>
+              <HomePage
+                data={portfolioData}
+                blogData={blogData}
+                onNavigate={handleNavigateSection}
+                onOpenLms={openLms}
+                onOpenEditor={openEditor}
+                onUpdateHeroImage={canEdit ? handleUpdateHeroImage : undefined}
+              />
             )}
 
             {portfolioSection === 'blog' && (
@@ -566,8 +567,8 @@ export default function App() {
             )}
           </main>
 
-          <footer
-            className="border-t py-10 text-sm"
+          {portfolioSection !== 'home' && <footer
+            className="no-print border-t py-10 text-sm"
             style={{
               borderColor: 'var(--border-subtle)',
               backgroundColor: 'var(--bg-surface)',
@@ -605,7 +606,7 @@ export default function App() {
                 <span>Nagercoil, Tamil Nadu • Updated from Curriculum Vitae (14/11/2026)</span>
               </div>
             </div>
-          </footer>
+          </footer>}
         </>
       )}
 

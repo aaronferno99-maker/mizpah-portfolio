@@ -191,7 +191,7 @@ export default function ProjectsAndCredentialsSection({
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {talksAndProjects.map((item, idx) => {
               const badgeGradients = [
-                'linear-gradient(135deg, #ff7a00 0%, #ea580c 100%)',
+                'linear-gradient(135deg, #4b90ec 0%, #1f5fca 100%)',
                 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)',
                 'linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%)',
                 'linear-gradient(135deg, #ec4899 0%, #be185d 100%)',
@@ -267,8 +267,8 @@ export default function ProjectsAndCredentialsSection({
                         rel="noopener noreferrer"
                         className="inline-flex min-h-10 items-center gap-2 rounded-full px-5 py-2 text-xs font-bold text-white no-underline transition-transform hover:scale-[1.03]"
                         style={{
-                          backgroundColor: '#ff7a00',
-                          boxShadow: '0 6px 18px rgb(255 122 0 / 0.28)',
+                          backgroundColor: '#2f74dc',
+                          boxShadow: '0 6px 18px rgb(47 116 220 / 0.28)',
                         }}
                       >
                         <span>{item.linkLabel}</span>

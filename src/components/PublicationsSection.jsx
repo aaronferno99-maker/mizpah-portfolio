@@ -32,7 +32,7 @@ function PublicationCard({ item }) {
         <div
           aria-hidden="true"
           className="absolute inset-x-0 top-0 h-0.5"
-          style={{ background: 'linear-gradient(90deg, #ff7a00, #f59e0b)' }}
+          style={{ background: 'linear-gradient(90deg, #2f74dc, #a9d0ff)' }}
         />
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">

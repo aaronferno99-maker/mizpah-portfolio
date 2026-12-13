@@ -43,6 +43,8 @@ export default function Navbar({
   const logoPressesRef = useRef({ count: 0, last: 0 });
   const [isWide, setIsWide] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  const isHome = activeSection === 'home';
+  const [scrollState, setScrollState] = useState('top');
   const [effectiveScheme, setEffectiveScheme] = useState(() =>
     typeof window !== 'undefined' ? getEffectiveScheme() : 'dark'
   );
@@ -55,7 +57,7 @@ export default function Navbar({
 
   useEffect(() => {
     const meta = document.querySelector('meta[name="color-scheme"]');
-    const syncScheme = () => {
+    const applyScheme = (onHome) => {
       let stored = null;
       try {
         stored = localStorage.getItem('color-scheme');
@@ -63,11 +65,13 @@ export default function Navbar({
         // Ignore storage access errors
       }
       if (meta) {
-        meta.content = stored === 'light' || stored === 'dark' ? stored : 'dark';
+        // The home page is drawn for a dark header, whatever theme the other pages use
+        meta.content = !onHome && stored === 'light' ? 'light' : 'dark';
       }
       setEffectiveScheme(getEffectiveScheme());
     };
 
+    const syncScheme = () => applyScheme(isHome);
     syncScheme();
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     media.addEventListener('change', syncScheme);
@@ -75,8 +79,24 @@ export default function Navbar({
     return () => {
       media.removeEventListener('change', syncScheme);
       window.removeEventListener('storage', syncScheme);
+      applyScheme(false);
     };
-  }, []);
+  }, [isHome]);
+
+  // On the home page the header leaves while reading down and returns on the way up
+  useEffect(() => {
+    if (!isHome) return undefined;
+    let last = window.scrollY;
+    const onScroll = () => {
+      const now = window.scrollY;
+      if (now < 80) setScrollState('top');
+      else if (Math.abs(now - last) > 6) setScrollState(now > last ? 'hidden' : 'shown');
+      last = now;
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isHome]);
 
   const handleToggleTheme = () => {
     const current = getEffectiveScheme();
@@ -189,7 +209,9 @@ export default function Navbar({
   };
 
   return (
-    <header ref={headerRef} className="site-header is-wide">
+    <header ref={headerRef} className="site-header is-wide"
+      data-home={isHome ? (menuOpen ? 'shown' : scrollState) : undefined}
+    >
       <div className="header-pill">
         <div ref={innerRef} className="header-inner">
           <a
@@ -243,7 +265,8 @@ export default function Navbar({
             <button
               type="button"
               onClick={handleToggleTheme}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer sm:h-10 sm:w-10"
+              hidden={isHome}
+              className="theme-toggle inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer sm:h-10 sm:w-10"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
                 border: '1px solid var(--border-subtle)',
@@ -294,10 +317,9 @@ export default function Navbar({
             <a
               href={SECTION_PATHS.contact}
               onClick={(e) => handleNavClick(e, 'contact')}
-              className="inline-flex min-h-9 items-center justify-center rounded-full px-3 py-1.5 text-xs font-bold text-white no-underline shadow-lg transition-transform hover:scale-[1.03] sm:min-h-10 sm:px-5 sm:py-2 sm:text-sm"
+              className="inline-flex min-h-9 items-center justify-center rounded-full px-3 py-1.5 text-xs font-bold text-white no-underline sm:min-h-10 sm:px-5 sm:py-2 sm:text-sm"
               style={{
-                backgroundColor: '#ff7a00',
-                boxShadow: '0 6px 20px rgb(255 122 0 / 0.35)',
+                backgroundColor: 'var(--accent)',
               }}
             >
               Hire Me
