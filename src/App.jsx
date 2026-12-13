@@ -4,6 +4,10 @@ import { ArrowLeft, Edit3 } from 'lucide-react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ResearchRoadmap from './components/ResearchRoadmap';
+import ImpactArch from './components/home/ImpactArch';
+import AboutIntro from './components/home/AboutIntro';
+import SelectedWork from './components/home/SelectedWork';
+import ResearchStack from './components/home/ResearchStack';
 import ProfileSection from './components/ProfileSection';
 import PublicationsSection from './components/PublicationsSection';
 import ProjectsAndCredentialsSection from './components/ProjectsAndCredentialsSection';
@@ -479,8 +483,8 @@ export default function App() {
                     onClick={() => handleOpenEditor()}
                     className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-white cursor-pointer"
                     style={{
-                      backgroundColor: '#ff7a00',
-                      boxShadow: '0 6px 18px rgb(255 122 0 / 0.28)',
+                      backgroundColor: '#3a68d8',
+                      boxShadow: '0 6px 18px rgb(127 166 242 / 0.28)',
                     }}
                   >
                     <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -498,6 +502,10 @@ export default function App() {
                   onOpenEditor={openEditor}
                   onUpdateHeroImage={canEdit ? handleUpdateHeroImage : undefined}
                 />
+                <ImpactArch data={portfolioData} />
+                <AboutIntro data={portfolioData} onNavigate={handleNavigateSection} />
+                <SelectedWork data={portfolioData} onNavigate={handleNavigateSection} />
+                <ResearchStack data={portfolioData} />
                 <ResearchRoadmap data={portfolioData} onNavigate={handleNavigateSection} />
               </>
             )}

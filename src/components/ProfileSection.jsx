@@ -8,7 +8,7 @@ import {
 } from '../data/cvData';
 
 const INTEREST_COLORS = [
-  '#ff7a00',
+  '#5b8def',
   '#a855f7',
   '#22c55e',
   '#38bdf8',
@@ -80,12 +80,12 @@ export default function ProfileSection({ data, onEditSection }) {
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full opacity-15 blur-2xl"
-            style={{ background: 'radial-gradient(circle, #ff7a00, transparent 70%)' }}
+            style={{ background: 'radial-gradient(circle, #5b8def, transparent 70%)' }}
           />
           <div className="mb-5 flex items-center gap-3">
             <span
               className="glossy-squircle h-10 w-10"
-              style={{ background: 'linear-gradient(135deg, #ff7a00 0%, #f59e0b 100%)' }}
+              style={{ background: 'linear-gradient(135deg, #a9c3f7 0%, #2f62d6 100%)' }}
             >
               <Compass className="h-5 w-5 text-white" aria-hidden="true" />
             </span>
@@ -121,7 +121,7 @@ export default function ProfileSection({ data, onEditSection }) {
               <div className="mb-5 flex items-center gap-3">
                 <span
                   className="glossy-squircle h-10 w-10"
-                  style={{ background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)' }}
+                  style={{ background: 'linear-gradient(135deg, #7fa6f2 0%, #3a5bb8 100%)' }}
                 >
                   <GraduationCap className="h-5 w-5 text-white" aria-hidden="true" />
                 </span>
@@ -250,9 +250,9 @@ export default function ProfileSection({ data, onEditSection }) {
                     aria-hidden="true"
                     className="absolute -start-[33px] top-6 h-3.5 w-3.5 rounded-full border-2"
                     style={{
-                      backgroundColor: '#ff7a00',
+                      backgroundColor: '#3a68d8',
                       borderColor: 'var(--bg-canvas)',
-                      boxShadow: '0 0 12px rgb(255 122 0 / 0.65)',
+                      boxShadow: '0 0 12px rgb(127 166 242 / 0.65)',
                     }}
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">

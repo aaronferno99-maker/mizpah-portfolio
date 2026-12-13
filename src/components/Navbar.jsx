@@ -195,7 +195,7 @@ export default function Navbar({
           <a
             href={SECTION_PATHS.home}
             onClick={handleLogoClick}
-            className="inline-flex items-center gap-2 text-base font-extrabold tracking-tight no-underline sm:text-lg"
+            className="inline-flex items-center gap-2 font-serif text-xl no-underline sm:text-2xl"
             style={{ color: 'var(--text-primary)' }}
           >
             <img src="/logo.svg" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
@@ -296,8 +296,8 @@ export default function Navbar({
               onClick={(e) => handleNavClick(e, 'contact')}
               className="inline-flex min-h-9 items-center justify-center rounded-full px-3 py-1.5 text-xs font-bold text-white no-underline shadow-lg transition-transform hover:scale-[1.03] sm:min-h-10 sm:px-5 sm:py-2 sm:text-sm"
               style={{
-                backgroundColor: '#ff7a00',
-                boxShadow: '0 6px 20px rgb(255 122 0 / 0.35)',
+                backgroundColor: '#3a68d8',
+                boxShadow: '0 6px 20px rgb(127 166 242 / 0.35)',
               }}
             >
               Hire Me
