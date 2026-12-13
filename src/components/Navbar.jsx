@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Edit3, Menu, Moon, Sun, X } from 'lucide-react';
 import { SECTION_PATHS } from '../site';
+import MizpahLogo from './MizpahLogo';
 
 const NAV_LINKS = [
   { id: 'home', label: 'Home' },
@@ -220,7 +221,7 @@ export default function Navbar({
             className="inline-flex items-center gap-2 text-base font-extrabold tracking-tight no-underline sm:text-lg"
             style={{ color: 'var(--text-primary)' }}
           >
-            <img src="/logo.svg" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
+            <MizpahLogo size={32} />
             <span className="hidden sm:inline">Mizpah R</span>
             <span className="visually-hidden sm:hidden">Mizpah R, home</span>
           </a>
