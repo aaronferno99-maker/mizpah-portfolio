@@ -1429,6 +1429,7 @@ export default function BlogPage({
 
             <BlogArticleReaderBody
               post={activePost}
+              blogMeta={blog}
               styleMode={effectiveReaderStyle}
               embedUrl={activeEmbedUrl}
               onOpenLms={onOpenLms}

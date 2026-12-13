@@ -90,6 +90,7 @@ function getEmptyPost() {
     instagramLabel: '',
     websiteUrl: '',
     websiteLabel: '',
+    newspaperKicker: '',
     featured: true,
   };
 }
@@ -860,6 +861,102 @@ export default function BlogEditorModal({
                 <Save className="h-4 w-4" aria-hidden="true" />
                 <span>{editingPostId ? 'Save Essay Changes' : 'Publish Blog Essay'}</span>
               </button>
+
+              {/* Customizable Newspaper Masthead & Headings */}
+              <div className="rounded-xl border border-[#e5d5c5] bg-[#faf4ec] p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-extrabold text-[#3f210e]">
+                    Newspaper Masthead &amp; Headings (Customizable)
+                  </p>
+                  <span className="font-mono text-[10px] font-bold uppercase text-amber-800">
+                    Saves Live to Newspaper Reader
+                  </span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                      Masthead Subtitle (Top Kicker)
+                    </label>
+                    <input
+                      type="text"
+                      value={blogData?.newspaperSubtitle ?? 'The Mizpah Chronicle • Literary Broadsheet'}
+                      onChange={(e) =>
+                        onUpdateBlogData((prev) => ({ ...prev, newspaperSubtitle: e.target.value }))
+                      }
+                      className="clay-input min-h-9! py-1! text-xs!"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                      Main Newspaper Heading
+                    </label>
+                    <input
+                      type="text"
+                      value={blogData?.newspaperTitle ?? 'The Newspaper'}
+                      onChange={(e) =>
+                        onUpdateBlogData((prev) => ({ ...prev, newspaperTitle: e.target.value }))
+                      }
+                      className="clay-input min-h-9! py-1! text-xs!"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                      Byline / Author Strip
+                    </label>
+                    <input
+                      type="text"
+                      value={
+                        blogData?.newspaperByline ??
+                        'By Mizpah R • Assistant Professor & Doctoral Scholar'
+                      }
+                      onChange={(e) =>
+                        onUpdateBlogData((prev) => ({ ...prev, newspaperByline: e.target.value }))
+                      }
+                      className="clay-input min-h-9! py-1! text-xs!"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                      Right Dateline Tag
+                    </label>
+                    <input
+                      type="text"
+                      value={blogData?.newspaperRightTag ?? 'Full-Page Editorial Dispatch'}
+                      onChange={(e) =>
+                        onUpdateBlogData((prev) => ({ ...prev, newspaperRightTag: e.target.value }))
+                      }
+                      className="clay-input min-h-9! py-1! text-xs!"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                      Editorial Note Box Heading
+                    </label>
+                    <input
+                      type="text"
+                      value={blogData?.newspaperNoteTitle ?? 'Editorial Note & Context'}
+                      onChange={(e) =>
+                        onUpdateBlogData((prev) => ({ ...prev, newspaperNoteTitle: e.target.value }))
+                      }
+                      className="clay-input min-h-9! py-1! text-xs!"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                      Story Kicker (This Essay Only)
+                    </label>
+                    <input
+                      type="text"
+                      value={postForm.newspaperKicker || ''}
+                      onChange={(e) =>
+                        setPostForm((f) => ({ ...f, newspaperKicker: e.target.value }))
+                      }
+                      placeholder={`Featured ${postForm.category} Story`}
+                      className="clay-input min-h-9! py-1! text-xs!"
+                    />
+                  </div>
+                </div>
+              </div>
             </form>
 
             {/* Existing Posts List */}

@@ -184,6 +184,7 @@ function MediaLinksStrip({ post, darkTheme = false, onOpenLms, onCloseReader }) 
 
 export default function BlogArticleReaderBody({
   post,
+  blogMeta = null,
   styleMode = 'newspaper',
   embedUrl = '',
   onOpenLms,
@@ -197,9 +198,27 @@ export default function BlogArticleReaderBody({
   const sizeClass = resolvePostTextSize(post.fontSize);
 
   /* -------------------------------------------------------------
-     STYLE 1: NEWSPAPER STYLE (Full-Page Broadsheet + Merinda Editorial)
+     STYLE 1: NEWSPAPER STYLE (Full-Page Broadsheet + Customizable Masthead)
      ------------------------------------------------------------- */
   if (styleMode === 'newspaper') {
+    const mastheadSubtitle =
+      post.newspaperSubtitle ||
+      blogMeta?.newspaperSubtitle ||
+      'The Mizpah Chronicle • Literary Broadsheet';
+    const mastheadTitle =
+      post.newspaperTitle || blogMeta?.newspaperTitle || 'The Newspaper';
+    const mastheadByline =
+      post.newspaperByline ||
+      blogMeta?.newspaperByline ||
+      'By Mizpah R • Assistant Professor & Doctoral Scholar';
+    const mastheadRightTag =
+      post.newspaperRightTag ||
+      blogMeta?.newspaperRightTag ||
+      'Full-Page Editorial Dispatch';
+    const storyKicker = post.newspaperKicker || `Featured ${post.category} Story`;
+    const noteTitle =
+      post.newspaperNoteTitle || blogMeta?.newspaperNoteTitle || 'Editorial Note & Context';
+
     return (
       <div
         className="min-h-full w-full bg-[#fcf9f2] px-5 py-7 text-[#1f140c] sm:px-10 lg:px-16 lg:py-9"
@@ -210,10 +229,10 @@ export default function BlogArticleReaderBody({
           <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-[#1f140c] pb-3">
             <div>
               <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.26em] text-[#9f1239]">
-                The Mizpah Chronicle • Merinda Literary Broadsheet
+                {mastheadSubtitle}
               </p>
               <h1 className="mt-1 font-serif text-3xl font-black tracking-tight text-[#170e08] sm:text-5xl">
-                The Newspaper
+                {mastheadTitle}
               </h1>
             </div>
             <div className="rounded-md bg-[#f3e6cf] px-3.5 py-2 text-right font-mono text-[11px] font-bold uppercase tracking-wider text-[#3f210e]">
@@ -224,8 +243,8 @@ export default function BlogArticleReaderBody({
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#cabaa6] py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#523827]">
             <span>{dateString}</span>
-            <span>By Mizpah R • Assistant Professor &amp; Doctoral Scholar</span>
-            <span>Full-Page Editorial Dispatch</span>
+            <span>{mastheadByline}</span>
+            <span>{mastheadRightTag}</span>
           </div>
         </div>
 
@@ -234,7 +253,7 @@ export default function BlogArticleReaderBody({
           <div className="flex flex-col justify-between gap-5 lg:col-span-7">
             <header>
               <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#9f1239]">
-                Featured {post.category} Story
+                {storyKicker}
               </p>
               <h2
                 id="blog-reader-title"
@@ -251,7 +270,7 @@ export default function BlogArticleReaderBody({
 
             <div className="border-t-4 border-[#9f1239] bg-[#f3e6cf] p-5 text-[#2a170b]">
               <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#9f1239]">
-                Editorial Note &amp; Context
+                {noteTitle}
               </p>
               <p className="mt-2 font-serif text-base leading-relaxed">
                 {post.excerpt ||
