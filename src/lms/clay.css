@@ -597,13 +597,16 @@ dialog.clay-dialog.clay-dialog-full {
    ============================================================ */
 .clay-dialog.dq-dialog { background: #23302a; }
 @media (max-width: 640px) { .dq-d-clip, .dq-d-mail { display: none; } }
-.dq-shell { position: relative; min-block-size: 100dvh; display: flex; justify-content: center; align-items: flex-start; padding: 1.25rem 0.75rem 2rem; }
+.dq-shell { position: relative; block-size: 100dvh; display: flex; justify-content: center; align-items: center; padding: 0.5rem; }
 .dq-close { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border-radius: 999px; background: #fff; color: #1e1b4b; cursor: pointer; }
 .dq-card {
   --chalk: #f4f1e8;
   position: relative;
-  inline-size: min(100%, 560px);
-  padding: 1.6rem 1.4rem 1.6rem;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(100%, 760px);
+  max-block-size: 100%;
+  padding: clamp(0.7rem, 2vh, 1.4rem) clamp(0.8rem, 3vw, 1.6rem);
   border-radius: 14px;
   background:
     radial-gradient(120% 80% at 20% 10%, rgb(255 255 255 / 0.08), transparent 60%),
@@ -625,42 +628,46 @@ dialog.clay-dialog.clay-dialog-full {
 .dq-d-swirl { bottom: 18px; right: 14px; inline-size: 34px; }
 
 .dq-title { position: relative; display: flex; justify-content: center; align-items: center; gap: 0.3rem; }
-.dq-title-text { font-family: 'Kalam', cursive; font-weight: 700; font-size: clamp(2.3rem, 8vw, 3.1rem); line-height: 0.9; text-align: center; letter-spacing: 0.04em; text-transform: uppercase; color: var(--chalk); text-shadow: 0 0 1px #fff, 2px 2px 0 rgb(0 0 0 / 0.15); }
-.dq-bulb { inline-size: 64px; flex: none; }
-.dq-sub { margin-top: 0.4rem; text-align: center; font-size: 1rem; opacity: 0.85; }
-.dq-progress { margin: 0.8rem auto 0; inline-size: 70%; block-size: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.18); overflow: hidden; }
+.dq-title-text { font-family: 'Kalam', cursive; font-weight: 700; font-size: clamp(1.6rem, min(7vw, 5vh), 2.6rem); line-height: 0.9; text-align: center; letter-spacing: 0.04em; text-transform: uppercase; color: var(--chalk); text-shadow: 0 0 1px #fff, 2px 2px 0 rgb(0 0 0 / 0.15); }
+.dq-bulb { inline-size: clamp(36px, 6vh, 56px); flex: none; }
+.dq-sub { margin-top: 0.2rem; text-align: center; font-size: 0.95rem; opacity: 0.85; }
+@media (max-height: 760px), (max-width: 480px) { .dq-sub { display: none; } }
+.dq-progress { flex: none; margin: 0.6rem auto 0; inline-size: 70%; block-size: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.18); overflow: hidden; }
 .dq-progress span { display: block; block-size: 100%; background: #f5c84c; transition: width 0.4s ease; }
 
-.dq-screen { position: relative; z-index: 2; margin-top: 1.1rem; }
+.dq-body { position: relative; z-index: 2; flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+.dq-screen { position: relative; z-index: 2; margin-top: clamp(0.5rem, 1.6vh, 1rem); }
 .dq-board {
   margin-inline: 0.6rem;
-  padding: 1.1rem 1.2rem 1.3rem;
+  padding: clamp(0.6rem, 1.8vh, 1.1rem) 1.1rem;
   background:
     radial-gradient(100% 80% at 30% 20%, rgb(255 255 255 / 0.06), transparent 70%),
     #1f2622;
-  border: 9px solid #c8914e;
+  border: 8px solid #c8914e;
   border-radius: 4px;
   box-shadow: inset 0 0 0 2px #8a5a2b, 0 10px 18px rgb(0 0 0 / 0.35);
   text-align: center;
 }
 .dq-qnum { font-size: 0.95rem; color: #f5c84c; }
-.dq-question { margin-top: 0.35rem; font-size: clamp(1.3rem, 4.2vw, 1.65rem); font-weight: 700; line-height: 1.35; color: var(--chalk); }
+.dq-question { margin-top: 0.25rem; font-size: clamp(1.15rem, min(4.4vw, 3vh), 1.6rem); font-weight: 700; line-height: 1.35; color: var(--chalk); }
 .dq-extra { margin-top: 0.6rem; display: grid; gap: 0.25rem; text-align: start; font-size: 1.05rem; line-height: 1.4; color: #e9e4d6; }
 
-.dq-options { margin: 1.1rem auto 0; display: grid; gap: 0.75rem; inline-size: min(100%, 400px); }
+.dq-options { margin: clamp(0.6rem, 1.8vh, 1.1rem) auto 0; display: grid; gap: clamp(0.45rem, 1.2vh, 0.75rem); inline-size: 100%; padding-inline: 0.6rem; }
+@media (min-width: 640px) { .dq-options { grid-template-columns: 1fr 1fr; } }
 .dq-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   inline-size: 100%;
-  padding: 0.7rem 1rem;
+  block-size: 100%;
+  padding: clamp(0.45rem, 1.3vh, 0.7rem) 1rem;
   border: 0;
   border-radius: 6px;
   background: linear-gradient(180deg, #f1d3b0, #e2b88c);
   box-shadow: 0 5px 0 #a8774a, 0 8px 14px rgb(0 0 0 / 0.25);
   font-family: 'Kalam', cursive;
-  font-size: clamp(1.15rem, 3.6vw, 1.35rem);
+  font-size: clamp(1.05rem, min(3.8vw, 2.5vh), 1.3rem);
   font-weight: 700;
   color: #5a3a1e;
   text-align: start;
@@ -671,11 +678,11 @@ dialog.clay-dialog.clay-dialog-full {
 .dq-option.is-wrong { background: linear-gradient(180deg, #f4b0a4, #e58b7d); box-shadow: 0 5px 0 #a2483b, 0 8px 14px rgb(0 0 0 / 0.25); color: #4a1410; }
 .dq-option.is-dim { opacity: 0.6; }
 
-.dq-explain { margin: 1.1rem 0.6rem 0; padding: 0.9rem 1.1rem; background: #fbf6e6; color: #2b2b2b; border-radius: 4px; box-shadow: 0 8px 16px rgb(0 0 0 / 0.3); }
-.dq-verdict { font-size: 1.25rem; font-weight: 700; color: #2f6a2d; }
-.dq-explain-text { margin-top: 0.25rem; font-size: 1.1rem; line-height: 1.45; }
+.dq-explain { margin: clamp(0.6rem, 1.6vh, 1rem) 0.6rem 0; padding: clamp(0.5rem, 1.4vh, 0.9rem) 1.1rem; background: #fbf6e6; color: #2b2b2b; border-radius: 4px; box-shadow: 0 8px 16px rgb(0 0 0 / 0.3); }
+.dq-verdict { font-size: clamp(1.05rem, 2.6vh, 1.25rem); font-weight: 700; color: #2f6a2d; }
+.dq-explain-text { margin-top: 0.15rem; font-size: clamp(0.98rem, 2.3vh, 1.1rem); line-height: 1.4; }
 
-.dq-actions { position: relative; z-index: 2; display: flex; justify-content: center; gap: 0.75rem; margin-top: 1.3rem; }
+.dq-actions { position: relative; z-index: 2; flex: none; display: flex; justify-content: center; gap: 0.75rem; margin-top: clamp(0.6rem, 1.6vh, 1.2rem); }
 .dq-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-block-size: 2.75rem; padding: 0.5rem 1.1rem; border-radius: 999px; border: 2px solid currentColor; background: transparent; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 0.9rem; font-weight: 800; color: inherit; cursor: pointer; }
 .dq-btn:disabled { opacity: 0.4; cursor: default; }
 .dq-btn-main { border-color: #f5c84c; background: #f5c84c; color: #2b2110; }
@@ -715,3 +722,43 @@ dialog.clay-dialog.clay-dialog-full {
 .dq-chip button { cursor: pointer; }
 .dq-chip-x { display: grid; place-items: center; inline-size: 1.1rem; block-size: 1.1rem; border-radius: 999px; }
 .dq-chip-x:hover { background: rgb(0 0 0 / 0.1); }
+
+/* Phone bottom navigation for the portal */
+.lms-bottom-nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 45;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  padding: 0.35rem 0.35rem calc(0.35rem + env(safe-area-inset-bottom));
+  background: rgb(255 255 255 / 0.96);
+  border-top: 1px solid #ede9fe;
+  box-shadow: 0 -8px 24px rgb(76 29 149 / 0.08);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.lms-bottom-nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-block-size: 3.25rem;
+  border-radius: 14px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #64748b;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lms-bottom-nav button.is-active { color: #6d28d9; background: #f3efff; }
+@media (prefers-reduced-motion: no-preference) {
+  .lms-bottom-nav button { transition: background-color 0.2s, color 0.2s; }
+}
+
+@media (min-width: 1024px) {
+  .lms-bottom-nav {
+    display: none;
+  }
+}

@@ -106,11 +106,11 @@ export default function StudentOverviewLanding({
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="clay-banner relative overflow-hidden p-6 sm:p-8"
+        className="clay-banner relative overflow-hidden p-5 sm:p-8"
       >
         <div className="flex flex-col items-center justify-between gap-6 lg:flex-row">
           <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-start">
-            <div className="relative shrink-0">
+            <div className="relative hidden shrink-0 sm:block">
               <img
                 src="./lms-avatar.jpg"
                 alt=""
@@ -134,12 +134,12 @@ export default function StudentOverviewLanding({
                 <span>Mentored by Mizpah R • 4× UGC-NET (incl. JRF, 99.35%ile)</span>
               </div>
 
-              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+              <h2 className="text-xl font-extrabold tracking-tight sm:text-3xl">
                 {greeting}, {user.firstName}! Crack UGC-NET &amp; SET English with Strategy{' '}
                 <span aria-hidden="true">✨</span>
               </h2>
 
-              <p className="max-w-xl text-sm font-medium leading-relaxed text-indigo-950/85">
+              <p className="hidden max-w-xl text-sm font-medium leading-relaxed text-indigo-950/85 sm:block">
                 {isInstructor
                   ? 'Welcome to your Professor Command Hub. Approve student logins from the side panel. Add quizzes from Quizzes, flipbooks, PPTs and videos from Paper 1 or Paper 2, and flashcards from Flashcards.'
                   : `Every JRF scholar begins with disciplined daily revision. Follow the 5-stage quiz roadmap below, master all 6 UGC-NET question formats, and turn your weakest topic into your highest-scoring edge.`}

@@ -25,7 +25,9 @@ import LmsCharts from './LmsCharts';
 import LmsNotificationBar, { LmsNotificationDrawer } from './LmsNotificationBar';
 import LmsUploadModal from './LmsUploadModal';
 import QuizPlayerModal from './QuizPlayerModal';
-import { DailyQuizModal, DailyQuizPanel, isDailyQuiz } from './DailyQuiz';
+import { DailyQuizModal, isDailyQuiz } from './DailyQuiz';
+import QuizBrowser from './QuizBrowser';
+import { quizPlace } from './quizTopics';
 import StudyBrowser from './StudyBrowser';
 import { isPublished, placeItem, placementFields } from './syllabus';
 import { compressImage } from '../utils/imageUpload';
@@ -35,21 +37,19 @@ import StudentOverviewLanding from './StudentOverviewLanding';
 import { computeLevelFromScore, diagnoseStudentSubjects } from './lmsData';
 
 const SIDEBAR_ITEMS = [
-  { id: 'dashboard', label: 'Overview', icon: Home },
+  { id: 'dashboard', label: 'Overview', short: 'Home', icon: Home },
   { id: 'paper1', label: 'Paper 1', icon: BookOpen },
   { id: 'paper2', label: 'Paper 2', icon: BookOpen },
   { id: 'quizzes', label: 'Quizzes', icon: ClipboardCheck },
-  { id: 'flashcards', label: 'Flashcards', icon: Layers },
-  { id: 'analysis', label: 'Analysis', icon: BarChart3 },
+  { id: 'flashcards', label: 'Flashcards', short: 'Cards', icon: Layers },
+  { id: 'analysis', label: 'Analysis', short: 'Progress', icon: BarChart3 },
 ];
 
-const TOP_SECTION_TABS = SIDEBAR_ITEMS;
 
 // Which kinds of content each study page shows
 const STUDY_TABS = {
   paper1: { paper: 'Paper 1', sections: ['materials', 'videos'] },
   paper2: { paper: 'Paper 2', sections: ['materials', 'videos'] },
-  quizzes: { sections: ['quizzes'] },
   flashcards: { sections: ['flashcards'] },
 };
 
@@ -59,7 +59,7 @@ const UPLOAD_TYPES_FOR = {
   videos: ['video'],
 };
 
-const START_VIEW = { nav: 'dashboard', paper: 'Paper 2', unitId: '', subtopic: null, section: 'quizzes', open: null };
+const START_VIEW = { nav: 'dashboard', paper: 'Paper 2', unitId: '', subtopic: null, section: 'quizzes', qTopic: '', qFolder: '', qKind: 'quizzes', open: null };
 
 function sectionFor(item) {
   if (item.type === 'quiz') return 'quizzes';
@@ -159,7 +159,7 @@ export default function LmsDashboard({
     const preset = STUDY_TABS[navId];
     const paper =
       preset?.paper || (nextPaper === 'Paper 1' || nextPaper === 'Paper 2' ? nextPaper : viewRef.current.paper);
-    goTo({ nav: navId, paper, unitId: '', subtopic: null, section: preset?.sections[0] || 'quizzes', open: null });
+    goTo({ nav: navId, paper, unitId: '', subtopic: null, section: preset?.sections[0] || 'quizzes', qTopic: '', qFolder: '', open: null });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -194,7 +194,6 @@ export default function LmsDashboard({
     }
   };
 
-  const quizCount = lmsState.contents.filter((c) => c.type === 'quiz').length;
   const videoCount = lmsState.contents.filter((c) => c.type === 'video').length;
   const docCount = lmsState.contents.filter((c) => c.type === 'material' || c.type === 'ppt').length;
   const pendingCount = lmsState.pendingStudents?.length || 0;
@@ -242,8 +241,13 @@ export default function LmsDashboard({
       (quoted && lmsState.contents.find((c) => c.title === quoted)) ||
       null;
     if (item) {
+      if (item.type === 'quiz') {
+        const qp = quizPlace(item);
+        goTo({ nav: 'quizzes', qTopic: qp.topic, qFolder: qp.folder, qKind: isDailyQuiz(item) ? 'twenty' : 'quizzes', open: item.id });
+        return;
+      }
       const place = placeItem(item);
-      const nav = item.type === 'quiz' ? 'quizzes' : place.paper === 'Paper 1' ? 'paper1' : 'paper2';
+      const nav = place.paper === 'Paper 1' ? 'paper1' : 'paper2';
       goTo({ nav, paper: place.paper, unitId: place.unitId, subtopic: place.subtopic, section: sectionFor(item), open: item.id });
       return;
     }
@@ -597,7 +601,7 @@ export default function LmsDashboard({
             </div>
           </dialog>
 
-          <div className="min-w-0 space-y-5 px-4 py-5 sm:px-8 sm:py-7">
+          <div className="min-w-0 space-y-5 px-4 pt-4 pb-28 sm:px-8 sm:py-7 lg:pb-7">
             {/* Top Bar */}
             <header className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -610,7 +614,7 @@ export default function LmsDashboard({
                   <Menu className="h-5 w-5 text-violet-700" aria-hidden="true" />
                 </button>
                 <div>
-                  <h1 className="text-2xl font-extrabold tracking-tight text-indigo-950">
+                  <h1 className="text-xl font-extrabold tracking-tight text-indigo-950 sm:text-2xl">
                     {isInstructor ? 'Professor Portal' : 'Student Portal'}
                   </h1>
                 </div>
@@ -691,59 +695,6 @@ export default function LmsDashboard({
                 </AnimatePresence>
               </div>
             </header>
-
-            {/* Top Separate Landing Page Buttons (Overview, Quizzes, Flashcards, Materials & Videos, Analysis) */}
-            <div className="clay-card flex flex-col gap-3 px-4 py-3.5 lg:hidden">
-              <div
-                role="tablist"
-                aria-label="Portal sections"
-                className="flex flex-wrap items-center justify-between gap-2"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  {TOP_SECTION_TABS.map((tab) => {
-                    const Icon = tab.icon;
-                    const active = activeNav === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => handleSelectNav(tab.id)}
-                        className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold transition-all cursor-pointer sm:px-5 sm:text-sm ${
-                          active
-                            ? 'clay-pill-purple text-white'
-                            : 'bg-violet-50 text-indigo-950 hover:bg-violet-100'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>{tab.label}</span>
-                        {tab.id === 'quizzes' && (
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${
-                              active ? 'bg-white/25 text-white' : 'bg-white text-violet-800'
-                            }`}
-                          >
-                            {quizCount}
-                          </span>
-                        )}
-                        {tab.id === 'flashcards' && (
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${
-                              active ? 'bg-white/25 text-white' : 'bg-white text-violet-800'
-                            }`}
-                          >
-                            {(isInstructor ? lmsState.flashcards || [] : (lmsState.flashcards || []).filter(isPublished)).length}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-              </div>
-
-            </div>
 
             {/* ============================================================
                 FRONT OVERVIEW LANDING PAGE (Motivational Hero + NET/SET Strategy + Motion Roadmap)
@@ -1025,14 +976,27 @@ export default function LmsDashboard({
                 STUDY BY TOPIC: Paper -> unit -> subtopic -> Quizzes / Materials / Videos / Flashcards
                 ============================================================ */}
             {activeNav === 'quizzes' && (
-              <DailyQuizPanel
+              <QuizBrowser
+                view={view}
+                onChange={(patch) => goTo(patch)}
                 contents={lmsState.contents}
                 isInstructor={isInstructor}
                 currentStudent={currentStudent}
-                onOpen={handleOpenContent}
-                onDelete={handleDeleteContent}
-                onAdd={() =>
-                  setUploadModal({ open: true, type: 'quiz', placement: null, allowedTypes: UPLOAD_TYPES_FOR.quizzes, daily: true })
+                searchQuery={searchQuery}
+                onOpenContent={handleOpenContent}
+                onDeleteContent={handleDeleteContent}
+                onToggleQuizLock={handleToggleQuizLock}
+                onUpdateQuizTimer={handleUpdateQuizTimer}
+                onSetQuizLayout={handleSetQuizLayout}
+                onUpload={({ topic, folder, twenty }) =>
+                  setUploadModal({
+                    open: true,
+                    type: 'quiz',
+                    placement: null,
+                    allowedTypes: UPLOAD_TYPES_FOR.quizzes,
+                    daily: twenty,
+                    quizPlace: { topic, folder },
+                  })
                 }
               />
             )}
@@ -1046,7 +1010,7 @@ export default function LmsDashboard({
                 sections={STUDY_TABS[activeNav].sections}
                 lockPaper={Boolean(STUDY_TABS[activeNav].paper)}
                 onChange={(patch) => goTo(patch)}
-                contents={lmsState.contents.filter((c) => !isDailyQuiz(c))}
+                contents={lmsState.contents}
                 flashcards={lmsState.flashcards || []}
                 isInstructor={isInstructor}
                 currentStudent={currentStudent}
@@ -1074,23 +1038,46 @@ export default function LmsDashboard({
               />
             )}
 
-            {/* Bottom Motion-Animated Notification Bar */}
-            <LmsNotificationBar
-              notifications={lmsState.notifications}
-              onOpenDrawer={() => setNotifOpen(true)}
-              onOpenItem={handleOpenNotification}
-            />
+            {/* Bottom Motion-Animated Notification Bar (phones use the bell instead) */}
+            <div className="hidden sm:block">
+              <LmsNotificationBar
+                notifications={lmsState.notifications}
+                onOpenDrawer={() => setNotifOpen(true)}
+                onOpenItem={handleOpenNotification}
+              />
+            </div>
           </div>
         </div>
       </div>
 
       {/* Professor Upload Studio Modal */}
+      {/* Phone: the main sections stay one tap away at the bottom of the screen */}
+      <nav aria-label="Portal sections" className="lms-bottom-nav lg:hidden">
+        {SIDEBAR_ITEMS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeNav === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              onClick={() => handleSelectNav(tab.id)}
+              className={active ? 'is-active' : ''}
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              <span>{tab.short || tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
       <LmsUploadModal
         open={uploadModal.open}
         initialType={uploadModal.type}
         initialPlacement={uploadModal.placement}
         allowedTypes={uploadModal.allowedTypes}
         initialDaily={Boolean(uploadModal.daily)}
+        initialQuizPlace={uploadModal.quizPlace}
         onClose={() => setUploadModal({ open: false, type: 'quiz', placement: null, allowedTypes: null, daily: false })}
         onPublish={handlePublishContent}
       />

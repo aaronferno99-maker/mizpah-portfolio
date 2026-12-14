@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { PAPERS, getPaper, getUnit, placementFields } from './syllabus';
 import FlipbookViewer, { PAGE_EFFECTS } from './FlipbookViewer';
+import { LIT_TOPICS, PAPER1_TOPIC, foldersOf, quizFields } from './quizTopics';
 import { usePdfPages } from './pdfPages';
 import {
   QUESTION_TYPES,
@@ -82,7 +83,7 @@ function createEmptyQuestion(questionType = 'Direct') {
 
 export const DAILY_QUIZ_SIZE = 20;
 
-export default function LmsUploadModal({ open, initialType = 'quiz', allowedTypes, initialPlacement, initialDaily = false, onClose, onPublish }) {
+export default function LmsUploadModal({ open, initialType = 'quiz', allowedTypes, initialPlacement, initialDaily = false, initialQuizPlace, onClose, onPublish }) {
   const dialogRef = useRef(null);
   const [type, setType] = useState(initialType);
   const [paper, setPaper] = useState('Paper 2');
@@ -96,6 +97,8 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
   const [timerMinutes, setTimerMinutes] = useState(10);
   const [examLayout, setExamLayout] = useState(true);
   const [daily, setDaily] = useState(false);
+  const [qTopic, setQTopic] = useState('british');
+  const [qFolder, setQFolder] = useState('drama');
   const [pageEffect, setPageEffect] = useState('magazine');
   const [allowDownload, setAllowDownload] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -129,10 +132,16 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
   }, [open, initialType]);
 
   useEffect(() => {
+    if (!open || !initialQuizPlace) return;
+    setQTopic(initialQuizPlace.topic);
+    setQFolder(initialQuizPlace.folder || foldersOf(initialQuizPlace.topic)[0]?.id || '');
+  }, [open, initialQuizPlace]);
+
+  useEffect(() => {
     if (!open) return;
     setDaily(Boolean(initialDaily));
     if (initialDaily) {
-      setTitle((t) => t || `Daily Quiz — ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`);
+      setTitle((t) => t || `20-Mark Quiz — ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`);
     }
   }, [open, initialDaily]);
 
@@ -219,12 +228,12 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
     if (isQuiz && daily) {
       const source = type === 'import' ? importedQuestions : questions;
       if (source.length !== DAILY_QUIZ_SIZE) {
-        setUploadError(`A daily quiz needs exactly ${DAILY_QUIZ_SIZE} questions. This one has ${source.length}.`);
+        setUploadError(`A 20-mark quiz needs exactly ${DAILY_QUIZ_SIZE} questions. This one has ${source.length}.`);
         return;
       }
       const missing = source.findIndex((q) => !String(q.explanation || '').trim());
       if (missing !== -1) {
-        setUploadError(`Question ${missing + 1} needs an explanation. Every daily quiz question shows one after it is answered.`);
+        setUploadError(`Question ${missing + 1} needs an explanation. Every 20-mark quiz question shows one after it is answered.`);
         return;
       }
       setUploadError('');
@@ -297,7 +306,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
     const newItem = {
       id: `${finalType}-${Date.now()}`,
       type: finalType,
-      ...placementFields({ paper, unitId, subtopic }),
+      ...(isQuiz ? quizFields({ topic: qTopic, folder: qFolder }) : placementFields({ paper, unitId, subtopic })),
       title: title.trim(),
       description:
         description.trim() ||
@@ -446,6 +455,42 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
         )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {(type === 'quiz' || type === 'import') ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="upload-qtopic" className="mb-1 block text-xs font-bold text-indigo-950">
+                Main topic
+              </label>
+              <select
+                id="upload-qtopic"
+                value={qTopic}
+                onChange={(e) => {
+                  setQTopic(e.target.value);
+                  setQFolder(foldersOf(e.target.value)[0]?.id || '');
+                }}
+                className="clay-input"
+              >
+                {[...LIT_TOPICS, PAPER1_TOPIC].map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="upload-qfolder" className="mb-1 block text-xs font-bold text-indigo-950">
+                {qTopic === 'paper1' ? 'Unit' : 'Genre'}
+              </label>
+              <select id="upload-qfolder" value={qFolder} onChange={(e) => setQFolder(e.target.value)} className="clay-input">
+                {foldersOf(qTopic).map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          ) : (
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="upload-paper" className="mb-1 block text-xs font-bold text-indigo-950">
@@ -510,6 +555,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
               </select>
             </div>
           </div>
+          )}
 
           <div>
             <label htmlFor="upload-title" className="mb-1 block text-xs font-bold text-indigo-950">
@@ -558,7 +604,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                 >
                   <option value="exam">UGC NET exam layout</option>
                   <option value="simple">Simple layout</option>
-                  <option value="daily">Daily Quiz (chalkboard, {DAILY_QUIZ_SIZE} questions)</option>
+                  <option value="daily">20-mark quiz (chalkboard, {DAILY_QUIZ_SIZE} questions)</option>
                 </select>
               </div>
               {!daily && (
@@ -713,7 +759,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                     className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow-sm cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    Add {DAILY_QUIZ_SIZE - questions.length} more for the daily quiz
+                    Add {DAILY_QUIZ_SIZE - questions.length} more for the 20-mark quiz
                   </button>
                 )}
                 <button
