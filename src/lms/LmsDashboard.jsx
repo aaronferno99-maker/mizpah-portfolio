@@ -34,6 +34,8 @@ import { compressImage } from '../utils/imageUpload';
 import InteractivePptModal from './InteractivePptModal';
 import InteractiveFlipbookModal from './InteractiveFlipbookModal';
 import StudentOverviewLanding from './StudentOverviewLanding';
+import AnalysisPortal from './AnalysisPortal';
+import { UGC_NET_SEED_CONTENTS, UGC_NET_SEED_FLASHCARDS } from './ugcNetSeeds';
 import { computeLevelFromScore, diagnoseStudentSubjects } from './lmsData';
 
 const SIDEBAR_ITEMS = [
@@ -137,6 +139,20 @@ export default function LmsDashboard({
     () => lmsState.notifications.filter((n) => n.unread).length,
     [lmsState.notifications]
   );
+
+  const mergedContents = useMemo(() => {
+    const existing = lmsState.contents || [];
+    const existingIds = new Set(existing.map((c) => c.id));
+    const missing = UGC_NET_SEED_CONTENTS.filter((c) => !existingIds.has(c.id));
+    return missing.length ? [...existing, ...missing] : existing;
+  }, [lmsState.contents]);
+
+  const mergedFlashcards = useMemo(() => {
+    const existing = lmsState.flashcards || [];
+    const existingIds = new Set(existing.map((c) => c.id));
+    const missing = UGC_NET_SEED_FLASHCARDS.filter((c) => !existingIds.has(c.id));
+    return missing.length ? [...existing, ...missing] : existing;
+  }, [lmsState.flashcards]);
 
   const goTo = (patch, { replace = false } = {}) => {
     const next = { ...viewRef.current, ...patch };
@@ -331,6 +347,30 @@ export default function LmsDashboard({
         nextSubjectScores[item.subject] = Math.round((prevSubj + quizPct) / 2);
       }
 
+      const correctCount =
+        quizPct !== null && quizPct !== undefined
+          ? Math.round(((item.questions?.length || 1) * quizPct) / 100)
+          : 0;
+      const newHistoryEntry =
+        quizPct !== null && quizPct !== undefined
+          ? [
+              {
+                itemId: item.id,
+                title: item.title,
+                subject: item.subject || 'Paper 2',
+                pct: quizPct,
+                correctCount,
+                totalQuestions: item.questions?.length || 1,
+                is20Mark:
+                  isDailyQuiz(item) ||
+                  (item.questions?.length || 0) === 20 ||
+                  /20[-\s]?mark/i.test(item.title || ''),
+                dateIso: new Date().toISOString().slice(0, 10),
+              },
+              ...(baseStudent.quizHistory || []),
+            ].slice(0, 100)
+          : baseStudent.quizHistory || [];
+
       const updatedStudent = {
         ...baseStudent,
         progress: newProgress,
@@ -339,6 +379,7 @@ export default function LmsDashboard({
         levelNumber,
         completedIds: Array.from(completedSet),
         subjectScores: nextSubjectScores,
+        quizHistory: newHistoryEntry,
         quizResults:
           quizPct !== null && quizPct !== undefined
             ? {
@@ -346,7 +387,7 @@ export default function LmsDashboard({
                 [item.id]: {
                   pct: quizPct,
                   score: quizPct,
-                  correctCount: Math.round(((item.questions?.length || 1) * quizPct) / 100),
+                  correctCount,
                   total: item.questions?.length || 1,
                   answers: answersMap,
                   date: 'Just now',
@@ -778,198 +819,18 @@ export default function LmsDashboard({
             )}
 
             {/* ============================================================
-                ANALYSIS VIEW (Only opens when user clicks "Analysis")
+                ANALYSIS VIEW (Simplified: Daily, Weekly, Subject-Wise, Motivation)
                 ============================================================ */}
             {activeNav === 'analysis' && (
-              <div className="space-y-5">
-                {currentStudent && (
-                  <section
-                    aria-labelledby="individual-diagnosis-heading"
-                    className="clay-card min-w-0 p-5 sm:p-6"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <h3
-                          id="individual-diagnosis-heading"
-                          className="text-base font-extrabold text-indigo-950"
-                        >
-                          Individual Progress &amp; Weak-Subject Focus Plan — {currentStudent.name}
-                        </h3>
-                        <p className="text-xs text-slate-500">
-                          Tracks per-subject scores, pinpoints where {currentStudent.firstName} lags
-                          behind, and recommends how to concentrate.
-                        </p>
-                      </div>
-
-                      {isInstructor && (
-                        <div className="flex items-center gap-2">
-                          <label
-                            htmlFor="inspect-student"
-                            className="text-xs font-bold text-violet-800"
-                          >
-                            Inspect Student:
-                          </label>
-                          <select
-                            id="inspect-student"
-                            value={currentStudent.id}
-                            onChange={(e) => setSelectedStudentId(e.target.value)}
-                            className="clay-input min-h-9! w-auto! rounded-full! py-1! text-xs!"
-                          >
-                            {lmsState.students.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.name} ({s.progress}%)
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="mt-4 rounded-2xl bg-[#fdf9f6] p-4 border border-violet-100">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-extrabold text-indigo-950">
-                          Overall Syllabus Mastery • Level {currentStudent.levelNumber} (
-                          {currentStudent.level})
-                        </span>
-                        <span className="font-mono text-sm font-black text-violet-800">
-                          {currentStudent.progress}%
-                        </span>
-                      </div>
-                      <div className="mt-2">
-                        <progress
-                          className="clay-progress"
-                          max={100}
-                          value={currentStudent.progress}
-                          aria-label="Individual overall progress"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="mt-4 grid gap-5 lg:grid-cols-12">
-                      <div className="space-y-2.5 lg:col-span-7">
-                        {diagnosis.allSubjects.map((subj) => (
-                          <div key={subj.name} className="space-y-1">
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="font-bold text-indigo-950">
-                                <span className="me-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-extrabold text-violet-800">
-                                  {subj.paper}
-                                </span>
-                                {subj.name}
-                              </span>
-                              <span
-                                className={`font-mono font-extrabold ${
-                                  subj.needsFocus ? 'text-rose-700' : 'text-emerald-700'
-                                }`}
-                              >
-                                {subj.score}% {subj.needsFocus ? '• Lagging' : ''}
-                              </span>
-                            </div>
-                            <progress
-                              className="clay-progress"
-                              max={100}
-                              value={subj.score}
-                              aria-label={`${subj.name} score`}
-                            />
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="clay-card-butter flex flex-col justify-between p-4 sm:p-5 lg:col-span-5">
-                        <div>
-                          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-900">
-                            <AlertTriangle className="h-4 w-4 text-rose-600" aria-hidden="true" />
-                            <span>Lagging Subject Diagnosis</span>
-                          </div>
-                          <p className="mt-2 text-lg font-black text-indigo-950">
-                            {diagnosis.weakestSubject} ({diagnosis.weakestScore}%)
-                          </p>
-                          <p className="mt-1 text-xs font-bold text-violet-800">
-                            {diagnosis.guide.paper} • How to Concentrate:
-                          </p>
-                          <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-                            {diagnosis.guide.tip}
-                          </p>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleSelectNav('flashcards', diagnosis.guide.paper)}
-                          className="clay-pill-purple mt-4 inline-flex h-10 items-center justify-center gap-1.5 px-4 text-xs font-extrabold cursor-pointer"
-                        >
-                          <Target className="h-4 w-4" aria-hidden="true" />
-                          <span>{diagnosis.guide.actionLabel}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </section>
-                )}
-
-                <LmsCharts weeklyActivity={lmsState.weeklyActivity} students={lmsState.students} />
-
-                <section
-                  aria-labelledby="student-progress-heading"
-                  className="clay-card min-w-0 p-5 sm:p-6"
-                >
-                  <div className="mb-4 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <BarChart3 className="h-5 w-5 text-violet-700" aria-hidden="true" />
-                      <h3
-                        id="student-progress-heading"
-                        className="text-base font-extrabold text-indigo-950"
-                      >
-                        Student Progress &amp; Levels Leaderboard
-                      </h3>
-                    </div>
-                    <span className="text-xs font-bold text-violet-700">
-                      {lmsState.students.length} Approved Learners
-                    </span>
-                  </div>
-
-                  <ul className="grid gap-3 md:grid-cols-2" role="list">
-                    {lmsState.students.map((stu) => {
-                      const stuDiag = diagnoseStudentSubjects(stu.subjectScores);
-                      const isMe =
-                        !isInstructor && stu.email.toLowerCase() === user.email.toLowerCase();
-                      const isSelected = isInstructor && stu.id === currentStudent?.id;
-                      return (
-                        <li
-                          key={stu.id}
-                          onClick={() => isInstructor && setSelectedStudentId(stu.id)}
-                          className={`rounded-2xl p-3.5 transition-colors ${
-                            isMe || isSelected
-                              ? 'clay-card-lavender border border-violet-300'
-                              : 'bg-[#fdf9f6] border border-violet-100/80'
-                          } ${isInstructor ? 'cursor-pointer hover:bg-violet-50' : ''}`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div>
-                              <p className="text-sm font-extrabold text-indigo-950">
-                                {stu.name}{' '}
-                                {isMe && <span className="text-xs text-violet-700">(You)</span>}
-                              </p>
-                              <p className="text-[11px] font-semibold text-slate-500">
-                                Level {stu.levelNumber} • {stu.level} • Lagging:{' '}
-                                {stuDiag.weakestSubject}
-                              </p>
-                            </div>
-                            <span className="font-mono text-sm font-black text-violet-800">
-                              {stu.progress}%
-                            </span>
-                          </div>
-                          <div className="mt-2">
-                            <progress
-                              className="clay-progress"
-                              max={100}
-                              value={stu.progress}
-                              aria-label={`${stu.name} curriculum progress`}
-                            />
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              </div>
+              <AnalysisPortal
+                currentStudent={currentStudent}
+                students={lmsState.students}
+                weeklyActivity={lmsState.weeklyActivity}
+                diagnosis={diagnosis}
+                isInstructor={isInstructor}
+                onSelectStudentId={setSelectedStudentId}
+                onJumpToPractice={(paper) => handleSelectNav('flashcards', paper)}
+              />
             )}
 
             {/* ============================================================
@@ -979,7 +840,7 @@ export default function LmsDashboard({
               <QuizBrowser
                 view={view}
                 onChange={(patch) => goTo(patch)}
-                contents={lmsState.contents}
+                contents={mergedContents}
                 isInstructor={isInstructor}
                 currentStudent={currentStudent}
                 searchQuery={searchQuery}
@@ -1010,8 +871,8 @@ export default function LmsDashboard({
                 sections={STUDY_TABS[activeNav].sections}
                 lockPaper={Boolean(STUDY_TABS[activeNav].paper)}
                 onChange={(patch) => goTo(patch)}
-                contents={lmsState.contents}
-                flashcards={lmsState.flashcards || []}
+                contents={mergedContents}
+                flashcards={mergedFlashcards}
                 isInstructor={isInstructor}
                 currentStudent={currentStudent}
                 searchQuery={searchQuery}
@@ -1110,9 +971,10 @@ export default function LmsDashboard({
         onCompleteItem={handleCompleteItem}
       />
 
-      {/* Interactive PDF Flipbook with Clickable Terms */}
+      {/* Interactive PDF Flipbook with Clickable Terms & Student Annotations */}
       <InteractiveFlipbookModal
         item={activeFlipbookItem}
+        studentKey={currentStudent?.id || user?.email || 'guest'}
         isInstructor={isInstructor}
         onChangeEffect={isInstructor ? handleSetPageEffect : undefined}
         onClose={closeContent}

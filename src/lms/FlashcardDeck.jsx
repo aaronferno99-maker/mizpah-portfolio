@@ -82,7 +82,20 @@ export default function FlashcardDeck({ cards, heading }) {
 
   return (
     <section aria-label={`${heading} flashcards`} className="fc-stage">
-      <div className="qt-wrap">
+      <div
+        className="qt-wrap"
+        onTouchStart={(e) => {
+          e.currentTarget.dataset.touchX = String(e.touches[0]?.clientX ?? '');
+        }}
+        onTouchEnd={(e) => {
+          const startX = Number(e.currentTarget.dataset.touchX);
+          const endX = e.changedTouches[0]?.clientX;
+          if (!Number.isFinite(startX) || !Number.isFinite(endX)) return;
+          const delta = endX - startX;
+          if (delta < -48 && position < total - 1) go(position + 1);
+          else if (delta > 48 && position > 0) go(position - 1);
+        }}
+      >
         <QuizTimeCard
           key={`${current.id}-${position}`}
           card={current}

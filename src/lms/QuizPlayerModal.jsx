@@ -63,22 +63,18 @@ function QuestionStructuredBody({ q }) {
       )}
 
       {type === 'Match the Following' && (q.listI?.length > 0 || q.listII?.length > 0) && (
-        <div className="grid gap-3 rounded-xl bg-amber-50/80 p-3 text-sm text-indigo-950 border border-amber-200 sm:grid-cols-2">
-          <div>
-            <p className="mb-1.5 font-extrabold uppercase tracking-wider text-amber-900">List I</p>
-            <ul className="space-y-1 font-medium" role="list">
-              {(q.listI || []).map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
+        <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-sm text-indigo-950">
+          <div className="grid grid-cols-2 gap-3 border-b border-amber-200/80 pb-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-900">
+            <span>List I</span>
+            <span className="border-s border-amber-200/80 ps-3">List II</span>
           </div>
-          <div>
-            <p className="mb-1.5 font-extrabold uppercase tracking-wider text-amber-900">List II</p>
-            <ul className="space-y-1 font-medium" role="list">
-              {(q.listII || []).map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
+          <div className="mt-1.5 divide-y divide-amber-200/60">
+            {Array.from({ length: Math.max((q.listI || []).length, (q.listII || []).length) }).map((_, idx) => (
+              <div key={idx} className="grid grid-cols-2 gap-3 py-1.5 font-medium">
+                <div>{q.listI?.[idx] || ''}</div>
+                <div className="border-s border-amber-200/80 ps-3">{q.listII?.[idx] || ''}</div>
+              </div>
+            ))}
           </div>
         </div>
       )}

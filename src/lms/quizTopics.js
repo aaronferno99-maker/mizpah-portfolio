@@ -1,19 +1,31 @@
-import { PAPERS, placeItem, placementFields } from './syllabus';
+import { PAPERS, getUnit, placeItem, placementFields } from './syllabus';
 
-/** Quizzes are sorted by literature, then by genre (Paper 1 keeps its units). */
+/** 6 Literature Categories (each with Poetry, Fiction, Short Story, Non-fictional Prose, etc.). */
 export const LIT_TOPICS = [
   { id: 'british', label: 'British Literature', short: 'British' },
   { id: 'american', label: 'American Literature', short: 'American' },
-  { id: 'postcolonial', label: 'Postcolonial Literature', short: 'Postcolonial' },
   { id: 'indian', label: 'Indian Literature', short: 'Indian' },
+  { id: 'postcolonial', label: 'Postcolonial Literature', short: 'Postcolonial' },
+  { id: 'european', label: 'European Literature', short: 'European' },
+  { id: 'world', label: 'World Literature', short: 'World' },
+];
+
+/** 6 Other Main Subject Categories (Units V–X of UGC NET English Paper II). */
+export const CORE_TOPICS = [
+  { id: 'p2-u5', label: 'Language: Concepts, Theories and Pedagogy', short: 'Language & Pedagogy', unitId: 'p2-u5' },
+  { id: 'p2-u6', label: 'English in India: History, Evolution and Future', short: 'English in India', unitId: 'p2-u6' },
+  { id: 'p2-u7', label: 'Cultural Studies', short: 'Cultural Studies', unitId: 'p2-u7' },
+  { id: 'p2-u8', label: 'Literary Criticism', short: 'Literary Criticism', unitId: 'p2-u8' },
+  { id: 'p2-u9', label: 'Literary Theory Post World War II', short: 'Literary Theory', unitId: 'p2-u9' },
+  { id: 'p2-u10', label: 'Research Methods and Materials in English', short: 'Research Methods', unitId: 'p2-u10' },
 ];
 
 export const GENRES = [
-  { id: 'drama', label: 'Drama', unitId: 'p2-u1' },
   { id: 'poetry', label: 'Poetry', unitId: 'p2-u2' },
   { id: 'fiction', label: 'Fiction', unitId: 'p2-u3' },
   { id: 'short-story', label: 'Short Story', unitId: 'p2-u3' },
-  { id: 'prose', label: 'Non-fiction Prose', unitId: 'p2-u4' },
+  { id: 'prose', label: 'Non-fictional Prose', unitId: 'p2-u4' },
+  { id: 'drama', label: 'Drama', unitId: 'p2-u1' },
   { id: 'mixed', label: 'Mixed Genre', unitId: '' },
 ];
 
@@ -27,34 +39,64 @@ export const PAPER1_TOPIC = {
 
 export const OTHER_TOPIC = { id: 'other', label: 'Other quizzes', short: 'Other' };
 
-/** The folders inside a topic: genres for the literatures, units for Paper 1. */
+/** The folders inside a topic: genres for literatures, subtopics for Paper 2 Units V–X, units for Paper 1. */
 export function foldersOf(topicId) {
-  if (topicId === 'paper1') return PAPER1.units.map((u) => ({ id: u.id, label: `${u.numeral ? `Unit ${u.numeral}: ` : ''}${u.name}` }));
+  if (topicId === 'paper1') {
+    return PAPER1.units.map((u) => ({
+      id: u.id,
+      label: `${u.numeral ? `Unit ${u.numeral}: ` : ''}${u.name}`,
+    }));
+  }
+  const core = CORE_TOPICS.find((c) => c.id === topicId);
+  if (core) {
+    const unit = getUnit(core.unitId);
+    return (unit?.subtopics || []).map((sub) => ({ id: sub, label: sub }));
+  }
   if (topicId === 'other') return [];
   return GENRES;
 }
 
 export function topicInfo(topicId) {
-  return [...LIT_TOPICS, PAPER1_TOPIC, OTHER_TOPIC].find((t) => t.id === topicId);
+  return [...LIT_TOPICS, ...CORE_TOPICS, PAPER1_TOPIC, OTHER_TOPIC].find((t) => t.id === topicId);
 }
 
 export function folderInfo(topicId, folderId) {
   return foldersOf(topicId).find((f) => f.id === folderId);
 }
 
-/** Where a quiz lives on the Quizzes page. Older quizzes are placed from their paper/unit. */
+/** Where a quiz lives on the Quizzes page. */
 export function quizPlace(item = {}) {
   if (item.quizTopic) return { topic: item.quizTopic, folder: item.quizFolder || '' };
   const place = placeItem(item);
-  if (place.paper === 'Paper 1') return { topic: 'paper1', folder: place.unitId === 'other' ? '' : place.unitId };
+  if (place.paper === 'Paper 1') {
+    return { topic: 'paper1', folder: place.unitId === 'other' ? '' : place.unitId };
+  }
+  if (CORE_TOPICS.some((c) => c.id === place.unitId)) {
+    return { topic: place.unitId, folder: place.subtopic || '' };
+  }
+  const text = [item.subject, item.module, item.title].filter(Boolean).join(' ').toLowerCase();
+  if (/european|brecht|kafka|camus|dostoevsky|ibsen/.test(text)) return { topic: 'european', folder: 'fiction' };
+  if (/world|marquez|borges|pamuk|murakami|goethe/.test(text)) return { topic: 'world', folder: 'fiction' };
+  if (/american|whitman|melville|dickinson|morrison/.test(text)) return { topic: 'american', folder: 'fiction' };
+  if (/indian|raja rao|narayan|ezekiel|karnad|tamil/.test(text)) return { topic: 'indian', folder: 'fiction' };
+  if (/postcolonial|african|achebe|ngugi|walcott/.test(text)) return { topic: 'postcolonial', folder: 'fiction' };
+  if (/british|chaucer|shakespeare|wordsworth|woolf|eliot/.test(text)) return { topic: 'british', folder: 'poetry' };
   return { topic: 'other', folder: '' };
 }
 
-/** Fields to store on a quiz for a topic and folder (also keeps the paper/unit fields other pages use). */
+/** Fields to store on a quiz for a topic and folder. */
 export function quizFields({ topic, folder }) {
   if (topic === 'paper1') {
     const unit = PAPER1.units.find((u) => u.id === folder) || PAPER1.units[0];
     return { quizTopic: topic, quizFolder: unit.id, ...placementFields({ paper: 'Paper 1', unitId: unit.id, subtopic: '' }) };
+  }
+  const core = CORE_TOPICS.find((c) => c.id === topic);
+  if (core) {
+    return {
+      quizTopic: topic,
+      quizFolder: folder || '',
+      ...placementFields({ paper: 'Paper 2', unitId: core.unitId, subtopic: folder || '' }),
+    };
   }
   const genre = GENRES.find((g) => g.id === folder) || GENRES[0];
   const lit = LIT_TOPICS.find((t) => t.id === topic);

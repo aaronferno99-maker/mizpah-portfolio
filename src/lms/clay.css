@@ -651,6 +651,53 @@ dialog.clay-dialog.clay-dialog-full {
 .dq-qnum { font-size: 0.95rem; color: #f5c84c; }
 .dq-question { margin-top: 0.25rem; font-size: clamp(1.15rem, min(4.4vw, 3vh), 1.6rem); font-weight: 700; line-height: 1.35; color: var(--chalk); }
 .dq-extra { margin-top: 0.6rem; display: grid; gap: 0.25rem; text-align: start; font-size: 1.05rem; line-height: 1.4; color: #e9e4d6; }
+.dq-match-grid {
+  margin-top: 0.6rem;
+  border-radius: 12px;
+  border: 1px solid rgb(244 241 232 / 0.25);
+  background: rgb(0 0 0 / 0.18);
+  padding: 0.55rem 0.75rem;
+  text-align: start;
+  color: #f4f1e8;
+}
+.dq-match-head,
+.dq-match-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+.dq-match-head {
+  border-bottom: 1px solid rgb(245 200 76 / 0.45);
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f5c84c;
+}
+.dq-match-row {
+  padding-block: 0.28rem;
+  font-size: 0.96rem;
+  line-height: 1.38;
+  border-bottom: 1px dashed rgb(244 241 232 / 0.14);
+}
+.dq-match-row:last-child { border-bottom: 0; }
+.dq-match-right-col {
+  border-inline-start: 1px solid rgb(244 241 232 / 0.22);
+  padding-inline-start: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .qt-wrap { inline-size: min(100%, 380px); }
+  .qt-card { padding: 1.75rem 1.05rem 1.25rem; box-shadow: 6px 6px 0 var(--qt-ink); }
+  .fc-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 380px); gap: 0.5rem; }
+  .fc-btn-main { grid-column: span 3; width: 100%; }
+  .fc-count { grid-column: span 3; text-align: center; }
+  .dq-match-head, .dq-match-row { gap: 0.5rem; font-size: 0.85rem; }
+  .dq-match-right-col { padding-inline-start: 0.5rem; }
+}
 
 .dq-options { margin: clamp(0.6rem, 1.8vh, 1.1rem) auto 0; display: grid; gap: clamp(0.45rem, 1.2vh, 0.75rem); inline-size: 100%; padding-inline: 0.6rem; }
 @media (min-width: 640px) { .dq-options { grid-template-columns: 1fr 1fr; } }

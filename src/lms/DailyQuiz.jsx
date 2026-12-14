@@ -74,23 +74,55 @@ function Title({ label = '20-Mark Quiz' }) {
   );
 }
 
+function parseInlineLists(prompt = '', listI = [], listII = []) {
+  if (listI?.length || listII?.length) {
+    return { cleanPrompt: prompt, itemsI: listI || [], itemsII: listII || [] };
+  }
+  const m = String(prompt).match(/([\s\S]*?)\bList\s*I\s*:\s*([\s\S]*?)\s*\bList\s*II\s*:\s*([\s\S]*)/i);
+  if (!m) return { cleanPrompt: prompt, itemsI: [], itemsII: [] };
+  const split = (s) => s.split(/\s*·\s*|\s*;\s*|\n+/).map((x) => x.trim()).filter(Boolean);
+  return { cleanPrompt: m[1].trim() || 'Match List I with List II:', itemsI: split(m[2]), itemsII: split(m[3]) };
+}
+
 /** Extra lines some UGC NET formats carry (assertion/reason, statements, lists). */
-function ExtraLines({ q }) {
+function ExtraLines({ q, matchData }) {
   const lines = [];
   if (q.assertion) lines.push(`Assertion (A): ${q.assertion}`);
   if (q.reason) lines.push(`Reason (R): ${q.reason}`);
   if (q.statement1) lines.push(`Statement I: ${q.statement1}`);
   if (q.statement2) lines.push(`Statement II: ${q.statement2}`);
-  if (q.listI?.length) lines.push(`List I: ${q.listI.join('  ·  ')}`);
-  if (q.listII?.length) lines.push(`List II: ${q.listII.join('  ·  ')}`);
   if (q.sequenceItems?.length) lines.push(q.sequenceItems.join('  ·  '));
-  if (!lines.length) return null;
+
+  const itemsI = matchData?.itemsI || q.listI || [];
+  const itemsII = matchData?.itemsII || q.listII || [];
+  const hasMatch = itemsI.length > 0 || itemsII.length > 0;
+  const maxRows = Math.max(itemsI.length, itemsII.length);
+
+  if (!lines.length && !hasMatch) return null;
   return (
-    <ul className="dq-extra">
-      {lines.map((l) => (
-        <li key={l}>{l}</li>
-      ))}
-    </ul>
+    <div className="mt-2.5 space-y-2.5">
+      {lines.length > 0 && (
+        <ul className="dq-extra">
+          {lines.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      )}
+      {hasMatch && (
+        <div className="dq-match-grid" role="table" aria-label="Match List I with List II">
+          <div className="dq-match-head" role="row">
+            <span role="columnheader">List I</span>
+            <span role="columnheader" className="dq-match-right-col">List II</span>
+          </div>
+          {Array.from({ length: maxRows }).map((_, idx) => (
+            <div key={idx} className="dq-match-row" role="row">
+              <span role="cell">{itemsI[idx] || ''}</span>
+              <span role="cell" className="dq-match-right-col">{itemsII[idx] || ''}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -109,15 +141,22 @@ function QuestionScreen({ q, index, total, picked, onPick }) {
         <p className="dq-qnum">
           Question {index + 1} / {total}
         </p>
-        <motion.p
-          className="dq-question"
-          initial={from({ opacity: 0 })}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.35 }}
-        >
-          {q.prompt}
-        </motion.p>
-        <ExtraLines q={q} />
+        {(() => {
+          const matchData = parseInlineLists(q.prompt, q.listI, q.listII);
+          return (
+            <>
+              <motion.p
+                className="dq-question"
+                initial={from({ opacity: 0 })}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.5, delay: 0.35 }}
+              >
+                {matchData.cleanPrompt}
+              </motion.p>
+              <ExtraLines q={q} matchData={matchData} />
+            </>
+          );
+        })()}
       </motion.div>
 
       <ul className="dq-options">

@@ -1,7 +1,7 @@
 import { ChevronRight, ClipboardCheck, Plus, Trophy } from 'lucide-react';
 import ContentCard from './ContentCard';
 import { isDailyQuiz } from './DailyQuiz';
-import { LIT_TOPICS, OTHER_TOPIC, PAPER1_TOPIC, folderInfo, foldersOf, quizPlace, topicInfo } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, OTHER_TOPIC, PAPER1_TOPIC, folderInfo, foldersOf, quizPlace, topicInfo } from './quizTopics';
 
 const TONES = [
   'from-violet-100 to-white border-violet-200',
@@ -59,7 +59,7 @@ export default function QuizBrowser({
   const inTopic = (id) => placed.filter((p) => p.place.topic === id).map((p) => p.c);
   const inFolder = (t, f) => placed.filter((p) => p.place.topic === t && (t === 'other' || p.place.folder === f)).map((p) => p.c);
 
-  const topics = [...LIT_TOPICS, PAPER1_TOPIC, ...(inTopic('other').length ? [OTHER_TOPIC] : [])];
+  const topics = [...LIT_TOPICS, ...CORE_TOPICS, PAPER1_TOPIC, ...(inTopic('other').length ? [OTHER_TOPIC] : [])];
 
   const leafAll = atLeaf ? inFolder(topic, folder) : [];
   const leafItems = leafAll
