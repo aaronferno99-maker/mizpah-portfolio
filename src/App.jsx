@@ -19,7 +19,15 @@ import LmsDashboard from './lms/LmsDashboard';
 import ProfessorSetup from './lms/ProfessorSetup';
 import { INITIAL_LMS_DATA } from './lms/lmsData';
 import { EMPTY_LOCAL, mergeLmsState, splitLmsState } from './lms/lmsState';
-import { listStudents, restoreUser, reviewStudent, signOut } from './lms/lmsApi';
+import {
+  listStudents,
+  loadProgress,
+  pickProgress,
+  restoreUser,
+  reviewStudent,
+  saveOwnProgress,
+  signOut,
+} from './lms/lmsApi';
 import { useSharedContent } from './useSharedContent';
 import { SITE_URL, pageMeta, postSlug, readRoute, routePath } from './site';
 import { INITIAL_BLOG_DATA } from './data/blogData';
@@ -62,6 +70,10 @@ const DEFAULT_LMS = {
   weeklyActivity: INITIAL_LMS_DATA.weeklyActivity,
   notifications: INITIAL_LMS_DATA.notifications,
 };
+
+function sameEmail(a, b) {
+  return (a?.email || '').toLowerCase() === (b?.email || '').toLowerCase();
+}
 
 function readJson(key) {
   try {
@@ -163,6 +175,8 @@ export default function App() {
   const [lmsReady, setLmsReady] = useState(false);
   const [roster, setRoster] = useState({ approved: [], pending: [] });
   const [rosterError, setRosterError] = useState('');
+  // Quiz progress from the database, by student id
+  const [progressById, setProgressById] = useState({});
   const [lmsLocal, setLmsLocal] = useState(loadLmsLocal);
   const [earlierEdits, setEarlierEdits] = useState(findEarlierEdits);
   const [editorState, setEditorState] = useState({ open: false, section: 'journalArticles' });
@@ -273,7 +287,9 @@ export default function App() {
 
   const refreshRoster = useCallback(async () => {
     try {
-      setRoster(await listStudents());
+      const [students, progress] = await Promise.all([listStudents(), loadProgress()]);
+      setRoster(students);
+      setProgressById(progress);
       setRosterError('');
     } catch {
       setRosterError('Could not load the student list. Please check your connection.');
@@ -315,11 +331,16 @@ export default function App() {
     setBlogEditorState((prev) => ({ ...prev, open: false }));
     setLmsUser(null);
     setRoster({ approved: [], pending: [] });
+    setProgressById({});
     await signOut();
   };
 
   const lmsState = useMemo(() => mergeLmsState(lms.data, lmsLocal), [lms.data, lmsLocal]);
   const lmsStateRef = useRef({ shared: lms.data, local: lmsLocal });
+  const lmsUserRef = useRef(lmsUser);
+  useEffect(() => {
+    lmsUserRef.current = lmsUser;
+  }, [lmsUser]);
   useEffect(() => {
     lmsStateRef.current = { shared: lms.data, local: lmsLocal };
   }, [lms.data, lmsLocal]);
@@ -330,24 +351,71 @@ export default function App() {
     lmsStateRef.current = next;
     setLmsLocal(next.local);
     if (isProfessor) lms.setData(next.shared);
+    else if (lmsUser) {
+      const own = next.local.students.find((s) => sameEmail(s, lmsUser));
+      const before = local.students.find((s) => sameEmail(s, lmsUser));
+      if (own && JSON.stringify(pickProgress(own)) !== JSON.stringify(pickProgress(before))) {
+        setProgressById((prev) => ({ ...prev, [lmsUser.id]: pickProgress(own) }));
+        saveOwnProgress(lmsUser.id, own).catch(() => {
+          // Kept in this browser and sent again with the next change
+        });
+      }
+    }
   };
 
-  // Accounts and content come from the database; quiz progress is still kept in this browser.
+  // A student's progress follows them: load it from the database on sign-in. Progress saved only
+  // in this browser by the earlier version of the portal is sent up the first time.
+  const studentId = !isProfessor && lmsUser ? lmsUser.id : null;
+  useEffect(() => {
+    if (!studentId) return undefined;
+    let active = true;
+    loadProgress()
+      .then((progress) => {
+        if (!active) return;
+        const saved = progress[studentId];
+        const { local } = lmsStateRef.current;
+        const user = lmsUserRef.current;
+        const inBrowser = user && local.students.find((s) => sameEmail(s, user));
+        if (saved) {
+          setProgressById(progress);
+          setLmsLocal((prev) => ({
+            ...prev,
+            students: [
+              { ...(inBrowser || user), ...saved },
+              ...prev.students.filter((s) => !sameEmail(s, user)),
+            ],
+          }));
+        } else if (inBrowser) {
+          setProgressById({ [studentId]: pickProgress(inBrowser) });
+          saveOwnProgress(studentId, inBrowser).catch(() => {});
+        }
+      })
+      .catch(() => {
+        // Offline: the progress kept in this browser is shown
+      });
+    return () => {
+      active = false;
+    };
+  }, [studentId]);
+
+  // Accounts, content and quiz progress come from the database. The professor sees only what is
+  // saved there, so every device shows the same numbers; a student also sees their own unsent changes.
   const dashboardState = useMemo(() => {
-    const sameEmail = (a, b) => a.email.toLowerCase() === b.email.toLowerCase();
     const accounts = isProfessor ? roster.approved : lmsUser ? [lmsUser] : [];
     return {
       ...lmsState,
       pendingStudents: isProfessor ? roster.pending : [],
       students: accounts.map((account) => ({
         ...account,
-        ...lmsState.students.find((s) => sameEmail(s, account)),
+        ...(isProfessor
+          ? progressById[account.id]
+          : lmsState.students.find((s) => sameEmail(s, account)) || progressById[account.id]),
         id: account.id,
         name: account.name,
         firstName: account.firstName,
       })),
     };
-  }, [isProfessor, lmsState, lmsUser, roster]);
+  }, [isProfessor, lmsState, lmsUser, progressById, roster]);
 
   const openLms = () => navigate({ view: 'lms', section: 'home', postSlug: '' });
 
