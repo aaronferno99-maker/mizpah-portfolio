@@ -619,7 +619,7 @@ export default function LmsDashboard({
             </header>
 
             {/* Top Separate Landing Page Buttons (Overview, Quizzes, Flashcards, Materials & Videos, Analysis) */}
-            <div className="clay-card flex flex-col gap-3 px-4 py-3.5">
+            <div className="clay-card flex flex-col gap-3 px-4 py-3.5 lg:hidden">
               <div
                 role="tablist"
                 aria-label="Portal sections"
@@ -667,16 +667,6 @@ export default function LmsDashboard({
                   })}
                 </div>
 
-                {activeNav !== 'dashboard' && (
-                  <button
-                    type="button"
-                    onClick={() => handleSelectNav('dashboard')}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-bold text-indigo-950 hover:bg-slate-200 cursor-pointer"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Back to Hero &amp; Roadmap</span>
-                  </button>
-                )}
               </div>
 
             </div>
@@ -967,6 +957,7 @@ export default function LmsDashboard({
                 key={`${activeNav}-${studyKey}`}
                 initialPaper={studyPaper}
                 initialSection={STUDY_TABS[activeNav].section}
+                lockPaper={Boolean(STUDY_TABS[activeNav].paper)}
                 contents={lmsState.contents}
                 flashcards={lmsState.flashcards || []}
                 isInstructor={isInstructor}
