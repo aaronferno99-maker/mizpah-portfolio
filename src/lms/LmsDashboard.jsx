@@ -25,6 +25,7 @@ import LmsCharts from './LmsCharts';
 import LmsNotificationBar, { LmsNotificationDrawer } from './LmsNotificationBar';
 import LmsUploadModal from './LmsUploadModal';
 import QuizPlayerModal from './QuizPlayerModal';
+import { DailyQuizModal, DailyQuizPanel, isDailyQuiz } from './DailyQuiz';
 import StudyBrowser from './StudyBrowser';
 import { isPublished, placeItem, placementFields } from './syllabus';
 import { compressImage } from '../utils/imageUpload';
@@ -168,7 +169,9 @@ export default function LmsDashboard({
   const quizSnapshot = useRef(null);
   if (!liveOpenItem || liveOpenItem.type !== 'quiz') quizSnapshot.current = null;
   else if (quizSnapshot.current?.id !== liveOpenItem.id) quizSnapshot.current = liveOpenItem;
-  const activePlayerItem = liveOpenItem?.type === 'quiz' ? quizSnapshot.current : liveOpenItem?.type === 'video' ? liveOpenItem : null;
+  const openQuiz = liveOpenItem?.type === 'quiz' ? quizSnapshot.current : null;
+  const activeDailyItem = isDailyQuiz(openQuiz) ? openQuiz : null;
+  const activePlayerItem = openQuiz && !activeDailyItem ? openQuiz : liveOpenItem?.type === 'video' ? liveOpenItem : null;
   const activePptItem = liveOpenItem?.type === 'ppt' ? liveOpenItem : null;
   const activeFlipbookItem = liveOpenItem?.type === 'material' ? liveOpenItem : null;
 
@@ -1021,6 +1024,19 @@ export default function LmsDashboard({
             {/* ============================================================
                 STUDY BY TOPIC: Paper -> unit -> subtopic -> Quizzes / Materials / Videos / Flashcards
                 ============================================================ */}
+            {activeNav === 'quizzes' && (
+              <DailyQuizPanel
+                contents={lmsState.contents}
+                isInstructor={isInstructor}
+                currentStudent={currentStudent}
+                onOpen={handleOpenContent}
+                onDelete={handleDeleteContent}
+                onAdd={() =>
+                  setUploadModal({ open: true, type: 'quiz', placement: null, allowedTypes: UPLOAD_TYPES_FOR.quizzes, daily: true })
+                }
+              />
+            )}
+
             {STUDY_TABS[activeNav] && (
               <StudyBrowser
                 paper={view.paper}
@@ -1030,7 +1046,7 @@ export default function LmsDashboard({
                 sections={STUDY_TABS[activeNav].sections}
                 lockPaper={Boolean(STUDY_TABS[activeNav].paper)}
                 onChange={(patch) => goTo(patch)}
-                contents={lmsState.contents}
+                contents={lmsState.contents.filter((c) => !isDailyQuiz(c))}
                 flashcards={lmsState.flashcards || []}
                 isInstructor={isInstructor}
                 currentStudent={currentStudent}
@@ -1074,8 +1090,17 @@ export default function LmsDashboard({
         initialType={uploadModal.type}
         initialPlacement={uploadModal.placement}
         allowedTypes={uploadModal.allowedTypes}
-        onClose={() => setUploadModal({ open: false, type: 'quiz', placement: null, allowedTypes: null })}
+        initialDaily={Boolean(uploadModal.daily)}
+        onClose={() => setUploadModal({ open: false, type: 'quiz', placement: null, allowedTypes: null, daily: false })}
         onPublish={handlePublishContent}
+      />
+
+      <DailyQuizModal
+        item={activeDailyItem}
+        previousResult={activeDailyItem && !isInstructor ? currentStudent?.quizResults?.[activeDailyItem.id] : null}
+        isInstructor={isInstructor}
+        onClose={closeContent}
+        onCompleteItem={handleCompleteItem}
       />
 
       {/* Quiz Player (with Timer, Release Gate & Post-Quiz Explanations) + Video Player */}

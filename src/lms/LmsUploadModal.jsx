@@ -80,7 +80,9 @@ function createEmptyQuestion(questionType = 'Direct') {
   };
 }
 
-export default function LmsUploadModal({ open, initialType = 'quiz', allowedTypes, initialPlacement, onClose, onPublish }) {
+export const DAILY_QUIZ_SIZE = 20;
+
+export default function LmsUploadModal({ open, initialType = 'quiz', allowedTypes, initialPlacement, initialDaily = false, onClose, onPublish }) {
   const dialogRef = useRef(null);
   const [type, setType] = useState(initialType);
   const [paper, setPaper] = useState('Paper 2');
@@ -93,6 +95,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
   const [duration, setDuration] = useState('');
   const [timerMinutes, setTimerMinutes] = useState(10);
   const [examLayout, setExamLayout] = useState(true);
+  const [daily, setDaily] = useState(false);
   const [pageEffect, setPageEffect] = useState('magazine');
   const [allowDownload, setAllowDownload] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -124,6 +127,21 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
   useEffect(() => {
     if (open) setType(initialType);
   }, [open, initialType]);
+
+  useEffect(() => {
+    if (!open) return;
+    setDaily(Boolean(initialDaily));
+    if (initialDaily) {
+      setTitle((t) => t || `Daily Quiz — ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`);
+    }
+  }, [open, initialDaily]);
+
+  const fillToDailySize = () =>
+    setQuestions((prev) =>
+      prev.length >= DAILY_QUIZ_SIZE
+        ? prev
+        : [...prev, ...Array.from({ length: DAILY_QUIZ_SIZE - prev.length }, () => createEmptyQuestion('Direct'))]
+    );
 
   const shownTypes = allowedTypes?.length ? UPLOAD_TYPES.filter((t) => allowedTypes.includes(t.id)) : UPLOAD_TYPES;
   const pdfPreview = usePdfPages(type === 'material' && selectedFile?.file?.type === 'application/pdf' ? selectedFile.file : null, 700);
@@ -197,6 +215,20 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
 
     const finalType = type === 'import' ? 'quiz' : type;
     const isQuiz = finalType === 'quiz';
+
+    if (isQuiz && daily) {
+      const source = type === 'import' ? importedQuestions : questions;
+      if (source.length !== DAILY_QUIZ_SIZE) {
+        setUploadError(`A daily quiz needs exactly ${DAILY_QUIZ_SIZE} questions. This one has ${source.length}.`);
+        return;
+      }
+      const missing = source.findIndex((q) => !String(q.explanation || '').trim());
+      if (missing !== -1) {
+        setUploadError(`Question ${missing + 1} needs an explanation. Every daily quiz question shows one after it is answered.`);
+        return;
+      }
+      setUploadError('');
+    }
 
     // Upload the chosen file first, so students can open it too
     let previewUrl;
@@ -284,7 +316,8 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
       ...(isQuiz
         ? {
             timerMinutes: Number(timerMinutes) || 10,
-            examLayout,
+            examLayout: daily ? false : examLayout,
+            ...(daily ? { daily: true, publishedOn: new Date().toISOString() } : {}),
             releaseAt: releaseMode === 'scheduled' && releaseAt ? releaseAt : null,
             isLocked: false,
             questions: finalQuestions,
@@ -516,32 +549,38 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                 </label>
                 <select
                   id="quiz-layout"
-                  value={examLayout ? 'exam' : 'simple'}
-                  onChange={(e) => setExamLayout(e.target.value === 'exam')}
+                  value={daily ? 'daily' : examLayout ? 'exam' : 'simple'}
+                  onChange={(e) => {
+                    setDaily(e.target.value === 'daily');
+                    if (e.target.value !== 'daily') setExamLayout(e.target.value === 'exam');
+                  }}
                   className="clay-input min-h-10! py-1.5! text-xs!"
                 >
                   <option value="exam">UGC NET exam layout</option>
                   <option value="simple">Simple layout</option>
+                  <option value="daily">Daily Quiz (chalkboard, {DAILY_QUIZ_SIZE} questions)</option>
                 </select>
               </div>
+              {!daily && (
               <div>
-                <label
-                  htmlFor="quiz-timer-mins"
-                  className="mb-1 flex items-center gap-1 text-xs font-extrabold text-indigo-950"
-                >
-                  <Clock className="h-3.5 w-3.5 text-violet-700" aria-hidden="true" />
-                  Quiz Timer (mins)
-                </label>
-                <input
-                  id="quiz-timer-mins"
-                  type="number"
-                  min={1}
-                  max={180}
-                  value={timerMinutes}
-                  onChange={(e) => setTimerMinutes(e.target.value)}
-                  className="clay-input min-h-10! py-1.5! text-sm!"
-                />
-              </div>
+                  <label
+                    htmlFor="quiz-timer-mins"
+                    className="mb-1 flex items-center gap-1 text-xs font-extrabold text-indigo-950"
+                  >
+                    <Clock className="h-3.5 w-3.5 text-violet-700" aria-hidden="true" />
+                    Quiz Timer (mins)
+                  </label>
+                  <input
+                    id="quiz-timer-mins"
+                    type="number"
+                    min={1}
+                    max={180}
+                    value={timerMinutes}
+                    onChange={(e) => setTimerMinutes(e.target.value)}
+                    className="clay-input min-h-10! py-1.5! text-sm!"
+                  />
+                </div>
+              )}
 
               <div>
                 <label
@@ -663,10 +702,20 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
           {/* Manual Quiz Builder supporting ALL 6 Formats */}
           {type === 'quiz' && (
             <div className="space-y-3 rounded-2xl bg-violet-50/80 p-4 border border-violet-100">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-extrabold text-indigo-950">
-                  Questions ({questions.length}) — Choose Format per Question
+                  Questions ({questions.length}{daily ? ` of ${DAILY_QUIZ_SIZE}` : ''}) — Choose Format per Question
                 </h3>
+                {daily && questions.length < DAILY_QUIZ_SIZE && (
+                  <button
+                    type="button"
+                    onClick={fillToDailySize}
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow-sm cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Add {DAILY_QUIZ_SIZE - questions.length} more for the daily quiz
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleAddQuestion}
@@ -914,7 +963,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                         )
                       )
                     }
-                    placeholder="End-of-quiz explanation for this question..."
+                    placeholder={daily ? 'Explanation shown right after the student answers (required)' : 'End-of-quiz explanation for this question...'}
                     className="clay-input min-h-9! py-1! text-xs!"
                   />
                 </div>
