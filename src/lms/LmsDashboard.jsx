@@ -26,7 +26,7 @@ import LmsNotificationBar, { LmsNotificationDrawer } from './LmsNotificationBar'
 import LmsUploadModal from './LmsUploadModal';
 import QuizPlayerModal from './QuizPlayerModal';
 import StudyBrowser from './StudyBrowser';
-import { isPublished, placementFields } from './syllabus';
+import { isPublished, placeItem, placementFields } from './syllabus';
 import { compressImage } from '../utils/imageUpload';
 import InteractivePptModal from './InteractivePptModal';
 import InteractiveFlipbookModal from './InteractiveFlipbookModal';
@@ -44,14 +44,27 @@ const SIDEBAR_ITEMS = [
 
 const TOP_SECTION_TABS = SIDEBAR_ITEMS;
 
-// Each study tab opens the topic browser on a paper and a section.
+// Which kinds of content each study page shows
 const STUDY_TABS = {
-  paper1: { paper: 'Paper 1', section: 'quizzes' },
-  paper2: { paper: 'Paper 2', section: 'quizzes' },
-  quizzes: { section: 'quizzes' },
-  flashcards: { section: 'flashcards' },
-  materials: { section: 'materials' },
+  paper1: { paper: 'Paper 1', sections: ['materials', 'videos'] },
+  paper2: { paper: 'Paper 2', sections: ['materials', 'videos'] },
+  quizzes: { sections: ['quizzes'] },
+  flashcards: { sections: ['flashcards'] },
 };
+
+const UPLOAD_TYPES_FOR = {
+  quizzes: ['quiz', 'import'],
+  materials: ['material', 'ppt'],
+  videos: ['video'],
+};
+
+const START_VIEW = { nav: 'dashboard', paper: 'Paper 2', unitId: '', subtopic: null, section: 'quizzes', open: null };
+
+function sectionFor(item) {
+  if (item.type === 'quiz') return 'quizzes';
+  if (item.type === 'video') return 'videos';
+  return 'materials';
+}
 
 const PHOTO_KEY = (email) => `mizpah_lms_photo_${(email || '').toLowerCase()}`;
 
@@ -73,12 +86,14 @@ export default function LmsDashboard({
   onOpenPortfolioEditor,
 }) {
   const isInstructor = user.role === 'instructor';
-  const [activeNav, setActiveNav] = useState('dashboard');
-  const [studyPaper, setStudyPaper] = useState('Paper 2');
-  const [studyKey, setStudyKey] = useState(0);
+  // Where the person is in the portal. Every change is a browser history entry, so Back stays in the portal.
+  const [view, setView] = useState(() => window.history.state?.lmsView || START_VIEW);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const activeNav = view.nav;
   const [searchQuery, setSearchQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
-  const [uploadModal, setUploadModal] = useState({ open: false, type: 'quiz', placement: null });
+  const [uploadModal, setUploadModal] = useState({ open: false, type: 'quiz', placement: null, allowedTypes: null });
   const [photo, setPhoto] = useState(() => {
     try {
       return localStorage.getItem(PHOTO_KEY(user.email)) || '';
@@ -87,16 +102,12 @@ export default function LmsDashboard({
     }
   });
   const [photoError, setPhotoError] = useState('');
-  const [activePlayerItem, setActivePlayerItem] = useState(null);
-  const [activePptItem, setActivePptItem] = useState(null);
-  const [activeFlipbookItem, setActiveFlipbookItem] = useState(null);
   const [selectedStudentId, setSelectedStudentId] = useState(
     lmsState.students[0]?.id || ''
   );
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const mobileDrawerRef = useRef(null);
-  const flashcardsSectionRef = useRef(null);
 
   useEffect(() => {
     const dialog = mobileDrawerRef.current;
@@ -126,16 +137,44 @@ export default function LmsDashboard({
     [lmsState.notifications]
   );
 
+  const goTo = (patch, { replace = false } = {}) => {
+    const next = { ...viewRef.current, ...patch };
+    const state = { ...(window.history.state || {}), lmsView: next };
+    if (replace) window.history.replaceState(state, '');
+    else window.history.pushState(state, '');
+    viewRef.current = next;
+    setView(next);
+  };
+
+  useEffect(() => {
+    window.history.replaceState({ ...(window.history.state || {}), lmsView: viewRef.current }, '');
+    const onPop = (e) => setView(e.state?.lmsView || START_VIEW);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   const handleSelectNav = (navId, nextPaper) => {
-    setActiveNav(navId);
     setMobileSidebarOpen(false);
     const preset = STUDY_TABS[navId];
-    if (preset) {
-      const paper = preset.paper || (nextPaper === 'Paper 1' || nextPaper === 'Paper 2' ? nextPaper : studyPaper);
-      setStudyPaper(paper);
-      setStudyKey((k) => k + 1);
-    }
+    const paper =
+      preset?.paper || (nextPaper === 'Paper 1' || nextPaper === 'Paper 2' ? nextPaper : viewRef.current.paper);
+    goTo({ nav: navId, paper, unitId: '', subtopic: null, section: preset?.sections[0] || 'quizzes', open: null });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Opened content is part of the history too, so Back closes it
+  const openItemId = view.open;
+  const liveOpenItem = lmsState.contents.find((c) => c.id === openItemId) || null;
+  const quizSnapshot = useRef(null);
+  if (!liveOpenItem || liveOpenItem.type !== 'quiz') quizSnapshot.current = null;
+  else if (quizSnapshot.current?.id !== liveOpenItem.id) quizSnapshot.current = liveOpenItem;
+  const activePlayerItem = liveOpenItem?.type === 'quiz' ? quizSnapshot.current : liveOpenItem?.type === 'video' ? liveOpenItem : null;
+  const activePptItem = liveOpenItem?.type === 'ppt' ? liveOpenItem : null;
+  const activeFlipbookItem = liveOpenItem?.type === 'material' ? liveOpenItem : null;
+
+  const closeContent = () => {
+    if (window.history.state?.lmsView?.open) window.history.back();
+    else goTo({ open: null }, { replace: true });
   };
 
   const handlePhotoChange = async (event) => {
@@ -171,10 +210,51 @@ export default function LmsDashboard({
     }));
   };
 
-  const handleOpenContent = (item) => {
-    if (item.type === 'ppt') setActivePptItem(item);
-    else if (item.type === 'material') setActiveFlipbookItem(item);
-    else setActivePlayerItem(item);
+  const handleOpenContent = (item) => goTo({ open: item.id });
+
+  const handleSetQuizLayout = (quizId, examLayout) => {
+    onUpdateState((prev) => ({
+      ...prev,
+      contents: prev.contents.map((c) => (c.id === quizId ? { ...c, examLayout } : c)),
+    }));
+  };
+
+  const handleSetPageEffect = (itemId, pageEffect) => {
+    onUpdateState((prev) => ({
+      ...prev,
+      contents: prev.contents.map((c) => (c.id === itemId ? { ...c, pageEffect } : c)),
+    }));
+  };
+
+  // A notification opens the quiz, flipbook, video or flashcards it is about
+  const handleOpenNotification = (n) => {
+    setNotifOpen(false);
+    onUpdateState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((x) => (x.id === n.id ? { ...x, unread: false } : x)),
+    }));
+    const quoted = (n.message || '').match(/"([^"]+)"/)?.[1];
+    const item =
+      (n.target?.type === 'content' && lmsState.contents.find((c) => c.id === n.target.id)) ||
+      (quoted && lmsState.contents.find((c) => c.title === quoted)) ||
+      null;
+    if (item) {
+      const place = placeItem(item);
+      const nav = item.type === 'quiz' ? 'quizzes' : place.paper === 'Paper 1' ? 'paper1' : 'paper2';
+      goTo({ nav, paper: place.paper, unitId: place.unitId, subtopic: place.subtopic, section: sectionFor(item), open: item.id });
+      return;
+    }
+    if (n.target?.type === 'flashcards' || n.kind === 'flashcard') {
+      const t = n.target || {};
+      goTo({
+        nav: 'flashcards',
+        paper: t.paper || viewRef.current.paper,
+        unitId: t.unitId || '',
+        subtopic: t.unitId ? t.subtopic || '' : null,
+        section: 'flashcards',
+        open: null,
+      });
+    }
   };
 
   const handlePublishContent = (newItem) => {
@@ -184,6 +264,7 @@ export default function LmsDashboard({
       message: `${user.name} published "${newItem.title}" to Student Portal.`,
       time: 'Just now',
       kind: newItem.type,
+      target: { type: 'content', id: newItem.id },
       unread: true,
     };
     onUpdateState((prev) => ({
@@ -307,6 +388,9 @@ export default function LmsDashboard({
             id: `notif-${Date.now()}`,
             title: 'New Flashcards Published',
             message: `${published.length} new flashcard${published.length === 1 ? '' : 's'} for ${topic}.`,
+            target: published[0]
+              ? { type: 'flashcards', ...(({ paper, unitId, subtopic }) => ({ paper, unitId: unitId === 'other' ? '' : unitId, subtopic }))(placeItem(published[0])) }
+              : undefined,
             time: 'Just now',
             kind: 'flashcard',
             unread: true,
@@ -457,30 +541,13 @@ export default function LmsDashboard({
             <Crown className="h-5 w-5 text-amber-600" aria-hidden="true" />
           </div>
           <p className="text-xs font-extrabold text-indigo-950">
-            {isInstructor ? 'Excel / Word Import' : `${currentStudent?.level || 'Proficient'} Tier`}
+            {isInstructor ? 'Student approvals' : `${currentStudent?.level || 'Proficient'} Tier`}
           </p>
           <p className="mt-1 text-[11px] leading-snug text-slate-600">
             {isInstructor
               ? `${pendingCount} pending student approval${pendingCount === 1 ? '' : 's'}`
               : `Focus: ${diagnosis.weakestSubject}`}
           </p>
-          {isInstructor ? (
-            <button
-              type="button"
-              onClick={() => setUploadModal({ open: true, type: 'import', placement: null })}
-              className="clay-pill-peach mt-3 w-full py-2 text-xs font-extrabold cursor-pointer"
-            >
-              + Upload Test File
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => handleSelectNav('flashcards')}
-              className="clay-pill-peach mt-3 w-full py-2 text-xs font-extrabold cursor-pointer"
-            >
-              Revise Keywords
-            </button>
-          )}
         </div>
 
         <button
@@ -613,6 +680,7 @@ export default function LmsDashboard({
                     onMarkAllRead={handleMarkAllRead}
                     onDismiss={handleDismissNotif}
                     onSendBroadcast={handleBroadcast}
+                    onOpen={handleOpenNotification}
                   />
                 </AnimatePresence>
               </div>
@@ -681,8 +749,6 @@ export default function LmsDashboard({
                   isInstructor={isInstructor}
                   currentStudent={currentStudent}
                   pendingCount={pendingCount}
-                  onNavigate={handleSelectNav}
-                  onOpenUpload={(uploadType) => setUploadModal({ open: true, type: uploadType, placement: null })}
                 />
 
                 {/* Professor Pending Student Login Approvals Panel */}
@@ -954,10 +1020,13 @@ export default function LmsDashboard({
                 ============================================================ */}
             {STUDY_TABS[activeNav] && (
               <StudyBrowser
-                key={`${activeNav}-${studyKey}`}
-                initialPaper={studyPaper}
-                initialSection={STUDY_TABS[activeNav].section}
+                paper={view.paper}
+                unitId={view.unitId}
+                subtopic={view.subtopic}
+                section={STUDY_TABS[activeNav].sections.includes(view.section) ? view.section : STUDY_TABS[activeNav].sections[0]}
+                sections={STUDY_TABS[activeNav].sections}
                 lockPaper={Boolean(STUDY_TABS[activeNav].paper)}
+                onChange={(patch) => goTo(patch)}
                 contents={lmsState.contents}
                 flashcards={lmsState.flashcards || []}
                 isInstructor={isInstructor}
@@ -968,7 +1037,10 @@ export default function LmsDashboard({
                 onToggleQuizLock={handleToggleQuizLock}
                 onUpdateQuizTimer={handleUpdateQuizTimer}
                 onMoveContent={handleMoveContent}
-                onUpload={(type, placement) => setUploadModal({ open: true, type, placement })}
+                onSetQuizLayout={handleSetQuizLayout}
+                onUpload={(section, placement) =>
+                  setUploadModal({ open: true, type: UPLOAD_TYPES_FOR[section][0], placement, allowedTypes: UPLOAD_TYPES_FOR[section] })
+                }
                 flashcardHandlers={
                   isInstructor
                     ? {
@@ -987,6 +1059,7 @@ export default function LmsDashboard({
             <LmsNotificationBar
               notifications={lmsState.notifications}
               onOpenDrawer={() => setNotifOpen(true)}
+              onOpenItem={handleOpenNotification}
             />
           </div>
         </div>
@@ -997,7 +1070,8 @@ export default function LmsDashboard({
         open={uploadModal.open}
         initialType={uploadModal.type}
         initialPlacement={uploadModal.placement}
-        onClose={() => setUploadModal({ open: false, type: 'quiz', placement: null })}
+        allowedTypes={uploadModal.allowedTypes}
+        onClose={() => setUploadModal({ open: false, type: 'quiz', placement: null, allowedTypes: null })}
         onPublish={handlePublishContent}
       />
 
@@ -1009,7 +1083,7 @@ export default function LmsDashboard({
         }
         isInstructor={isInstructor}
         candidate={{ name: currentStudent?.name || user.name, photo: isInstructor ? '' : photo }}
-        onClose={() => setActivePlayerItem(null)}
+        onClose={closeContent}
         onCompleteItem={handleCompleteItem}
         onJumpToFlashcards={(quiz) => handleSelectNav('flashcards', quiz?.paper)}
       />
@@ -1017,14 +1091,16 @@ export default function LmsDashboard({
       {/* Interactive Motion + Sound PPT Viewer */}
       <InteractivePptModal
         item={activePptItem}
-        onClose={() => setActivePptItem(null)}
+        onClose={closeContent}
         onCompleteItem={handleCompleteItem}
       />
 
       {/* Interactive PDF Flipbook with Clickable Terms */}
       <InteractiveFlipbookModal
         item={activeFlipbookItem}
-        onClose={() => setActiveFlipbookItem(null)}
+        isInstructor={isInstructor}
+        onChangeEffect={isInstructor ? handleSetPageEffect : undefined}
+        onClose={closeContent}
         onCompleteItem={handleCompleteItem}
       />
     </div>

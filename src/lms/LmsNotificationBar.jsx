@@ -10,6 +10,7 @@ export function LmsNotificationDrawer({
   onMarkAllRead,
   onDismiss,
   onSendBroadcast,
+  onOpen,
 }) {
   const [broadcastText, setBroadcastText] = useState('');
 
@@ -96,13 +97,17 @@ export function LmsNotificationDrawer({
                   n.unread ? 'bg-violet-50 border border-violet-200' : 'bg-slate-50'
                 }`}
               >
-                <div>
+                <button
+                  type="button"
+                  onClick={() => onOpen?.(n)}
+                  className="min-w-0 flex-1 rounded-xl text-start hover:bg-white/60 cursor-pointer"
+                >
                   <p className="font-extrabold text-indigo-950">{n.title}</p>
                   <p className="mt-0.5 text-slate-600">{n.message}</p>
                   <span className="mt-1 inline-block text-[10px] font-semibold text-violet-600">
                     {n.time}
                   </span>
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={() => onDismiss(n.id)}
@@ -120,7 +125,7 @@ export function LmsNotificationDrawer({
   );
 }
 
-export default function LmsNotificationBar({ notifications, onOpenDrawer }) {
+export default function LmsNotificationBar({ notifications, onOpenDrawer, onOpenItem }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -171,16 +176,18 @@ export default function LmsNotificationBar({ notifications, onOpenDrawer }) {
 
           <div className="relative mt-0.5 min-h-6 overflow-hidden">
             <AnimatePresence mode="wait">
-              <motion.p
+              <motion.button
+                type="button"
                 key={current.id}
+                onClick={() => onOpenItem?.(current)}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.28 }}
-                className="truncate text-sm font-bold text-white"
+                className="block w-full truncate text-start text-sm font-bold text-white hover:underline cursor-pointer"
               >
                 {current.title}: <span className="font-medium text-purple-50">{current.message}</span>
-              </motion.p>
+              </motion.button>
             </AnimatePresence>
           </div>
         </div>

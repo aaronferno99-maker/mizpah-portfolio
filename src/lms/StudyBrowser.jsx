@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { BookOpen, ChevronRight, ClipboardCheck, Layers, Plus, Video } from 'lucide-react';
 import ContentCard from './ContentCard';
 import FlashcardDeck from './FlashcardDeck';
@@ -6,9 +6,9 @@ import FlashcardManager from './FlashcardManager';
 import { OTHER_UNIT, PAPERS, getPaper, getUnit, isPublished, matchesPlacement, placeItem } from './syllabus';
 
 export const SECTIONS = [
-  { id: 'quizzes', label: 'Quizzes', icon: ClipboardCheck, types: ['quiz'], upload: 'quiz' },
-  { id: 'materials', label: 'Materials', icon: BookOpen, types: ['material', 'ppt'], upload: 'material' },
-  { id: 'videos', label: 'Videos', icon: Video, types: ['video'], upload: 'video' },
+  { id: 'quizzes', label: 'Quizzes', icon: ClipboardCheck, types: ['quiz'], addLabel: 'Add quiz here' },
+  { id: 'materials', label: 'Flipbooks & PPTs', icon: BookOpen, types: ['material', 'ppt'], addLabel: 'Add flipbook or PPT here' },
+  { id: 'videos', label: 'Videos', icon: Video, types: ['video'], addLabel: 'Add video here' },
   { id: 'flashcards', label: 'Flashcards', icon: Layers },
 ];
 
@@ -30,12 +30,13 @@ function countAt(contents, cards, placement) {
   };
 }
 
-function CountLine({ counts }) {
+function CountLine({ counts, sections }) {
+  const show = (id) => sections.includes(id) && counts[id];
   const parts = [
-    counts.quizzes && `${counts.quizzes} quiz${counts.quizzes === 1 ? '' : 'zes'}`,
-    counts.materials && `${counts.materials} material${counts.materials === 1 ? '' : 's'}`,
-    counts.videos && `${counts.videos} video${counts.videos === 1 ? '' : 's'}`,
-    counts.flashcards && `${counts.flashcards} card${counts.flashcards === 1 ? '' : 's'}`,
+    show('quizzes') && `${counts.quizzes} quiz${counts.quizzes === 1 ? '' : 'zes'}`,
+    show('materials') && `${counts.materials} flipbook${counts.materials === 1 ? '' : 's'} / PPT${counts.materials === 1 ? '' : 's'}`,
+    show('videos') && `${counts.videos} video${counts.videos === 1 ? '' : 's'}`,
+    show('flashcards') && `${counts.flashcards} card${counts.flashcards === 1 ? '' : 's'}`,
   ].filter(Boolean);
   return <span className="text-xs font-semibold text-slate-500">{parts.length ? parts.join(' • ') : 'Nothing yet'}</span>;
 }
@@ -44,9 +45,13 @@ function CountLine({ counts }) {
  * Paper → unit → subtopic, then Quizzes, Materials, Videos and Flashcards for that spot.
  */
 export default function StudyBrowser({
-  initialPaper = 'Paper 2',
-  initialSection = 'quizzes',
+  paper,
+  unitId,
+  subtopic, // null = not picked yet, '' = whole unit
+  section,
+  sections = ['quizzes', 'materials', 'videos', 'flashcards'],
   lockPaper = false,
+  onChange,
   contents,
   flashcards,
   isInstructor,
@@ -57,13 +62,13 @@ export default function StudyBrowser({
   onToggleQuizLock,
   onUpdateQuizTimer,
   onMoveContent,
+  onSetQuizLayout,
   onUpload,
   flashcardHandlers,
 }) {
-  const [paper, setPaper] = useState(initialPaper);
-  const [unitId, setUnitId] = useState('');
-  const [subtopic, setSubtopic] = useState(null); // null = not picked yet, '' = whole unit
-  const [section, setSection] = useState(initialSection);
+  const setSubtopic = (st) => onChange({ subtopic: st });
+  const setSection = (id) => onChange({ section: id });
+  const shownSections = SECTIONS.filter((s) => sections.includes(s.id));
 
   const visibleCards = useMemo(
     () => (isInstructor ? flashcards : flashcards.filter(isPublished)),
@@ -83,16 +88,8 @@ export default function StudyBrowser({
     [contents, visibleCards, paper]
   );
 
-  const openUnit = (id) => {
-    setUnitId(id);
-    setSubtopic(null);
-  };
-
-  const pickPaper = (id) => {
-    setPaper(id);
-    setUnitId('');
-    setSubtopic(null);
-  };
+  const openUnit = (id) => onChange({ unitId: id, subtopic: null });
+  const pickPaper = (id) => onChange({ paper: id, unitId: '', subtopic: null });
 
   const q = searchQuery.trim().toLowerCase();
   const sectionInfo = SECTIONS.find((s) => s.id === section);
@@ -183,7 +180,7 @@ export default function StudyBrowser({
                   <span className="text-xs font-black uppercase tracking-wider text-violet-700">Unit {u.numeral}</span>
                   <span className="mt-1 block text-base font-extrabold leading-snug text-indigo-950">{u.name}</span>
                 </span>
-                <CountLine counts={countAt(contents, visibleCards, { paper, unitId: u.id })} />
+                <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: u.id })} />
               </button>
             </li>
           ))}
@@ -195,7 +192,7 @@ export default function StudyBrowser({
                 className="flex h-full min-h-32 w-full flex-col justify-between gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-start hover:shadow-md cursor-pointer"
               >
                 <span className="text-base font-extrabold text-indigo-950">Other topics</span>
-                <CountLine counts={countAt(contents, visibleCards, { paper, unitId: 'other' })} />
+                <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: 'other' })} />
               </button>
             </li>
           )}
@@ -223,7 +220,7 @@ export default function StudyBrowser({
                 className={`flex h-full min-h-28 w-full flex-col justify-between gap-3 rounded-2xl border bg-gradient-to-br p-5 text-start transition-shadow hover:shadow-md cursor-pointer ${UNIT_TONES[idx % UNIT_TONES.length]}`}
               >
                 <span className="text-base font-extrabold leading-snug text-indigo-950">{st}</span>
-                <CountLine counts={countAt(contents, visibleCards, { paper, unitId, subtopic: st })} />
+                <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId, subtopic: st })} />
               </button>
             </li>
           ))}
@@ -243,8 +240,9 @@ export default function StudyBrowser({
       {/* Level 3: Quizzes, Materials, Videos, Flashcards */}
       {atLeaf && (
         <div className="mt-5">
-          <div role="tablist" aria-label="What to study" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {SECTIONS.map((s) => {
+          {shownSections.length > 1 && (
+          <div role="tablist" aria-label="What to study" className="grid grid-cols-2 gap-2 sm:max-w-xl">
+            {shownSections.map((s) => {
               const Icon = s.icon;
               const active = section === s.id;
               return (
@@ -267,8 +265,9 @@ export default function StudyBrowser({
               );
             })}
           </div>
+          )}
 
-          <div className="mt-6">
+          <div className={shownSections.length > 1 ? 'mt-6' : ''}>
             {section === 'flashcards' ? (
               <>
                 <FlashcardDeck cards={deckCards} heading={subtopic || unit.name} />
@@ -287,11 +286,11 @@ export default function StudyBrowser({
                   <div className="mb-4 flex justify-end">
                     <button
                       type="button"
-                      onClick={() => onUpload(sectionInfo.upload, placement)}
+                      onClick={() => onUpload(section, placement)}
                       className="clay-pill-purple inline-flex h-10 items-center gap-1.5 px-4 text-xs font-extrabold cursor-pointer"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
-                      Add {sectionInfo.label.toLowerCase().replace(/s$/, '').replace(/zze$/, 'z')} here
+                      {sectionInfo.addLabel}
                     </button>
                   </div>
                 )}
@@ -309,6 +308,7 @@ export default function StudyBrowser({
                         onToggleLock={onToggleQuizLock}
                         onUpdateTimer={onUpdateQuizTimer}
                         onMove={onMoveContent}
+                        onSetLayout={onSetQuizLayout}
                       />
                     ))}
                   </ul>
