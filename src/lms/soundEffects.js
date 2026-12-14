@@ -42,6 +42,54 @@ export function playPageTurn() {
   setTimeout(() => playTone({ freq: 440, duration: 0.08, type: 'triangle', gain: 0.03 }), 45);
 }
 
+let noiseBuffer = null;
+
+function getNoise(ctx) {
+  if (!noiseBuffer || noiseBuffer.sampleRate !== ctx.sampleRate) {
+    const length = Math.floor(ctx.sampleRate * 0.8);
+    noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    // Slightly "crinkly" noise: white noise with random crackle spikes
+    for (let i = 0; i < length; i += 1) {
+      const crackle = Math.random() < 0.004 ? (Math.random() - 0.5) * 3 : 0;
+      data[i] = (Math.random() * 2 - 1) * 0.6 + crackle;
+    }
+  }
+  return noiseBuffer;
+}
+
+function noiseBurst(ctx, { start, duration, from, to, q = 0.9, peak = 0.3, attack = 0.04, type = 'bandpass' }) {
+  const src = ctx.createBufferSource();
+  src.buffer = getNoise(ctx);
+  const filter = ctx.createBiquadFilter();
+  filter.type = type;
+  filter.Q.value = q;
+  filter.frequency.setValueAtTime(from, start);
+  filter.frequency.exponentialRampToValueAtTime(to, start + duration);
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(0.0001, start);
+  amp.gain.exponentialRampToValueAtTime(peak, start + attack);
+  amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  src.connect(filter);
+  filter.connect(amp);
+  amp.connect(ctx.destination);
+  src.start(start, Math.random() * 0.2, duration + 0.05);
+}
+
+/** A paper page being turned: a soft swish as the page lifts and sweeps, then a light slap as it lands. */
+export function playPaperFlip() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime + 0.01;
+    noiseBurst(ctx, { start: t, duration: 0.42, from: 900, to: 3800, q: 0.7, peak: 0.22, attack: 0.12 });
+    noiseBurst(ctx, { start: t + 0.05, duration: 0.3, from: 5200, to: 2500, q: 1.4, peak: 0.07, attack: 0.08 });
+    noiseBurst(ctx, { start: t + 0.4, duration: 0.09, from: 1600, to: 600, q: 0.8, peak: 0.16, attack: 0.008, type: 'lowpass' });
+  } catch {
+    // Ignore audio errors if blocked
+  }
+}
+
 export function playCardFlip() {
   playTone({ freq: 480, duration: 0.08, type: 'sine', gain: 0.04 });
 }

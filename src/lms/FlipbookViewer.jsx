@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Download, Maximize, Minimize, Volume2, VolumeX } from 'lucide-react';
-import { playPageTurn } from './soundEffects';
+import { ChevronLeft, ChevronRight, Download, Maximize, Minimize, Search, Volume2, VolumeX, ZoomIn, ZoomOut } from 'lucide-react';
+import { playPaperFlip } from './soundEffects';
+import { searchPages } from './pdfPages';
 
 export const PAGE_EFFECTS = [
   { id: 'magazine', label: 'Magazine' },
@@ -15,84 +17,24 @@ export const PAGE_EFFECTS = [
 ];
 
 const SPREAD_EFFECTS = ['magazine', 'book', 'album'];
-const FLIP_MS = 0.75;
+const FLIP_MS = 0.9;
+
+const HitsContext = createContext({});
 
 function Page({ page, className = '' }) {
+  const hits = useContext(HitsContext);
   if (!page) return <div className={`fb-page fb-blank ${className}`} />;
+  const boxes = hits[page.index] || [];
   return (
     <div className={`fb-page ${className}`}>
       {page.src ? <img src={page.src} alt="" draggable={false} /> : page.node}
-    </div>
-  );
-}
-
-function useNarrow() {
-  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 760px)').matches);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 760px)');
-    const onChange = () => setNarrow(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-  return narrow;
-}
-
-/** Two-page spread with a page that turns over the spine (Magazine, Book, Album). */
-function SpreadBook({ pages, effect, aspect, position, setPosition, onTurn }) {
-  // Spread 0 is the cover on its own, then pages 1-2, 3-4 ...
-  const spreads = [[null, pages[0]]];
-  for (let i = 1; i < pages.length; i += 2) spreads.push([pages[i], pages[i + 1] || null]);
-  const spread = Math.min(Math.floor((position + 1) / 2), spreads.length - 1);
-  const [flip, setFlip] = useState(null);
-
-  const go = (dir) => {
-    if (flip) return;
-    const next = spread + dir;
-    if (next < 0 || next >= spreads.length) return;
-    onTurn();
-    setFlip({ dir, next });
-  };
-
-  const done = () => {
-    setPosition(flip.next === 0 ? 0 : flip.next * 2 - 1);
-    setFlip(null);
-  };
-
-  const cur = spreads[spread];
-  const target = flip ? spreads[flip.next] : cur;
-  const staticLeft = flip?.dir === -1 ? target[0] : cur[0];
-  const staticRight = flip?.dir === 1 ? target[1] : cur[1];
-
-  return (
-    <div className="fb-stage-inner">
-      <div className={`fb-spread fb-${effect}`} style={{ '--ar': aspect * 2 }}>
-        <button type="button" className="fb-half fb-left" onClick={() => go(-1)} aria-label="Previous page">
-          <Page page={staticLeft} />
-        </button>
-        <button type="button" className="fb-half fb-right" onClick={() => go(1)} aria-label="Next page">
-          <Page page={staticRight} />
-        </button>
-        <div className="fb-spine" aria-hidden="true" />
-        {flip && (
-          <motion.div
-            className={`fb-leaf ${flip.dir === 1 ? 'fb-leaf-right' : 'fb-leaf-left'}`}
-            initial={{ rotateY: 0 }}
-            animate={{ rotateY: flip.dir === 1 ? -180 : 180 }}
-            transition={{ duration: FLIP_MS, ease: [0.45, 0.05, 0.35, 1] }}
-            onAnimationComplete={done}
-          >
-            <Page page={flip.dir === 1 ? cur[1] : cur[0]} className="fb-face fb-face-front" />
-            <Page page={flip.dir === 1 ? target[0] : target[1]} className="fb-face fb-face-back" />
-          </motion.div>
-        )}
-      </div>
-      <Controls
-        label={spread === 0 ? 'Cover' : `${spread * 2}–${Math.min(spread * 2 + 1, pages.length)} of ${pages.length}`}
-        canPrev={spread > 0}
-        canNext={spread < spreads.length - 1}
-        onPrev={() => go(-1)}
-        onNext={() => go(1)}
-      />
+      {boxes.map((b, i) => (
+        <mark
+          key={i}
+          className="fb-hit"
+          style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}
+        />
+      ))}
     </div>
   );
 }
@@ -250,16 +192,197 @@ function Controls({ label, canPrev, canNext, onPrev, onNext }) {
   );
 }
 
+const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3];
+
 /**
- * A flipbook with a chosen page effect, sound, full screen and optional download.
- * pages: [{ src } | { node }]
+ * Magazine, Book and Album: a real page curl with shadows that follows the
+ * mouse or finger (StPageFlip), sized to fill the space it is given.
  */
-export default function FlipbookViewer({ pages, effect = 'magazine', aspect = 0.707, downloadUrl, loading }) {
+function CurlBook({ pages, effect, aspect, stage, zoom, apiRef, onPage, startPage, onFlipStart }) {
+  const hostRef = useRef(null);
+  const [nodes, setNodes] = useState([]);
+  const [current, setCurrent] = useState(startPage);
+  const currentRef = useRef(startPage);
+  const flipStartRef = useRef(onFlipStart);
+  flipStartRef.current = onFlipStart;
+
+  const narrow = stage.w < 760;
+  const availH = Math.max(160, stage.h - 72);
+  const availW = Math.max(160, stage.w - 40);
+  const fitH = Math.min(availH, availW / (narrow ? 1 : 2) / aspect);
+  const pageH = Math.round(fitH * zoom);
+  const pageW = Math.round(pageH * aspect);
+  const count = pages.length;
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || !count || pageW < 40) return undefined;
+    let cancelled = false;
+    let pf = null;
+    const block = document.createElement('div');
+    block.style.width = `${narrow ? pageW : pageW * 2}px`;
+    host.appendChild(block);
+    const els = Array.from({ length: count }, (_, i) => {
+      const el = document.createElement('div');
+      el.className = 'fb-pf-page';
+      const cover = i === 0 || i === count - 1;
+      if (effect === 'album' || (effect === 'book' && cover)) el.dataset.density = 'hard';
+      return el;
+    });
+    setNodes(els);
+
+    import('page-flip').then(({ PageFlip }) => {
+      if (cancelled) return;
+      pf = new PageFlip(block, {
+        width: pageW,
+        height: pageH,
+        size: 'fixed',
+        autoSize: false,
+        usePortrait: narrow,
+        showCover: true,
+        drawShadow: true,
+        maxShadowOpacity: 0.6,
+        flippingTime: 900,
+        showPageCorners: true,
+        mobileScrollSupport: false,
+        startPage: Math.min(currentRef.current, count - 1),
+      });
+      pf.loadFromHTML(els);
+      pf.on('flip', (e) => {
+        currentRef.current = e.data;
+        setCurrent(e.data);
+        onPage?.(e.data);
+      });
+      pf.on('changeState', (e) => {
+        if (e.data === 'flipping') flipStartRef.current?.();
+      });
+      apiRef.current = {
+        next: () => pf.flipNext(),
+        prev: () => pf.flipPrev(),
+        goTo: (i) => {
+          const target = Math.max(0, Math.min(count - 1, i));
+          const now = pf.getCurrentPageIndex();
+          if (Math.abs(target - now) <= 2) pf.flip(target);
+          else pf.turnToPage(target);
+          if (Math.abs(target - now) > 2) {
+            currentRef.current = target;
+            setCurrent(target);
+          }
+        },
+      };
+    });
+
+    return () => {
+      cancelled = true;
+      apiRef.current = null;
+      try {
+        pf?.destroy();
+      } catch {
+        /* already gone */
+      }
+      block.remove();
+    };
+  }, [count, effect, pageW, pageH, narrow, apiRef, onPage]);
+
+  const label =
+    current === 0
+      ? `Cover · ${count} pages`
+      : narrow || current >= count - 1
+        ? `Page ${current + 1} of ${count}`
+        : `Pages ${current + (current % 2 ? 1 : 0)}–${Math.min(current + (current % 2 ? 2 : 1), count)} of ${count}`;
+
+  return (
+    <div className="fb-stage-inner">
+      <div className={`fb-curl fb-curl-${effect}`} ref={hostRef} />
+      {nodes.map((el, i) => createPortal(<Page page={pages[i]} />, el, `p${i}`))}
+      <Controls
+        label={label}
+        canPrev={current > 0}
+        canNext={current < count - (narrow ? 1 : 2)}
+        onPrev={() => apiRef.current?.prev()}
+        onNext={() => apiRef.current?.next()}
+      />
+    </div>
+  );
+}
+
+function SearchBox({ query, setQuery, results, onPick }) {
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef(null);
+  useEffect(() => {
+    const onDown = (e) => {
+      if (!boxRef.current?.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, []);
+  const q = query.trim();
+  return (
+    <div className="fb-search" ref={boxRef}>
+      <Search className="fb-search-icon h-4 w-4" aria-hidden="true" />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && results.length) {
+            onPick(results[0].index);
+            setOpen(false);
+          }
+          if (e.key === 'Escape') setOpen(false);
+        }}
+        placeholder="Search words in this book"
+        aria-label="Search words in this book"
+      />
+      {open && q.length >= 2 && (
+        <div className="fb-results" role="listbox">
+          <p className="fb-results-head">
+            {results.length ? `${results.length}${results.length >= 200 ? '+' : ''} match${results.length === 1 ? '' : 'es'}` : 'No matches'}
+          </p>
+          {results.map((r, i) => (
+            <button
+              key={`${r.index}-${i}`}
+              type="button"
+              role="option"
+              aria-selected="false"
+              className="fb-result"
+              onClick={() => {
+                onPick(r.index);
+                setOpen(false);
+              }}
+            >
+              <span className="fb-result-page">p. {r.index + 1}</span>
+              <span className="fb-result-text">{r.snippet}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A flipbook with a chosen page effect, word search, zoom, page sound,
+ * full screen and optional download. pages: [{ src, words? } | { node }]
+ * `fill` makes it take all the height of its parent.
+ */
+export default function FlipbookViewer({ pages, effect = 'magazine', aspect = 0.707, downloadUrl, loading, fill = false }) {
   const wrapRef = useRef(null);
+  const stageRef = useRef(null);
+  const apiRef = useRef(null);
   const [position, setPosition] = useState(0);
   const [soundOn, setSoundOn] = useState(true);
   const [isFull, setIsFull] = useState(false);
-  const narrow = useNarrow();
+  const [zoomIdx, setZoomIdx] = useState(0);
+  const [query, setQuery] = useState('');
+  const [stage, setStage] = useState({ w: 0, h: 0 });
+  const deferredQuery = useDeferredValue(query);
+  const soundRef = useRef(soundOn);
+  soundRef.current = soundOn;
 
   useEffect(() => setPosition(0), [effect]);
   useEffect(() => {
@@ -268,9 +391,41 @@ export default function FlipbookViewer({ pages, effect = 'magazine', aspect = 0.
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
 
-  const useSpread = SPREAD_EFFECTS.includes(effect) && !narrow;
-  const shownEffect = SPREAD_EFFECTS.includes(effect) && narrow ? 'onepage' : effect;
-  const onTurn = () => soundOn && playPageTurn();
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return undefined;
+    let raf = 0;
+    const ro = new ResizeObserver(([entry]) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const { width, height } = entry.contentRect;
+        setStage((prev) => (Math.abs(prev.w - width) > 4 || Math.abs(prev.h - height) > 4 ? { w: width, h: height } : prev));
+      });
+    });
+    ro.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, []);
+
+  const loaded = !loading;
+  const zoom = ZOOMS[zoomIdx];
+  const canSearch = pages.some((p) => p.words?.length);
+  const search = useMemo(() => searchPages(pages, deferredQuery), [pages, deferredQuery]);
+  const numbered = useMemo(() => pages.map((p, index) => ({ ...p, index })), [pages]);
+  const useCurl = SPREAD_EFFECTS.includes(effect);
+  const playTurn = () => soundRef.current && playPaperFlip();
+  const onPage = useCallback((i) => setPosition(i), []);
+
+  const goToPage = (i) => {
+    if (useCurl) {
+      apiRef.current?.goTo(i);
+    } else {
+      setPosition(i);
+      playTurn();
+    }
+  };
 
   const toggleFull = () => {
     if (document.fullscreenElement) document.exitFullscreen?.();
@@ -278,29 +433,61 @@ export default function FlipbookViewer({ pages, effect = 'magazine', aspect = 0.
   };
 
   return (
-    <div ref={wrapRef} className={`fb-wrap ${isFull ? 'is-full' : ''}`}>
-      <div className="fb-toolbar">
-        {downloadUrl && (
-          <a href={downloadUrl} download className="fb-tool" aria-label="Download PDF" title="Download">
-            <Download className="h-5 w-5" aria-hidden="true" />
-          </a>
-        )}
-        <button type="button" onClick={toggleFull} className="fb-tool" aria-label={isFull ? 'Leave full screen' : 'Full screen'} title="Full screen">
-          {isFull ? <Minimize className="h-5 w-5" aria-hidden="true" /> : <Maximize className="h-5 w-5" aria-hidden="true" />}
-        </button>
-        <button type="button" onClick={() => setSoundOn((s) => !s)} className="fb-tool" aria-label={soundOn ? 'Turn page sound off' : 'Turn page sound on'} title="Sound">
-          {soundOn ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
-        </button>
-      </div>
+    <HitsContext.Provider value={search.boxes}>
+      <div ref={wrapRef} className={`fb-wrap ${fill ? 'is-fill' : ''} ${isFull ? 'is-full' : ''}`}>
+        <div className="fb-bar">
+          {canSearch ? <SearchBox query={query} setQuery={setQuery} results={search.results} onPick={goToPage} /> : <span />}
+          <div className="fb-toolbar">
+            <button type="button" onClick={() => setZoomIdx((z) => Math.max(0, z - 1))} disabled={zoomIdx === 0} className="fb-tool" aria-label="Zoom out" title="Zoom out">
+              <ZoomOut className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => setZoomIdx(0)} className="fb-zoom-label" title="Fit to screen" aria-label="Fit to screen">
+              {Math.round(zoom * 100)}%
+            </button>
+            <button type="button" onClick={() => setZoomIdx((z) => Math.min(ZOOMS.length - 1, z + 1))} disabled={zoomIdx === ZOOMS.length - 1} className="fb-tool" aria-label="Zoom in" title="Zoom in">
+              <ZoomIn className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <span className="fb-tool-sep" aria-hidden="true" />
+            {downloadUrl && (
+              <a href={downloadUrl} download className="fb-tool" aria-label="Download PDF" title="Download">
+                <Download className="h-5 w-5" aria-hidden="true" />
+              </a>
+            )}
+            <button type="button" onClick={toggleFull} className="fb-tool" aria-label={isFull ? 'Leave full screen' : 'Full screen'} title="Full screen">
+              {isFull ? <Minimize className="h-5 w-5" aria-hidden="true" /> : <Maximize className="h-5 w-5" aria-hidden="true" />}
+            </button>
+            <button type="button" onClick={() => setSoundOn((s) => !s)} className="fb-tool" aria-label={soundOn ? 'Turn page sound off' : 'Turn page sound on'} title="Sound">
+              {soundOn ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
 
-      {!pages.length ? (
-        <p className="fb-loading">{loading ? 'Preparing pages…' : 'No pages to show yet.'}</p>
-      ) : useSpread ? (
-        <SpreadBook key={effect} pages={pages} effect={effect} aspect={aspect} position={position} setPosition={setPosition} onTurn={onTurn} />
-      ) : (
-        <SingleBook key={shownEffect} pages={pages} effect={shownEffect} aspect={aspect} position={position} setPosition={setPosition} onTurn={onTurn} />
-      )}
-      {loading && pages.length > 0 && <p className="fb-loading-small">Loading more pages…</p>}
-    </div>
+        <div ref={stageRef} className={`fb-stage ${zoom > 1 ? 'is-zoomed' : ''}`} style={{ '--fb-h': `${Math.max(160, stage.h - 72)}px` }}>
+          {!pages.length || (useCurl && !loaded) ? (
+            <p className="fb-loading">
+              {loading ? `Preparing pages… ${pages.length ? `(${pages.length} ready)` : ''}` : 'No pages to show yet.'}
+            </p>
+          ) : stage.w === 0 ? null : useCurl ? (
+            <CurlBook
+              key={effect}
+              pages={numbered}
+              effect={effect}
+              aspect={aspect}
+              stage={stage}
+              zoom={zoom}
+              apiRef={apiRef}
+              onPage={onPage}
+              startPage={position}
+              onFlipStart={playTurn}
+            />
+          ) : (
+            <div className="fb-zoomable" style={{ zoom }}>
+              <SingleBook key={effect} pages={numbered} effect={effect} aspect={aspect} position={position} setPosition={setPosition} onTurn={playTurn} />
+            </div>
+          )}
+          {loading && pages.length > 0 && !useCurl && <p className="fb-loading-small">Loading more pages…</p>}
+        </div>
+      </div>
+    </HitsContext.Provider>
   );
 }
