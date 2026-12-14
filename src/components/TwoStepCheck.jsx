@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { finishTwoStep, startTwoStepSetup } from '../lms/lmsApi';
+import { addDeviceStep, finishTwoStep, startTwoStepSetup } from '../lms/lmsApi';
 
 /**
  * The second sign-in step for the professor account: a 6-digit code from an authenticator app
  * (Google Authenticator, Microsoft Authenticator and the like). The first time, it links the app.
  * `step` is { twoStep: 'verify', factorIds } or { twoStep: 'enroll' }; add `extra: true` to link
- * one more device for a professor who is already signed in.
+ * one more device for a professor who is already signed in, or `confirm: true` to ask for the code
+ * once before that.
  */
 export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, inputStyle, buttonClassName, buttonStyle, mutedStyle }) {
   const enrolling = step.twoStep === 'enroll';
@@ -14,6 +15,7 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [remember, setRemember] = useState(true);
 
   useEffect(() => {
     if (!enrolling) return undefined;
@@ -34,7 +36,11 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
     setBusy(true);
     setError('');
     try {
-      const result = await finishTwoStep(factorId, code.replace(/\s/g, ''));
+      const result = await finishTwoStep(
+        factorId,
+        code.replace(/\s/g, ''),
+        step.extra || step.confirm ? undefined : remember
+      );
       if (result.user) onDone(result.user);
       else {
         setError(result.message);
@@ -53,10 +59,16 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
         <div>
           <p className="text-sm font-bold">
-            {step.extra ? 'Add another device' : enrolling ? 'Set up two-step sign-in' : 'Enter your 6-digit code'}
+            {step.confirm
+              ? 'Confirm it is you'
+              : step.extra
+              ? 'Add another device'
+              : enrolling ? 'Set up two-step sign-in' : 'Enter your 6-digit code'}
           </p>
           <p className="mt-1 text-xs" style={mutedStyle}>
-            {step.extra
+            {step.confirm
+              ? 'Before adding another phone, type the 6-digit code from an authenticator app that is already linked.'
+              : step.extra
               ? 'Open Google Authenticator or Microsoft Authenticator on the other phone or tablet, add an account, and scan this code. After this, a code from either device works.'
               : enrolling
               ? 'Editing the website now needs a code from an authenticator app on your phone, as well as your password. Open Google Authenticator or Microsoft Authenticator, add an account, and scan this code.'
@@ -110,6 +122,21 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
         />
       </div>
 
+      {!step.extra && !step.confirm && (
+        <label className="flex items-start gap-2 text-xs" style={mutedStyle}>
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(event) => setRemember(event.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer"
+          />
+          <span>
+            Remember this device for 30 days, so the code is not asked again here. Untick this on
+            a shared or public computer.
+          </span>
+        </label>
+      )}
+
       {error && (
         <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
           {error}
@@ -117,7 +144,13 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
       )}
 
       <button type="submit" disabled={busy || !factorId} className={buttonClassName} style={buttonStyle}>
-        {busy ? 'Checking…' : step.extra ? 'Add This Device' : enrolling ? 'Turn On and Sign In' : 'Verify and Sign In'}
+        {busy
+          ? 'Checking…'
+          : step.confirm
+          ? 'Continue'
+          : step.extra
+          ? 'Add This Device'
+          : enrolling ? 'Turn On and Sign In' : 'Verify and Sign In'}
       </button>
       {onCancel && (
         <button
@@ -126,7 +159,7 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
           className="w-full text-xs font-bold underline cursor-pointer"
           style={mutedStyle}
         >
-          {step.extra ? 'Cancel' : 'Cancel and sign out'}
+          {step.extra || step.confirm ? 'Cancel' : 'Cancel and sign out'}
         </button>
       )}
     </form>
@@ -136,6 +169,19 @@ export default function TwoStepCheck({ step, onDone, onCancel, inputClassName, i
 /** Lets the signed-in professor link one more phone or tablet. */
 export function AddDeviceDialog({ open, onClose }) {
   const dialogRef = useRef(null);
+  // undefined while checking, null when linking can start, or the code step to pass first
+  const [step, setStep] = useState(undefined);
+  useEffect(() => {
+    if (!open) return undefined;
+    let active = true;
+    setStep(undefined);
+    addDeviceStep()
+      .then((next) => active && setStep(next))
+      .catch(() => active && setStep(null));
+    return () => {
+      active = false;
+    };
+  }, [open]);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -154,10 +200,16 @@ export function AddDeviceDialog({ open, onClose }) {
       className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl p-6 shadow-2xl backdrop:bg-black/65"
       style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-strong)', color: 'var(--text-primary)' }}
     >
-      {open && (
+      {open && step === undefined && (
+        <p role="status" className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          Loading…
+        </p>
+      )}
+      {open && step !== undefined && (
         <TwoStepCheck
-          step={{ twoStep: 'enroll', extra: true }}
-          onDone={onClose}
+          key={step ? 'confirm' : 'enroll'}
+          step={step ? { ...step, confirm: true } : { twoStep: 'enroll', extra: true }}
+          onDone={step ? () => setStep(null) : onClose}
           onCancel={onClose}
           inputClassName="min-h-11 w-full rounded-xl px-3.5 text-center font-mono text-lg tracking-[0.3em]"
           inputStyle={fieldStyle}
