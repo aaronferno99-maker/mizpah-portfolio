@@ -1,7 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, RotateCw, Shuffle } from 'lucide-react';
-import { playCardFlip } from './soundEffects';
+import { playCardFlip, playSuccessChord, playTone } from './soundEffects';
 import { placeItem } from './syllabus';
+import QuizTimeCard, { buildChoices } from './QuizTimeCard';
+
+const STYLE_KEY = 'lms-flashcard-style';
+const readStyle = () => {
+  try {
+    return localStorage.getItem(STYLE_KEY) === 'classic' ? 'classic' : 'quiz';
+  } catch {
+    return 'quiz';
+  }
+};
 
 const PILL_COLORS = ['#66cd7a', '#f052d6', '#ff6633', '#8b5cf6'];
 
@@ -81,15 +91,31 @@ function CoverCard({ heading, pills, onPick }) {
 
 export default function FlashcardDeck({ cards, heading }) {
   const [order, setOrder] = useState(() => cards.map((_, i) => i));
-  const [position, setPosition] = useState(-1); // -1 is the cover
+  const [position, setPosition] = useState(() => (readStyle() === 'quiz' ? 0 : -1)); // -1 is the cover
   const [flipped, setFlipped] = useState(false);
+  const [cardStyle, setCardStyle] = useState(readStyle);
+  const [picked, setPicked] = useState(null);
+  const quiz = cardStyle === 'quiz';
 
   const cardKey = cards.map((c) => c.id).join('|');
   useEffect(() => {
     setOrder(cards.map((_, i) => i));
-    setPosition(-1);
+    setPosition(quiz ? 0 : -1);
     setFlipped(false);
+    setPicked(null);
   }, [cardKey]);
+
+  const chooseStyle = (next) => {
+    setCardStyle(next);
+    try {
+      localStorage.setItem(STYLE_KEY, next);
+    } catch {
+      /* private mode */
+    }
+    setFlipped(false);
+    setPicked(null);
+    if (next === 'quiz' && position < 0) setPosition(0);
+  };
 
   const pills = useMemo(() => {
     const bySubtopic = new Map();
@@ -108,9 +134,20 @@ export default function FlashcardDeck({ cards, heading }) {
 
   const go = (next) => {
     setFlipped(false);
-    setPosition(Math.max(-1, Math.min(total - 1, next)));
+    setPicked(null);
+    setPosition(Math.max(quiz ? 0 : -1, Math.min(total - 1, next)));
+  };
+  const pick = (choice) => {
+    setPicked(choice);
+    if (choice === current?.keyword) playSuccessChord();
+    else playTone({ freq: 220, duration: 0.18, type: 'triangle' });
   };
   const flip = () => {
+    if (quiz) {
+      if (picked == null) setPicked('');
+      else go(position < total - 1 ? position + 1 : 0);
+      return;
+    }
     if (!current) {
       go(0);
       return;
@@ -155,6 +192,28 @@ export default function FlashcardDeck({ cards, heading }) {
 
   return (
     <section aria-label={`${heading} flashcards`} className="fc-stage">
+      <div className="fc-style-switch" role="group" aria-label="Card style">
+        <button type="button" aria-pressed={quiz} onClick={() => chooseStyle('quiz')}>
+          Quiz Time
+        </button>
+        <button type="button" aria-pressed={!quiz} onClick={() => chooseStyle('classic')}>
+          Classic
+        </button>
+      </div>
+
+      {quiz && current ? (
+        <div className="qt-wrap">
+          <QuizTimeCard
+            key={`${current.id}-${position}`}
+            card={current}
+            choices={buildChoices(current, cards)}
+            picked={picked}
+            onPick={pick}
+            points={cardPoints(current)}
+            footer={`${heading} · mizpah360.in`}
+          />
+        </div>
+      ) : (
       <div className="fc-card-wrap">
         {current ? (
           <button
@@ -170,14 +229,25 @@ export default function FlashcardDeck({ cards, heading }) {
           <CoverCard heading={heading} pills={pills} onPick={(index) => go(order.indexOf(index))} />
         )}
       </div>
+      )}
 
       <div className="fc-controls">
-        <button type="button" onClick={() => go(position - 1)} disabled={position < 0} aria-label="Previous card" className="fc-btn">
+        <button type="button" onClick={() => go(position - 1)} disabled={position <= (quiz ? 0 : -1)} aria-label="Previous card" className="fc-btn">
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
         <button type="button" onClick={flip} className="fc-btn fc-btn-main">
           <RotateCw className="h-4 w-4" aria-hidden="true" />
-          {current ? (flipped ? 'Show term' : 'Show meaning') : 'Start'}
+          {quiz
+            ? picked == null
+              ? 'Show answer'
+              : position >= total - 1
+                ? 'Start over'
+                : 'Next card'
+            : current
+              ? flipped
+                ? 'Show term'
+                : 'Show meaning'
+              : 'Start'}
         </button>
         <button type="button" onClick={() => go(position + 1)} disabled={position >= total - 1} aria-label="Next card" className="fc-btn">
           <ChevronRight className="h-5 w-5" aria-hidden="true" />
