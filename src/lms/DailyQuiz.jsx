@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, ChevronRight, Plus, RotateCcw, Trash2, X } from 'lucide-react';
-import { playSuccessChord, playTone } from './soundEffects';
-import { isPublished } from './syllabus';
+import { Check, ChevronRight, RotateCcw, X } from 'lucide-react';
+import { playBuzz, playDing } from './soundEffects';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const POP = { type: 'spring', stiffness: 380, damping: 17 };
@@ -39,7 +38,7 @@ function Doodles() {
   );
 }
 
-function Title({ label = 'Daily Quiz' }) {
+function Title({ label = '20-Mark Quiz' }) {
   const reduce = useReducedMotion();
   const words = label.split(' ');
   return (
@@ -256,8 +255,8 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
 
   const pick = (i) => {
     setAnswers((a) => ({ ...a, [index]: i }));
-    if (i === q.correctIndex) playSuccessChord();
-    else playTone({ freq: 200, duration: 0.2, type: 'triangle' });
+    if (i === q.correctIndex) playDing();
+    else playBuzz();
   };
 
   const next = () => {
@@ -283,7 +282,7 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
       {...blockCopy}
     >
       <div className="dq-shell">
-        <button type="button" onClick={onClose} className="dq-close" aria-label="Close daily quiz">
+        <button type="button" onClick={onClose} className="dq-close" aria-label="Close quiz">
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
         <div className="dq-card">
@@ -299,6 +298,7 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
           {!questions.length ? (
             <p className="dq-question">This quiz has no questions yet.</p>
           ) : done ? (
+            <div className="dq-body">
             <ResultScreen
               questions={questions}
               answers={answers}
@@ -309,13 +309,16 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
               }}
               onClose={onClose}
             />
+            </div>
           ) : (
             <>
-              <AnimatePresence mode="wait">
-                <motion.div key={index} exit={{ opacity: 0, x: -40, transition: { duration: 0.2 } }}>
-                  <QuestionScreen q={q} index={index} total={questions.length} picked={picked} onPick={pick} />
-                </motion.div>
-              </AnimatePresence>
+              <div className="dq-body">
+                <AnimatePresence mode="wait">
+                  <motion.div key={index} exit={{ opacity: 0, x: -40, transition: { duration: 0.2 } }}>
+                    <QuestionScreen q={q} index={index} total={questions.length} picked={picked} onPick={pick} />
+                  </motion.div>
+                </AnimatePresence>
+              </div>
               <div className="dq-actions">
                 <button type="button" onClick={() => setIndex(Math.max(0, index - 1))} disabled={index === 0} className="dq-btn">
                   Back
@@ -333,84 +336,6 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
   );
 }
 
-function dayOf(item) {
-  const raw = item.publishedOn || item.releaseAt || Number(String(item.id).split('-').pop());
-  const d = new Date(raw);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
 export function isDailyQuiz(item) {
   return item?.type === 'quiz' && item.daily === true;
-}
-
-/** The Daily Quiz strip at the top of the Quizzes page. */
-export function DailyQuizPanel({ contents, isInstructor, currentStudent, onOpen, onAdd, onDelete }) {
-  const now = Date.now();
-  const dailies = contents
-    .filter(isDailyQuiz)
-    .filter((c) => isInstructor || (isPublished(c) && !c.isLocked && (!c.releaseAt || new Date(c.releaseAt).getTime() <= now)))
-    .map((c) => ({ c, day: dayOf(c) }))
-    .sort((a, b) => (b.day?.getTime() || 0) - (a.day?.getTime() || 0));
-
-  if (!dailies.length && !isInstructor) return null;
-  const [today, ...earlier] = dailies;
-  const fmt = (d) => (d ? d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
-  const scoreOf = (c) => currentStudent?.quizResults?.[c.id];
-
-  return (
-    <section aria-labelledby="daily-quiz-heading" className="dq-panel">
-      <div className="dq-panel-card">
-        <div className="min-w-0 flex-1">
-          <p id="daily-quiz-heading" className="dq-panel-kicker">Daily Quiz</p>
-          {today ? (
-            <>
-              <p className="dq-panel-title">{today.c.title}</p>
-              <p className="dq-panel-meta">
-                {fmt(today.day)} · {(today.c.questions || []).length} questions with explanations
-                {scoreOf(today.c) ? ` · Your score ${scoreOf(today.c).pct ?? scoreOf(today.c).score ?? ''}%` : ''}
-              </p>
-            </>
-          ) : (
-            <p className="dq-panel-meta">No daily quiz yet. Add one with {20} questions and an explanation for each.</p>
-          )}
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {today && (
-            <button type="button" onClick={() => onOpen(today.c)} className="dq-btn dq-btn-main">
-              {scoreOf(today.c) ? 'Review' : isInstructor ? 'Preview' : 'Start today’s quiz'}
-            </button>
-          )}
-          {isInstructor && (
-            <button type="button" onClick={onAdd} className="dq-btn">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Add daily quiz
-            </button>
-          )}
-          {isInstructor && today && (
-            <button type="button" onClick={() => onDelete(today.c.id)} className="dq-icon-btn" aria-label={`Delete ${today.c.title}`}>
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>
-      {earlier.length > 0 && (
-        <div className="dq-earlier">
-          <span className="dq-earlier-label">Earlier:</span>
-          {earlier.slice(0, 8).map(({ c, day }) => (
-            <span key={c.id} className="dq-chip">
-              <button type="button" onClick={() => onOpen(c)}>
-                {fmt(day) || c.title}
-                {scoreOf(c) ? ' ✓' : ''}
-              </button>
-              {isInstructor && (
-                <button type="button" onClick={() => onDelete(c.id)} aria-label={`Delete ${c.title}`} className="dq-chip-x">
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-            </span>
-          ))}
-        </div>
-      )}
-    </section>
-  );
 }

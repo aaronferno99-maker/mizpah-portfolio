@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, RotateCw, Shuffle } from 'lucide-react';
-import { playSuccessChord, playTone } from './soundEffects';
+import { playBuzz, playDing } from './soundEffects';
 import QuizTimeCard, { buildChoices } from './QuizTimeCard';
 
 
@@ -38,8 +38,8 @@ export default function FlashcardDeck({ cards, heading }) {
   };
   const pick = (choice) => {
     setPicked(choice);
-    if (choice === current?.keyword) playSuccessChord();
-    else playTone({ freq: 220, duration: 0.18, type: 'triangle' });
+    if (choice === current?.keyword) playDing();
+    else playBuzz();
   };
   const main = () => {
     if (picked == null) setPicked('');

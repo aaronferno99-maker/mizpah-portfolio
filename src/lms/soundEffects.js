@@ -90,6 +90,65 @@ export function playPaperFlip() {
   }
 }
 
+/** A bright bell "ding" for a right answer. */
+export function playDing() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime + 0.01;
+    [
+      [1318.5, 0.22, 0.9],
+      [2637, 0.08, 0.6],
+      [3951, 0.04, 0.35],
+      [1760, 0.12, 0.7],
+    ].forEach(([freq, gain, dur], i) => {
+      const osc = ctx.createOscillator();
+      const amp = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t + (i === 3 ? 0.11 : 0));
+      const start = t + (i === 3 ? 0.11 : 0);
+      amp.gain.setValueAtTime(0.0001, start);
+      amp.gain.exponentialRampToValueAtTime(gain, start + 0.005);
+      amp.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(amp);
+      amp.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.05);
+    });
+  } catch {
+    // Ignore audio errors if blocked
+  }
+}
+
+/** A short game-show "buzz" for a wrong answer. */
+export function playBuzz() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime + 0.01;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 900;
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0.0001, t);
+    amp.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+    amp.gain.setValueAtTime(0.12, t + 0.38);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.48);
+    filter.connect(amp);
+    amp.connect(ctx.destination);
+    [110, 116.5].forEach((freq) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.connect(filter);
+      osc.start(t);
+      osc.stop(t + 0.5);
+    });
+  } catch {
+    // Ignore audio errors if blocked
+  }
+}
+
 export function playCardFlip() {
   playTone({ freq: 480, duration: 0.08, type: 'sine', gain: 0.04 });
 }

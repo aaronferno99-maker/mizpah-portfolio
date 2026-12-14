@@ -106,19 +106,23 @@ export default function ContentCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-violet-100 pt-3">
         {isInstructor && item.type === 'quiz' && (
           <div className="flex items-center gap-1">
-            <label className="visually-hidden" htmlFor={`timer-${item.id}`}>
-              Timer minutes for {item.title}
-            </label>
-            <input
-              id={`timer-${item.id}`}
-              type="number"
-              min={1}
-              max={180}
-              value={item.timerMinutes || 10}
-              onChange={(e) => onUpdateTimer(item.id, e.target.value)}
-              title="Quiz timer (minutes)"
-              className="clay-input min-h-8! w-14! rounded-full! px-2! py-1! text-center text-xs!"
-            />
+            {onUpdateTimer && (
+              <>
+              <label className="visually-hidden" htmlFor={`timer-${item.id}`}>
+                Timer minutes for {item.title}
+              </label>
+              <input
+                id={`timer-${item.id}`}
+                type="number"
+                min={1}
+                max={180}
+                value={item.timerMinutes || 10}
+                onChange={(e) => onUpdateTimer(item.id, e.target.value)}
+                title="Quiz timer (minutes)"
+                className="clay-input min-h-8! w-14! rounded-full! px-2! py-1! text-center text-xs!"
+              />
+              </>
+            )}
             <button
               type="button"
               onClick={() => onToggleLock(item.id)}
