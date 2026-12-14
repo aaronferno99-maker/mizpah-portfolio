@@ -52,7 +52,9 @@ const person = {
   '@type': 'Person',
   '@id': personId,
   name: profile.name,
+  alternateName: ['Mizpah R', 'Mizpah Robin', 'Mizpah 360'],
   url: `${SITE_URL}/`,
+  mainEntityOfPage: `${SITE_URL}/`,
   jobTitle: profile.role,
   description: profile.summary,
   affiliation: { '@type': 'CollegeOrUniversity', name: profile.institution },
@@ -271,5 +273,27 @@ fs.writeFileSync(
     .map(([p, date]) => `  <url><loc>${esc(SITE_URL + p)}</loc>${date ? `<lastmod>${date}</lastmod>` : ''}</url>`)
     .join('\n')}\n</urlset>\n`
 );
-fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+fs.writeFileSync(
+  path.join(dist, 'robots.txt'),
+  [
+    'User-agent: *',
+    'Allow: /',
+    '',
+    'User-agent: Googlebot',
+    'Allow: /',
+    '',
+    'User-agent: Google-Extended',
+    'Allow: /',
+    '',
+    'User-agent: OAI-SearchBot',
+    'Allow: /',
+    '',
+    'User-agent: PerplexityBot',
+    'Allow: /',
+    '',
+    `Sitemap: ${SITE_URL}/sitemap.xml`,
+    `# AI Knowledge Card: ${SITE_URL}/llms.txt`,
+    '',
+  ].join('\n')
+);
 console.log(`Prepared ${sitemap.length} pages for search engines`);
