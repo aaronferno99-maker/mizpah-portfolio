@@ -35,8 +35,12 @@ import InteractivePptModal from './InteractivePptModal';
 import InteractiveFlipbookModal from './InteractiveFlipbookModal';
 import StudentOverviewLanding from './StudentOverviewLanding';
 import AnalysisPortal from './AnalysisPortal';
-import { UGC_NET_SEED_CONTENTS, UGC_NET_SEED_FLASHCARDS } from './ugcNetSeeds';
 import { computeLevelFromScore, diagnoseStudentSubjects } from './lmsData';
+
+const SAMPLE_IDS = new Set([
+  'quiz-1', 'quiz-p1', 'ppt-1', 'mat-1', 'vid-1', 'mat-p1', 'vid-p1',
+  'fc-1', 'fc-2', 'fc-3', 'fc-4', 'fc-5', 'fc-6',
+]);
 
 const SIDEBAR_ITEMS = [
   { id: 'dashboard', label: 'Overview', short: 'Home', icon: Home },
@@ -140,19 +144,15 @@ export default function LmsDashboard({
     [lmsState.notifications]
   );
 
-  const mergedContents = useMemo(() => {
-    const existing = lmsState.contents || [];
-    const existingIds = new Set(existing.map((c) => c.id));
-    const missing = UGC_NET_SEED_CONTENTS.filter((c) => !existingIds.has(c.id));
-    return missing.length ? [...existing, ...missing] : existing;
-  }, [lmsState.contents]);
+  const cleanContents = useMemo(
+    () => (lmsState.contents || []).filter((c) => !SAMPLE_IDS.has(c.id)),
+    [lmsState.contents]
+  );
 
-  const mergedFlashcards = useMemo(() => {
-    const existing = lmsState.flashcards || [];
-    const existingIds = new Set(existing.map((c) => c.id));
-    const missing = UGC_NET_SEED_FLASHCARDS.filter((c) => !existingIds.has(c.id));
-    return missing.length ? [...existing, ...missing] : existing;
-  }, [lmsState.flashcards]);
+  const cleanFlashcards = useMemo(
+    () => (lmsState.flashcards || []).filter((c) => !SAMPLE_IDS.has(c.id)),
+    [lmsState.flashcards]
+  );
 
   const goTo = (patch, { replace = false } = {}) => {
     const next = { ...viewRef.current, ...patch };
@@ -840,7 +840,7 @@ export default function LmsDashboard({
               <QuizBrowser
                 view={view}
                 onChange={(patch) => goTo(patch)}
-                contents={mergedContents}
+                contents={cleanContents}
                 isInstructor={isInstructor}
                 currentStudent={currentStudent}
                 searchQuery={searchQuery}
@@ -871,8 +871,8 @@ export default function LmsDashboard({
                 sections={STUDY_TABS[activeNav].sections}
                 lockPaper={Boolean(STUDY_TABS[activeNav].paper)}
                 onChange={(patch) => goTo(patch)}
-                contents={mergedContents}
-                flashcards={mergedFlashcards}
+                contents={cleanContents}
+                flashcards={cleanFlashcards}
                 isInstructor={isInstructor}
                 currentStudent={currentStudent}
                 searchQuery={searchQuery}

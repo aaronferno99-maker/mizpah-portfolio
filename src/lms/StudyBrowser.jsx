@@ -205,18 +205,18 @@ export default function StudyBrowser({
         </h2>
       </nav>
 
-      {/* Level 1: 12 Topics for Paper 2 (or 10 units for Paper 1) */}
+      {/* Level 1: 12 Topics for Paper 2 (or 10 units for Paper 1) — 2-col mobile grid */}
       {!unitId && (
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" role="list">
+        <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-3 lg:grid-cols-3 2xl:grid-cols-4" role="list">
           {isPaper2Topics
             ? paper2Topics.map((t, idx) => (
                 <li key={t.id}>
                   <button
                     type="button"
                     onClick={() => openUnit(t.id)}
-                    className={`flex h-full min-h-32 w-full flex-col justify-between gap-3 rounded-2xl border bg-gradient-to-br p-5 text-start transition-shadow hover:shadow-md cursor-pointer ${UNIT_TONES[idx % UNIT_TONES.length]}`}
+                    className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-gradient-to-br p-3.5 text-start transition-shadow hover:shadow-md cursor-pointer sm:min-h-32 sm:gap-3 sm:p-5 ${UNIT_TONES[idx % UNIT_TONES.length]}`}
                   >
-                    <span className="text-base font-extrabold leading-snug text-indigo-950">{t.label}</span>
+                    <span className="text-sm font-extrabold leading-snug text-indigo-950 sm:text-base">{t.label}</span>
                     <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: t.id })} />
                   </button>
                 </li>
@@ -226,11 +226,11 @@ export default function StudyBrowser({
                   <button
                     type="button"
                     onClick={() => openUnit(u.id)}
-                    className={`flex h-full min-h-32 w-full flex-col justify-between gap-3 rounded-2xl border bg-gradient-to-br p-5 text-start transition-shadow hover:shadow-md cursor-pointer ${UNIT_TONES[idx % UNIT_TONES.length]}`}
+                    className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-gradient-to-br p-3.5 text-start transition-shadow hover:shadow-md cursor-pointer sm:min-h-32 sm:gap-3 sm:p-5 ${UNIT_TONES[idx % UNIT_TONES.length]}`}
                   >
                     <span>
-                      <span className="text-xs font-black uppercase tracking-wider text-violet-700">Unit {u.numeral}</span>
-                      <span className="mt-1 block text-base font-extrabold leading-snug text-indigo-950">{u.name}</span>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-violet-700 sm:text-xs">Unit {u.numeral}</span>
+                      <span className="mt-1 block text-sm font-extrabold leading-snug text-indigo-950 sm:text-base">{u.name}</span>
                     </span>
                     <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: u.id })} />
                   </button>
@@ -261,17 +261,17 @@ export default function StudyBrowser({
         </ul>
       )}
 
-      {/* Level 2: subtopics */}
+      {/* Level 2: subtopics — 2-col mobile grid */}
       {unitId && !atLeaf && (
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" role="list">
+        <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-3 lg:grid-cols-3 2xl:grid-cols-4" role="list">
           {(isPaper2Topics ? p2Folders : unit.subtopics.map((st) => ({ id: st, label: st }))).map((stObj, idx) => (
             <li key={stObj.id}>
               <button
                 type="button"
                 onClick={() => setSubtopic(stObj.id)}
-                className={`flex h-full min-h-28 w-full flex-col justify-between gap-3 rounded-2xl border bg-gradient-to-br p-5 text-start transition-shadow hover:shadow-md cursor-pointer ${UNIT_TONES[idx % UNIT_TONES.length]}`}
+                className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-gradient-to-br p-3.5 text-start transition-shadow hover:shadow-md cursor-pointer sm:min-h-28 sm:gap-3 sm:p-5 ${UNIT_TONES[idx % UNIT_TONES.length]}`}
               >
-                <span className="text-base font-extrabold leading-snug text-indigo-950">{stObj.label}</span>
+                <span className="text-sm font-extrabold leading-snug text-indigo-950 sm:text-base">{stObj.label}</span>
                 <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId, subtopic: stObj.id })} />
               </button>
             </li>
