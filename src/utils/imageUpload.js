@@ -7,7 +7,7 @@ export async function compressAndReadImageFile(file, maxDimension, quality) {
   return uploadMedia(blob, `image.${blob.type === 'image/jpeg' ? 'jpg' : blob.type.split('/')[1]}`);
 }
 
-function compressImage(file, maxDimension = 1200, quality = 0.84) {
+export function compressImage(file, maxDimension = 1200, quality = 0.84) {
   return new Promise((resolve, reject) => {
     if (!file) {
       reject(new Error('No file selected.'));
@@ -110,4 +110,13 @@ export function normalizeExternalUrl(url = '') {
   const trimmed = String(url || '').trim();
   if (!trimmed) return '';
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+// Only web, email and phone links may be opened from saved content, never script or data links
+export function safeUrl(url = '') {
+  const trimmed = String(url || '').trim();
+  if (!trimmed) return '';
+  if (/^(https?:|mailto:|tel:)/i.test(trimmed) || /^\.?\/(?!\/)/.test(trimmed)) return trimmed;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) || trimmed.startsWith('//')) return '';
+  return `https://${trimmed}`;
 }

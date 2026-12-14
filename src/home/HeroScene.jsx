@@ -18,7 +18,6 @@ export default function HeroScene({
   onNavigate,
   onOpenEditor,
   onUpdateHeroImage,
-  onUpdateCvApproval,
 }) {
   const { profile } = data;
   const [status, setStatus] = useState('');
@@ -135,10 +134,7 @@ export default function HeroScene({
         open={cvModalOpen}
         onClose={() => setCvModalOpen(false)}
         profile={profile}
-        approvedEmails={data?.approvedCvEmails || []}
-        approvedCodes={data?.approvedCvCodes || []}
         isProfessor={Boolean(onOpenEditor)}
-        onUpdateApproval={onUpdateCvApproval}
       />
     </section>
   );

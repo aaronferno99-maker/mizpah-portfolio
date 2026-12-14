@@ -13,7 +13,10 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { SUBJECT_FOCUS_GUIDES } from './lmsData';
+import { PAPERS, getPaper, getUnit, placementFields } from './syllabus';
+import FlipbookViewer, { PAGE_EFFECTS } from './FlipbookViewer';
+import { LIT_TOPICS, PAPER1_TOPIC, foldersOf, quizFields } from './quizTopics';
+import { usePdfPages } from './pdfPages';
 import {
   QUESTION_TYPES,
   downloadSampleExcelTemplate,
@@ -78,15 +81,27 @@ function createEmptyQuestion(questionType = 'Direct') {
   };
 }
 
-export default function LmsUploadModal({ open, initialType = 'quiz', onClose, onPublish }) {
+export const DAILY_QUIZ_SIZE = 20;
+
+export default function LmsUploadModal({ open, initialType = 'quiz', allowedTypes, initialPlacement, initialDaily = false, initialQuizPlace, onClose, onPublish }) {
   const dialogRef = useRef(null);
   const [type, setType] = useState(initialType);
   const [paper, setPaper] = useState('Paper 2');
-  const [subject, setSubject] = useState('Literary Theory & Postcolonialism');
+  const [unitId, setUnitId] = useState('p2-u9');
+  const [subtopic, setSubtopic] = useState('Postcolonialism');
+  const unit = getUnit(unitId);
+  const subject = subtopic || unit?.name || 'General';
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [duration, setDuration] = useState('');
   const [timerMinutes, setTimerMinutes] = useState(10);
+  const [examLayout, setExamLayout] = useState(true);
+  const [daily, setDaily] = useState(false);
+  const [qTopic, setQTopic] = useState('british');
+  const [qFolder, setQFolder] = useState('drama');
+  const [pageEffect, setPageEffect] = useState('magazine');
+  const [allowDownload, setAllowDownload] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [releaseMode, setReleaseMode] = useState('now');
   const [releaseAt, setReleaseAt] = useState('');
   const [videoUrl, setVideoUrl] = useState('https://www.youtube.com/watch?v=FWpoERNO9_s');
@@ -113,8 +128,41 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
   const [slideBullet, setSlideBullet] = useState('');
 
   useEffect(() => {
-    setType(initialType);
-  }, [initialType]);
+    if (open) setType(initialType);
+  }, [open, initialType]);
+
+  useEffect(() => {
+    if (!open || !initialQuizPlace) return;
+    setQTopic(initialQuizPlace.topic);
+    setQFolder(initialQuizPlace.folder || foldersOf(initialQuizPlace.topic)[0]?.id || '');
+  }, [open, initialQuizPlace]);
+
+  useEffect(() => {
+    if (!open) return;
+    setDaily(Boolean(initialDaily));
+    if (initialDaily) {
+      setTitle((t) => t || `20-Mark Quiz — ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`);
+    }
+  }, [open, initialDaily]);
+
+  const fillToDailySize = () =>
+    setQuestions((prev) =>
+      prev.length >= DAILY_QUIZ_SIZE
+        ? prev
+        : [...prev, ...Array.from({ length: DAILY_QUIZ_SIZE - prev.length }, () => createEmptyQuestion('Direct'))]
+    );
+
+  const shownTypes = allowedTypes?.length ? UPLOAD_TYPES.filter((t) => allowedTypes.includes(t.id)) : UPLOAD_TYPES;
+  const pdfPreview = usePdfPages(type === 'material' && selectedFile?.file?.type === 'application/pdf' ? selectedFile.file : null, 700);
+
+  useEffect(() => {
+    if (!open || !initialPlacement) return;
+    setPaper(initialPlacement.paper);
+    const firstUnit = getPaper(initialPlacement.paper).units[0];
+    const placedUnit = getUnit(initialPlacement.unitId) ? initialPlacement.unitId : firstUnit.id;
+    setUnitId(placedUnit);
+    setSubtopic(placedUnit === initialPlacement.unitId ? initialPlacement.subtopic || '' : '');
+  }, [open, initialPlacement]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -144,7 +192,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
   };
 
   const handleFileChange = (event) => {
-    const file = event.target.files?.[0];
+    const file = event.target.files?.[0] || event.dataTransfer?.files?.[0];
     if (!file) return;
     const sizeMB = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
     setUploadError('');
@@ -176,6 +224,20 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
 
     const finalType = type === 'import' ? 'quiz' : type;
     const isQuiz = finalType === 'quiz';
+
+    if (isQuiz && daily) {
+      const source = type === 'import' ? importedQuestions : questions;
+      if (source.length !== DAILY_QUIZ_SIZE) {
+        setUploadError(`A 20-mark quiz needs exactly ${DAILY_QUIZ_SIZE} questions. This one has ${source.length}.`);
+        return;
+      }
+      const missing = source.findIndex((q) => !String(q.explanation || '').trim());
+      if (missing !== -1) {
+        setUploadError(`Question ${missing + 1} needs an explanation. Every 20-mark quiz question shows one after it is answered.`);
+        return;
+      }
+      setUploadError('');
+    }
 
     // Upload the chosen file first, so students can open it too
     let previewUrl;
@@ -244,10 +306,8 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
     const newItem = {
       id: `${finalType}-${Date.now()}`,
       type: finalType,
-      paper,
-      subject,
+      ...(isQuiz ? quizFields({ topic: qTopic, folder: qFolder }) : placementFields({ paper, unitId, subtopic })),
       title: title.trim(),
-      module: `${paper} • ${subject}`,
       description:
         description.trim() ||
         `Published by Professor Mizpah R (${paper} — ${subject}) for student revision.`,
@@ -265,6 +325,8 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
       ...(isQuiz
         ? {
             timerMinutes: Number(timerMinutes) || 10,
+            examLayout: daily ? false : examLayout,
+            ...(daily ? { daily: true, publishedOn: new Date().toISOString() } : {}),
             releaseAt: releaseMode === 'scheduled' && releaseAt ? releaseAt : null,
             isLocked: false,
             questions: finalQuestions,
@@ -278,6 +340,8 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
           } : {}),
       ...(finalType === 'material'
         ? {
+            pageEffect,
+            allowDownload,
             fileName: selectedFile?.fileName || `${title.trim().replace(/\s+/g, '_')}.pdf`,
             fileSize: selectedFile?.fileSize || '1.8 MB',
             previewUrl,
@@ -343,9 +407,9 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
         e.preventDefault();
         onClose();
       }}
-      className="clay-dialog max-w-3xl!"
+      className="clay-dialog clay-dialog-full"
     >
-      <div className="p-6 sm:p-8">
+      <div className="mx-auto w-full max-w-6xl p-6 sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-extrabold uppercase tracking-wider text-violet-700">
@@ -366,8 +430,9 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
         </div>
 
         {/* Upload Type Tabs */}
+        {shownTypes.length > 1 && (
         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {UPLOAD_TYPES.map((item) => {
+          {shownTypes.map((item) => {
             const Icon = item.icon;
             const active = type === item.id;
             return (
@@ -387,9 +452,46 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
             );
           })}
         </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {(type === 'quiz' || type === 'import') ? (
           <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="upload-qtopic" className="mb-1 block text-xs font-bold text-indigo-950">
+                Main topic
+              </label>
+              <select
+                id="upload-qtopic"
+                value={qTopic}
+                onChange={(e) => {
+                  setQTopic(e.target.value);
+                  setQFolder(foldersOf(e.target.value)[0]?.id || '');
+                }}
+                className="clay-input"
+              >
+                {[...LIT_TOPICS, PAPER1_TOPIC].map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="upload-qfolder" className="mb-1 block text-xs font-bold text-indigo-950">
+                {qTopic === 'paper1' ? 'Unit' : 'Genre'}
+              </label>
+              <select id="upload-qfolder" value={qFolder} onChange={(e) => setQFolder(e.target.value)} className="clay-input">
+                {foldersOf(qTopic).map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          ) : (
+          <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="upload-paper" className="mb-1 block text-xs font-bold text-indigo-950">
                 UGC-NET Paper
@@ -397,32 +499,63 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
               <select
                 id="upload-paper"
                 value={paper}
-                onChange={(e) => setPaper(e.target.value)}
+                onChange={(e) => {
+                  const nextPaper = e.target.value;
+                  setPaper(nextPaper);
+                  setUnitId(getPaper(nextPaper).units[0].id);
+                  setSubtopic('');
+                }}
                 className="clay-input"
               >
-                <option value="Paper 1">Paper 1 (General Teaching &amp; Research)</option>
-                <option value="Paper 2">Paper 2 (English Literature)</option>
+                {PAPERS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label} ({p.title})
+                  </option>
+                ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="upload-subject" className="mb-1 block text-xs font-bold text-indigo-950">
-                Subject / Focus Area
+              <label htmlFor="upload-unit" className="mb-1 block text-xs font-bold text-indigo-950">
+                Unit / Topic
               </label>
               <select
-                id="upload-subject"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
+                id="upload-unit"
+                value={unitId}
+                onChange={(e) => {
+                  setUnitId(e.target.value);
+                  setSubtopic('');
+                }}
                 className="clay-input"
               >
-                {Object.keys(SUBJECT_FOCUS_GUIDES).map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                {getPaper(paper).units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    Unit {u.numeral}: {u.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="upload-subtopic" className="mb-1 block text-xs font-bold text-indigo-950">
+                Subtopic
+              </label>
+              <select
+                id="upload-subtopic"
+                value={subtopic}
+                onChange={(e) => setSubtopic(e.target.value)}
+                className="clay-input"
+              >
+                <option value="">Whole unit</option>
+                {(unit?.subtopics || []).map((st) => (
+                  <option key={st} value={st}>
+                    {st}
                   </option>
                 ))}
               </select>
             </div>
           </div>
+          )}
 
           <div>
             <label htmlFor="upload-title" className="mb-1 block text-xs font-bold text-indigo-950">
@@ -455,25 +588,45 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
 
           {/* Quiz Timing & Release Controls */}
           {(type === 'quiz' || type === 'import') && (
-            <div className="clay-card-lavender grid gap-4 p-4 sm:grid-cols-3">
+            <div className="clay-card-lavender grid gap-4 p-4 sm:grid-cols-4">
               <div>
-                <label
-                  htmlFor="quiz-timer-mins"
-                  className="mb-1 flex items-center gap-1 text-xs font-extrabold text-indigo-950"
-                >
-                  <Clock className="h-3.5 w-3.5 text-violet-700" aria-hidden="true" />
-                  Quiz Timer (mins)
+                <label htmlFor="quiz-layout" className="mb-1 block text-xs font-extrabold text-indigo-950">
+                  Test layout for students
                 </label>
-                <input
-                  id="quiz-timer-mins"
-                  type="number"
-                  min={1}
-                  max={180}
-                  value={timerMinutes}
-                  onChange={(e) => setTimerMinutes(e.target.value)}
-                  className="clay-input min-h-10! py-1.5! text-sm!"
-                />
+                <select
+                  id="quiz-layout"
+                  value={daily ? 'daily' : examLayout ? 'exam' : 'simple'}
+                  onChange={(e) => {
+                    setDaily(e.target.value === 'daily');
+                    if (e.target.value !== 'daily') setExamLayout(e.target.value === 'exam');
+                  }}
+                  className="clay-input min-h-10! py-1.5! text-xs!"
+                >
+                  <option value="exam">UGC NET exam layout</option>
+                  <option value="simple">Simple layout</option>
+                  <option value="daily">20-mark quiz (chalkboard, {DAILY_QUIZ_SIZE} questions)</option>
+                </select>
               </div>
+              {!daily && (
+              <div>
+                  <label
+                    htmlFor="quiz-timer-mins"
+                    className="mb-1 flex items-center gap-1 text-xs font-extrabold text-indigo-950"
+                  >
+                    <Clock className="h-3.5 w-3.5 text-violet-700" aria-hidden="true" />
+                    Quiz Timer (mins)
+                  </label>
+                  <input
+                    id="quiz-timer-mins"
+                    type="number"
+                    min={1}
+                    max={180}
+                    value={timerMinutes}
+                    onChange={(e) => setTimerMinutes(e.target.value)}
+                    className="clay-input min-h-10! py-1.5! text-sm!"
+                  />
+                </div>
+              )}
 
               <div>
                 <label
@@ -595,10 +748,20 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
           {/* Manual Quiz Builder supporting ALL 6 Formats */}
           {type === 'quiz' && (
             <div className="space-y-3 rounded-2xl bg-violet-50/80 p-4 border border-violet-100">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-extrabold text-indigo-950">
-                  Questions ({questions.length}) — Choose Format per Question
+                  Questions ({questions.length}{daily ? ` of ${DAILY_QUIZ_SIZE}` : ''}) — Choose Format per Question
                 </h3>
+                {daily && questions.length < DAILY_QUIZ_SIZE && (
+                  <button
+                    type="button"
+                    onClick={fillToDailySize}
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow-sm cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Add {DAILY_QUIZ_SIZE - questions.length} more for the 20-mark quiz
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleAddQuestion}
@@ -846,7 +1009,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
                         )
                       )
                     }
-                    placeholder="End-of-quiz explanation for this question..."
+                    placeholder={daily ? 'Explanation shown right after the student answers (required)' : 'End-of-quiz explanation for this question...'}
                     className="clay-input min-h-9! py-1! text-xs!"
                   />
                 </div>
@@ -892,26 +1055,86 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
 
           {/* PDF Flipbook & Clickable Term Builder */}
           {type === 'material' && (
-            <div className="space-y-3 rounded-2xl bg-violet-50/70 p-4 border border-violet-200">
-              <label
-                htmlFor="upload-pdf-file"
-                className="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed border-violet-300 bg-white p-4 text-center"
-              >
-                <UploadCloud className="h-6 w-6 text-violet-600" aria-hidden="true" />
-                <span className="text-xs font-bold text-indigo-950">
-                  {selectedFile
-                    ? `Selected PDF: ${selectedFile.fileName} (${selectedFile.fileSize})`
-                    : 'Upload PDF file (converted into Interactive Flipbook)'}
-                </span>
-                <input
-                  id="upload-pdf-file"
-                  type="file"
-                  accept=".pdf,.doc,.docx,.txt"
-                  onChange={handleFileChange}
-                  className="visually-hidden"
-                />
-              </label>
+            <div className="space-y-4 rounded-2xl border border-violet-200 bg-violet-50/70 p-4">
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="upload-page-effect" className="mb-1 block text-sm font-extrabold text-indigo-950">
+                      Choose the page effect
+                    </label>
+                    <select
+                      id="upload-page-effect"
+                      value={pageEffect}
+                      onChange={(e) => setPageEffect(e.target.value)}
+                      className="clay-input"
+                    >
+                      {PAGE_EFFECTS.map((fx) => (
+                        <option key={fx.id} value={fx.id}>
+                          {fx.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <p className="mb-1 text-sm font-extrabold text-indigo-950">Upload your PDF</p>
+                    <label
+                      htmlFor="upload-pdf-file"
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setDragOver(true);
+                      }}
+                      onDragLeave={() => setDragOver(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setDragOver(false);
+                        handleFileChange(e);
+                      }}
+                      className={`flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed p-6 text-center ${
+                        dragOver ? 'border-emerald-500 bg-emerald-50' : 'border-emerald-300 bg-white'
+                      }`}
+                    >
+                      <span className="text-sm text-slate-600">
+                        {selectedFile ? `${selectedFile.fileName} (${selectedFile.fileSize})` : 'Drag and drop the PDF here'}
+                      </span>
+                      <span className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-extrabold text-white">
+                        <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                        {selectedFile ? 'Choose another PDF' : 'Upload'}
+                      </span>
+                      <input
+                        id="upload-pdf-file"
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        onChange={handleFileChange}
+                        className="visually-hidden"
+                      />
+                    </label>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-bold text-indigo-950">
+                    <input
+                      type="checkbox"
+                      checked={allowDownload}
+                      onChange={(e) => setAllowDownload(e.target.checked)}
+                      className="h-4 w-4 accent-violet-600"
+                    />
+                    Let students download the PDF
+                  </label>
+                </div>
+                <div className="min-w-0">
+                  <FlipbookViewer
+                    pages={pdfPreview.pages}
+                    aspect={pdfPreview.aspect}
+                    effect={pageEffect}
+                    loading={pdfPreview.status === 'loading'}
+                  />
+                  {!selectedFile && (
+                    <p className="mt-2 text-center text-xs text-slate-500">Your PDF appears here with the chosen page effect.</p>
+                  )}
+                </div>
+              </div>
 
+              <details className="rounded-xl bg-white/70 p-3">
+                <summary className="cursor-pointer text-xs font-extrabold text-violet-900">Highlighted terms (optional)</summary>
+                <div className="mt-3 space-y-3">
               <p className="text-xs font-extrabold text-violet-900">
                 Flipbook Interactive Term Popup (wrap term in {'{{Term}}'}):
               </p>
@@ -967,6 +1190,8 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
                   className="clay-input min-h-9! py-1! text-xs! sm:col-span-2"
                 />
               </div>
+                </div>
+              </details>
             </div>
           )}
 
