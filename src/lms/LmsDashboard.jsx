@@ -550,14 +550,16 @@ export default function LmsDashboard({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onBackToPortfolio}
-          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl bg-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/25 cursor-pointer"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Back to Portfolio</span>
-        </button>
+        {isInstructor && (
+          <button
+            type="button"
+            onClick={onBackToPortfolio}
+            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl bg-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/25 cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to Portfolio</span>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -668,6 +670,7 @@ export default function LmsDashboard({
                   className="clay-card inline-flex h-11 items-center gap-2 rounded-full! px-3.5 text-xs font-bold text-indigo-950 hover:bg-violet-50 cursor-pointer"
                 >
                   <LogOut className="h-4 w-4 text-violet-700" aria-hidden="true" />
+                  <span className="sm:hidden">Sign out</span>
                   <span className="hidden sm:inline">Switch / Sign Out</span>
                 </button>
 
