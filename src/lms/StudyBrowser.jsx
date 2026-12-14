@@ -46,6 +46,7 @@ function CountLine({ counts }) {
 export default function StudyBrowser({
   initialPaper = 'Paper 2',
   initialSection = 'quizzes',
+  lockPaper = false,
   contents,
   flashcards,
   isInstructor,
@@ -109,7 +110,8 @@ export default function StudyBrowser({
 
   return (
     <section aria-labelledby="study-heading" className="min-w-0">
-      {/* Paper switch */}
+      {/* Paper switch, only where both papers share a page */}
+      {!lockPaper && (
       <div className="flex flex-wrap items-center gap-2">
         {PAPERS.map((p) => (
           <button
@@ -128,9 +130,11 @@ export default function StudyBrowser({
           </button>
         ))}
       </div>
+      )}
 
       {/* Breadcrumb */}
-      <nav aria-label="Topic path" className="mt-5">
+      <nav aria-label="Topic path" className={lockPaper ? '' : 'mt-5'}>
+        {unit && (
         <ol className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-slate-500">
           <li>
             <button type="button" onClick={() => openUnit('')} className="rounded-md px-1 hover:text-violet-700 cursor-pointer">
@@ -159,6 +163,7 @@ export default function StudyBrowser({
             </>
           )}
         </ol>
+        )}
         <h2 id="study-heading" className="mt-1 text-2xl font-extrabold tracking-tight text-indigo-950 sm:text-3xl">
           {atLeaf ? subtopic || unit.name : unit ? unit.name : `${paper}: ${paperInfo.title}`}
         </h2>
