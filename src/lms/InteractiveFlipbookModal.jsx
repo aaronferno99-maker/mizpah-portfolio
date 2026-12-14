@@ -89,14 +89,14 @@ export default function InteractiveFlipbookModal({ item, isInstructor, onClose, 
       }}
       className="clay-dialog clay-dialog-full"
     >
-      <div className="mx-auto w-full max-w-7xl p-4 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-0.5 text-xs font-extrabold text-violet-800">
+      <div className="w-full px-3 pt-3 pb-6 sm:px-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-violet-100 px-3 py-0.5 text-xs font-extrabold text-violet-800 sm:inline-flex">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              Flipbook • {item.paper}
+              {item.paper}
             </span>
-            <h2 id="flipbook-dialog-title" className="mt-2 text-xl font-extrabold text-indigo-950 sm:text-2xl">
+            <h2 id="flipbook-dialog-title" className="truncate text-lg font-extrabold text-indigo-950 sm:text-xl">
               {item.title}
             </h2>
           </div>
@@ -117,6 +117,20 @@ export default function InteractiveFlipbookModal({ item, isInstructor, onClose, 
                 </select>
               </label>
             )}
+            {!isInstructor && (
+              <button
+                type="button"
+                onClick={() => {
+                  playSuccessChord();
+                  onCompleteItem(item, null);
+                  onClose();
+                }}
+                className="clay-pill-purple inline-flex h-10 items-center gap-2 px-4 text-sm font-extrabold cursor-pointer"
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                Mark as studied
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -133,13 +147,16 @@ export default function InteractiveFlipbookModal({ item, isInstructor, onClose, 
             This PDF could not be opened. Please check your connection and try again.
           </p>
         ) : (
+          <div className="h-[calc(100dvh-5rem)]">
           <FlipbookViewer
+            fill
             pages={pages}
             effect={effect}
             aspect={aspect}
             loading={usingPdf && pdf.status === 'loading'}
             downloadUrl={item.allowDownload ? item.previewUrl : undefined}
           />
+          </div>
         )}
 
         {terms.length > 0 && (
@@ -188,22 +205,6 @@ export default function InteractiveFlipbookModal({ item, isInstructor, onClose, 
           </section>
         )}
 
-        {!isInstructor && (
-          <div className="mt-5 flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                playSuccessChord();
-                onCompleteItem(item, null);
-                onClose();
-              }}
-              className="clay-pill-purple inline-flex h-11 items-center gap-2 px-5 text-sm font-extrabold cursor-pointer"
-            >
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              Mark as studied
-            </button>
-          </div>
-        )}
       </div>
     </dialog>
   );
