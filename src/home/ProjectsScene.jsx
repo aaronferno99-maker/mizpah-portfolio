@@ -1,6 +1,5 @@
 import { ArrowRight } from 'lucide-react';
 import { papersByYear } from './homeData';
-import { safeUrl } from '../utils/imageUpload';
 
 const youtubeId = (url = '') => url.match(/(?:youtu\.be\/|[?&]v=)([\w-]{11})/)?.[1];
 
@@ -121,7 +120,7 @@ export default function ProjectsScene({ data, onNavigate }) {
               <p className="project-place">{project.institution}</p>
               <p className="project-text">{project.description}</p>
               {/^https?:/.test(project.link || '') ? (
-                <a className="pill-button" href={safeUrl(project.link)} target="_blank" rel="noopener noreferrer">
+                <a className="pill-button" href={project.link} target="_blank" rel="noopener noreferrer">
                   <span className="pill-dot" aria-hidden="true">
                     <ArrowRight />
                   </span>

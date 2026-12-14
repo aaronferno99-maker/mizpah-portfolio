@@ -13,8 +13,7 @@ import {
   UserCheck,
   UserPlus,
 } from 'lucide-react';
-import { signIn, signOut, signUpStudent } from './lmsApi';
-import TwoStepCheck from '../components/TwoStepCheck';
+import { signIn, signUpStudent } from './lmsApi';
 import { TAMIL_NADU_DISTRICTS } from '../data/districts';
 
 export default function LmsLogin({
@@ -30,7 +29,6 @@ export default function LmsLogin({
   const [district, setDistrict] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
-  const [twoStep, setTwoStep] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const isSignUp = role === 'student' && studentMode === 'register';
@@ -61,11 +59,6 @@ export default function LmsLogin({
       const result = await signIn({ email: email.trim(), password, role });
       if (result.user) {
         onLogin(result.user);
-        return;
-      }
-      if (result.twoStep) {
-        setPassword('');
-        setTwoStep(result);
         return;
       }
       setStatusMsg({ type: result.pending ? 'pending' : 'error', text: result.message });
@@ -248,21 +241,6 @@ export default function LmsLogin({
               </div>
             )}
 
-            {twoStep ? (
-              <div className="text-indigo-950">
-                <TwoStepCheck
-                  step={twoStep}
-                  onDone={onLogin}
-                  onCancel={() => {
-                    signOut();
-                    setTwoStep(null);
-                  }}
-                  inputClassName="clay-input text-center font-mono text-lg tracking-[0.3em]"
-                  buttonClassName="clay-pill-purple min-h-12 w-full px-6 py-3 text-sm font-extrabold cursor-pointer"
-                  mutedStyle={{ color: '#475569' }}
-                />
-              </div>
-            ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {isSignUp && (
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -444,7 +422,6 @@ export default function LmsLogin({
                 </span>
               </button>
             </form>
-            )}
 
           </div>
         </motion.div>

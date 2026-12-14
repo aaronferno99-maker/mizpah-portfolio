@@ -51,7 +51,7 @@ export default function InteractivePptModal({ item, onClose, onCompleteItem }) {
   }, [item]);
 
   if (!item) {
-    return <dialog ref={dialogRef} className="clay-dialog clay-dialog-full" />;
+    return <dialog ref={dialogRef} className="clay-dialog" />;
   }
 
   const current = slides[slideIdx] || slides[0];
@@ -99,9 +99,9 @@ export default function InteractivePptModal({ item, onClose, onCompleteItem }) {
         stopSpeech();
         onClose();
       }}
-      className="clay-dialog clay-dialog-full"
+      className="clay-dialog max-w-3xl!"
     >
-      <div className="mx-auto w-full max-w-6xl p-6 sm:p-8">
+      <div className="p-6 sm:p-8">
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

@@ -8,16 +8,28 @@ import {
   BookOpen,
   Check,
   ClipboardCheck,
+  Clock,
   Crown,
   Edit3,
+  FileSpreadsheet,
+  FileText,
+  Flame,
   Home,
   Layers,
+  Lock,
   LogOut,
   Menu,
+  Play,
+  Plus,
+  Presentation,
   Search,
+  Sparkles,
   Target,
+  Trash2,
+  Unlock,
   Upload,
   UserCheck,
+  Users,
   Video,
   X,
 } from 'lucide-react';
@@ -25,55 +37,51 @@ import LmsCharts from './LmsCharts';
 import LmsNotificationBar, { LmsNotificationDrawer } from './LmsNotificationBar';
 import LmsUploadModal from './LmsUploadModal';
 import QuizPlayerModal from './QuizPlayerModal';
-import { DailyQuizModal, isDailyQuiz } from './DailyQuiz';
-import QuizBrowser from './QuizBrowser';
-import { quizPlace } from './quizTopics';
-import StudyBrowser from './StudyBrowser';
-import { isPublished, placeItem, placementFields } from './syllabus';
-import { compressImage } from '../utils/imageUpload';
+import FlashcardStudio from './FlashcardStudio';
+import TopicGrid, { groupByTopic } from './TopicGrid';
 import InteractivePptModal from './InteractivePptModal';
 import InteractiveFlipbookModal from './InteractiveFlipbookModal';
 import StudentOverviewLanding from './StudentOverviewLanding';
+import AnalysisPortal from './AnalysisPortal';
+import SyllabusCategoryBar from './SyllabusCategoryBar';
+import { UGC_NET_SEED_CONTENTS, UGC_NET_SEED_FLASHCARDS } from './ugcNetSyllabus';
 import { computeLevelFromScore, diagnoseStudentSubjects } from './lmsData';
 
 const SIDEBAR_ITEMS = [
-  { id: 'dashboard', label: 'Overview', short: 'Home', icon: Home },
-  { id: 'paper1', label: 'Paper 1', icon: BookOpen },
-  { id: 'paper2', label: 'Paper 2', icon: BookOpen },
+  { id: 'dashboard', label: 'Overview', icon: Home },
   { id: 'quizzes', label: 'Quizzes', icon: ClipboardCheck },
-  { id: 'flashcards', label: 'Flashcards', short: 'Cards', icon: Layers },
-  { id: 'analysis', label: 'Analysis', short: 'Progress', icon: BarChart3 },
+  { id: 'flashcards', label: 'Revision', icon: Layers },
+  { id: 'materials', label: 'Materials & Videos', icon: BookOpen },
+  { id: 'analysis', label: 'Analysis', icon: BarChart3 },
 ];
 
+const TOP_SECTION_TABS = [
+  { id: 'dashboard', label: 'Overview', icon: Home },
+  { id: 'quizzes', label: 'Quizzes', icon: ClipboardCheck },
+  { id: 'flashcards', label: 'Revision', icon: Layers },
+  { id: 'materials', label: 'Materials & Videos', icon: BookOpen },
+  { id: 'analysis', label: 'Analysis', icon: BarChart3 },
+];
 
-// Which kinds of content each study page shows
-const STUDY_TABS = {
-  paper1: { paper: 'Paper 1', sections: ['materials', 'videos'] },
-  paper2: { paper: 'Paper 2', sections: ['materials', 'videos'] },
-  flashcards: { sections: ['flashcards'] },
-};
-
-const UPLOAD_TYPES_FOR = {
-  quizzes: ['quiz', 'import'],
-  materials: ['material', 'ppt'],
-  videos: ['video'],
-};
-
-const START_VIEW = { nav: 'dashboard', paper: 'Paper 2', unitId: '', subtopic: null, section: 'quizzes', qTopic: '', qFolder: '', qKind: 'quizzes', open: null };
-
-function sectionFor(item) {
-  if (item.type === 'quiz') return 'quizzes';
-  if (item.type === 'video') return 'videos';
-  return 'materials';
-}
-
-const PHOTO_KEY = (email) => `mizpah_lms_photo_${(email || '').toLowerCase()}`;
+const CONTENT_FILTERS = [
+  { id: 'all', label: 'All Materials & Videos' },
+  { id: 'material', label: 'PDF Flipbooks' },
+  { id: 'ppt', label: 'Interactive PPT' },
+  { id: 'video', label: 'YouTube Videos' },
+];
 
 function getGreeting() {
   const hr = new Date().getHours();
   if (hr < 12) return 'Good Morning';
   if (hr < 17) return 'Good Afternoon';
   return 'Good Evening';
+}
+
+function getContentBadgeStyle(type) {
+  if (type === 'quiz') return { bg: 'linear-gradient(135deg, #f472b6, #db2777)', icon: ClipboardCheck };
+  if (type === 'video') return { bg: 'linear-gradient(135deg, #60a5fa, #2563eb)', icon: Video };
+  if (type === 'ppt') return { bg: 'linear-gradient(135deg, #fb923c, #ea580c)', icon: Presentation };
+  return { bg: 'linear-gradient(135deg, #a78bfa, #7c3aed)', icon: FileText };
 }
 
 export default function LmsDashboard({
@@ -87,28 +95,24 @@ export default function LmsDashboard({
   onOpenPortfolioEditor,
 }) {
   const isInstructor = user.role === 'instructor';
-  // Where the person is in the portal. Every change is a browser history entry, so Back stays in the portal.
-  const [view, setView] = useState(() => window.history.state?.lmsView || START_VIEW);
-  const viewRef = useRef(view);
-  viewRef.current = view;
-  const activeNav = view.nav;
+  const [activeNav, setActiveNav] = useState('dashboard');
+  const [paperFilter, setPaperFilter] = useState('All'); // 'All' | 'Paper 1' | 'Paper 2'
+  const [contentFilter, setContentFilter] = useState('all');
+  const [topicFilter, setTopicFilter] = useState('');
+  const [subtopicFilter, setSubtopicFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
-  const [uploadModal, setUploadModal] = useState({ open: false, type: 'quiz', placement: null, allowedTypes: null });
-  const [photo, setPhoto] = useState(() => {
-    try {
-      return localStorage.getItem(PHOTO_KEY(user.email)) || '';
-    } catch {
-      return '';
-    }
-  });
-  const [photoError, setPhotoError] = useState('');
+  const [uploadModal, setUploadModal] = useState({ open: false, type: 'quiz' });
+  const [activePlayerItem, setActivePlayerItem] = useState(null);
+  const [activePptItem, setActivePptItem] = useState(null);
+  const [activeFlipbookItem, setActiveFlipbookItem] = useState(null);
   const [selectedStudentId, setSelectedStudentId] = useState(
     lmsState.students[0]?.id || ''
   );
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const mobileDrawerRef = useRef(null);
+  const flashcardsSectionRef = useRef(null);
 
   useEffect(() => {
     const dialog = mobileDrawerRef.current;
@@ -138,62 +142,76 @@ export default function LmsDashboard({
     [lmsState.notifications]
   );
 
-  const goTo = (patch, { replace = false } = {}) => {
-    const next = { ...viewRef.current, ...patch };
-    const state = { ...(window.history.state || {}), lmsView: next };
-    if (replace) window.history.replaceState(state, '');
-    else window.history.pushState(state, '');
-    viewRef.current = next;
-    setView(next);
-  };
-
-  useEffect(() => {
-    window.history.replaceState({ ...(window.history.state || {}), lmsView: viewRef.current }, '');
-    const onPop = (e) => setView(e.state?.lmsView || START_VIEW);
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-
   const handleSelectNav = (navId, nextPaper) => {
+    setActiveNav(navId);
     setMobileSidebarOpen(false);
-    const preset = STUDY_TABS[navId];
-    const paper =
-      preset?.paper || (nextPaper === 'Paper 1' || nextPaper === 'Paper 2' ? nextPaper : viewRef.current.paper);
-    goTo({ nav: navId, paper, unitId: '', subtopic: null, section: preset?.sections[0] || 'quizzes', qTopic: '', qFolder: '', open: null });
+    if (nextPaper) setPaperFilter(nextPaper);
+    setTopicFilter('');
+    setSubtopicFilter('');
+    if (navId === 'quizzes') setContentFilter('quiz');
+    else if (navId === 'materials') setContentFilter('all');
+    else if (navId === 'dashboard') setContentFilter('all');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Opened content is part of the history too, so Back closes it
-  const openItemId = view.open;
-  const liveOpenItem = lmsState.contents.find((c) => c.id === openItemId) || null;
-  const quizSnapshot = useRef(null);
-  if (!liveOpenItem || liveOpenItem.type !== 'quiz') quizSnapshot.current = null;
-  else if (quizSnapshot.current?.id !== liveOpenItem.id) quizSnapshot.current = liveOpenItem;
-  const openQuiz = liveOpenItem?.type === 'quiz' ? quizSnapshot.current : null;
-  const activeDailyItem = isDailyQuiz(openQuiz) ? openQuiz : null;
-  const activePlayerItem = openQuiz && !activeDailyItem ? openQuiz : liveOpenItem?.type === 'video' ? liveOpenItem : null;
-  const activePptItem = liveOpenItem?.type === 'ppt' ? liveOpenItem : null;
-  const activeFlipbookItem = liveOpenItem?.type === 'material' ? liveOpenItem : null;
+  const mergedContents = useMemo(() => {
+    const existing = lmsState.contents || [];
+    const existingIds = new Set(existing.map((c) => c.id));
+    const missing = UGC_NET_SEED_CONTENTS.filter((c) => !existingIds.has(c.id));
+    return missing.length ? [...existing, ...missing] : existing;
+  }, [lmsState.contents]);
 
-  const closeContent = () => {
-    if (window.history.state?.lmsView?.open) window.history.back();
-    else goTo({ open: null }, { replace: true });
-  };
+  const mergedFlashcards = useMemo(() => {
+    const existing = lmsState.flashcards || [];
+    const existingIds = new Set(existing.map((c) => c.id));
+    const missing = UGC_NET_SEED_FLASHCARDS.filter((c) => !existingIds.has(c.id));
+    return missing.length ? [...existing, ...missing] : existing;
+  }, [lmsState.flashcards]);
 
-  const handlePhotoChange = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    setPhotoError('');
-    try {
-      const dataUrl = await compressImage(file, 320, 0.85);
-      localStorage.setItem(PHOTO_KEY(user.email), dataUrl);
-      setPhoto(dataUrl);
-    } catch (err) {
-      setPhotoError(err?.message || 'That photo could not be used.');
-    }
-  };
+  const quizTopics = useMemo(
+    () =>
+      groupByTopic(
+        mergedContents.filter(
+          (c) => c.type === 'quiz' && (paperFilter === 'All' || c.paper === paperFilter)
+        )
+      ),
+    [mergedContents, paperFilter]
+  );
+  const quizTopic = quizTopics.some((t) => t.name === topicFilter) ? topicFilter : '';
 
+  const filteredContents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return mergedContents.filter((item) => {
+      if (paperFilter !== 'All' && item.paper !== paperFilter) return false;
+      if (activeNav === 'quizzes' && item.type !== 'quiz') return false;
+      if (activeNav === 'quizzes' && quizTopic && (item.subject || 'General') !== quizTopic) return false;
+      if (activeNav === 'materials') {
+        if (item.type === 'quiz') return false;
+        if (contentFilter !== 'all' && item.type !== contentFilter) return false;
+        if (topicFilter && (item.subject || 'General') !== topicFilter) return false;
+      }
+      if (
+        subtopicFilter &&
+        item.subtopic !== subtopicFilter &&
+        !String(item.description || '').toLowerCase().includes(subtopicFilter.toLowerCase()) &&
+        !String(item.title || '').toLowerCase().includes(subtopicFilter.toLowerCase())
+      ) {
+        return false;
+      }
+      if (
+        q &&
+        !item.title.toLowerCase().includes(q) &&
+        !(item.module || '').toLowerCase().includes(q) &&
+        !(item.subject || '').toLowerCase().includes(q) &&
+        !(item.description || '').toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [activeNav, contentFilter, mergedContents, paperFilter, quizTopic, searchQuery, subtopicFilter, topicFilter]);
+
+  const quizCount = lmsState.contents.filter((c) => c.type === 'quiz').length;
   const videoCount = lmsState.contents.filter((c) => c.type === 'video').length;
   const docCount = lmsState.contents.filter((c) => c.type === 'material' || c.type === 'ppt').length;
   const pendingCount = lmsState.pendingStudents?.length || 0;
@@ -205,63 +223,10 @@ export default function LmsDashboard({
     );
   }, [lmsState.students]);
 
-  const handleMoveContent = (itemId, place) => {
-    onUpdateState((prev) => ({
-      ...prev,
-      contents: prev.contents.map((c) => (c.id === itemId ? { ...c, ...placementFields(place) } : c)),
-    }));
-  };
-
-  const handleOpenContent = (item) => goTo({ open: item.id });
-
-  const handleSetQuizLayout = (quizId, examLayout) => {
-    onUpdateState((prev) => ({
-      ...prev,
-      contents: prev.contents.map((c) => (c.id === quizId ? { ...c, examLayout } : c)),
-    }));
-  };
-
-  const handleSetPageEffect = (itemId, pageEffect) => {
-    onUpdateState((prev) => ({
-      ...prev,
-      contents: prev.contents.map((c) => (c.id === itemId ? { ...c, pageEffect } : c)),
-    }));
-  };
-
-  // A notification opens the quiz, flipbook, video or flashcards it is about
-  const handleOpenNotification = (n) => {
-    setNotifOpen(false);
-    onUpdateState((prev) => ({
-      ...prev,
-      notifications: prev.notifications.map((x) => (x.id === n.id ? { ...x, unread: false } : x)),
-    }));
-    const quoted = (n.message || '').match(/"([^"]+)"/)?.[1];
-    const item =
-      (n.target?.type === 'content' && lmsState.contents.find((c) => c.id === n.target.id)) ||
-      (quoted && lmsState.contents.find((c) => c.title === quoted)) ||
-      null;
-    if (item) {
-      if (item.type === 'quiz') {
-        const qp = quizPlace(item);
-        goTo({ nav: 'quizzes', qTopic: qp.topic, qFolder: qp.folder, qKind: isDailyQuiz(item) ? 'twenty' : 'quizzes', open: item.id });
-        return;
-      }
-      const place = placeItem(item);
-      const nav = place.paper === 'Paper 1' ? 'paper1' : 'paper2';
-      goTo({ nav, paper: place.paper, unitId: place.unitId, subtopic: place.subtopic, section: sectionFor(item), open: item.id });
-      return;
-    }
-    if (n.target?.type === 'flashcards' || n.kind === 'flashcard') {
-      const t = n.target || {};
-      goTo({
-        nav: 'flashcards',
-        paper: t.paper || viewRef.current.paper,
-        unitId: t.unitId || '',
-        subtopic: t.unitId ? t.subtopic || '' : null,
-        section: 'flashcards',
-        open: null,
-      });
-    }
+  const handleOpenContent = (item) => {
+    if (item.type === 'ppt') setActivePptItem(item);
+    else if (item.type === 'material') setActiveFlipbookItem(item);
+    else setActivePlayerItem(item);
   };
 
   const handlePublishContent = (newItem) => {
@@ -271,7 +236,6 @@ export default function LmsDashboard({
       message: `${user.name} published "${newItem.title}" to Student Portal.`,
       time: 'Just now',
       kind: newItem.type,
-      target: { type: 'content', id: newItem.id },
       unread: true,
     };
     onUpdateState((prev) => ({
@@ -331,6 +295,28 @@ export default function LmsDashboard({
         nextSubjectScores[item.subject] = Math.round((prevSubj + quizPct) / 2);
       }
 
+      const correctCount =
+        quizPct !== null && quizPct !== undefined
+          ? Math.round(((item.questions?.length || 1) * quizPct) / 100)
+          : 0;
+      const newHistoryEntry =
+        quizPct !== null && quizPct !== undefined
+          ? [
+              {
+                itemId: item.id,
+                title: item.title,
+                subject: item.subject || 'Paper 2',
+                pct: quizPct,
+                correctCount,
+                totalQuestions: item.questions?.length || 1,
+                is20Mark:
+                  (item.questions?.length || 0) === 20 || /20[-\s]?mark/i.test(item.title || ''),
+                dateIso: new Date().toISOString().slice(0, 10),
+              },
+              ...(baseStudent.quizHistory || []),
+            ].slice(0, 100)
+          : baseStudent.quizHistory || [];
+
       const updatedStudent = {
         ...baseStudent,
         progress: newProgress,
@@ -339,6 +325,7 @@ export default function LmsDashboard({
         levelNumber,
         completedIds: Array.from(completedSet),
         subjectScores: nextSubjectScores,
+        quizHistory: newHistoryEntry,
         quizResults:
           quizPct !== null && quizPct !== undefined
             ? {
@@ -346,7 +333,7 @@ export default function LmsDashboard({
                 [item.id]: {
                   pct: quizPct,
                   score: quizPct,
-                  correctCount: Math.round(((item.questions?.length || 1) * quizPct) / 100),
+                  correctCount,
                   total: item.questions?.length || 1,
                   answers: answersMap,
                   date: 'Just now',
@@ -381,37 +368,10 @@ export default function LmsDashboard({
     });
   };
 
-  const handlePublishFlashcards = (ids) => {
-    if (!ids.length) return;
-    const idSet = new Set(ids);
-    onUpdateState((prev) => {
-      const published = (prev.flashcards || []).filter((c) => idSet.has(c.id));
-      const topic = published[0]?.subtopic || published[0]?.subject || 'revision';
-      return {
-        ...prev,
-        flashcards: (prev.flashcards || []).map((c) => (idSet.has(c.id) ? { ...c, published: true } : c)),
-        notifications: [
-          {
-            id: `notif-${Date.now()}`,
-            title: 'New Flashcards Published',
-            message: `${published.length} new flashcard${published.length === 1 ? '' : 's'} for ${topic}.`,
-            target: published[0]
-              ? { type: 'flashcards', ...(({ paper, unitId, subtopic }) => ({ paper, unitId: unitId === 'other' ? '' : unitId, subtopic }))(placeItem(published[0])) }
-              : undefined,
-            time: 'Just now',
-            kind: 'flashcard',
-            unread: true,
-          },
-          ...prev.notifications,
-        ],
-      };
-    });
-  };
-
   const handleAddFlashcard = (newCard) => {
     onUpdateState((prev) => ({
       ...prev,
-      flashcards: [newCard, ...(prev.flashcards || [])],
+      flashcards: [...(prev.flashcards || []), newCard],
       // A blank row is announced by nobody until it is filled in
       notifications: !newCard.keyword ? prev.notifications : [
         {
@@ -440,6 +400,17 @@ export default function LmsDashboard({
     onUpdateState((prev) => ({
       ...prev,
       flashcards: (prev.flashcards || []).filter((c) => c.id !== cardId),
+    }));
+  };
+
+  const handleUpdateFlashcardSet = (flashcardSet) => {
+    onUpdateState((prev) => ({ ...prev, flashcardSet }));
+  };
+
+  const handleClearAllFlashcards = () => {
+    onUpdateState((prev) => ({
+      ...prev,
+      flashcards: [],
     }));
   };
 
@@ -495,20 +466,13 @@ export default function LmsDashboard({
     <div className="flex h-full flex-col justify-between p-5">
       <div>
         <div className="flex flex-col items-center text-center">
-          <div className="h-18 w-18 overflow-hidden rounded-full border-4 border-white/60 bg-white shadow-lg">
+          <div className="h-18 w-18 overflow-hidden rounded-full border-4 border-white/60 shadow-lg">
             <img
-              src={isInstructor ? './lms-avatar.jpg' : photo || './lms-student-placeholder.svg'}
-              alt={isInstructor || photo ? user.name : 'No photo yet'}
+              src="./lms-avatar.jpg"
+              alt={user.name}
               className="h-full w-full object-cover"
             />
           </div>
-          {!isInstructor && (
-            <label className="mt-2 cursor-pointer rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white hover:bg-white/30">
-              {photo ? 'Change photo' : 'Upload your photo'}
-              <input type="file" accept="image/*" onChange={handlePhotoChange} className="visually-hidden" />
-            </label>
-          )}
-          {photoError && <p role="alert" className="mt-1 text-[11px] font-bold text-rose-100">{photoError}</p>}
           <p className="mt-3 text-lg font-extrabold text-white">
             Hi, {user.firstName}! <span aria-hidden="true">👋</span>
           </p>
@@ -548,34 +512,49 @@ export default function LmsDashboard({
             <Crown className="h-5 w-5 text-amber-600" aria-hidden="true" />
           </div>
           <p className="text-xs font-extrabold text-indigo-950">
-            {isInstructor ? 'Student approvals' : `${currentStudent?.level || 'Proficient'} Tier`}
+            {isInstructor ? 'Excel / Word Import' : `${currentStudent?.level || 'Proficient'} Tier`}
           </p>
           <p className="mt-1 text-[11px] leading-snug text-slate-600">
             {isInstructor
               ? `${pendingCount} pending student approval${pendingCount === 1 ? '' : 's'}`
               : `Focus: ${diagnosis.weakestSubject}`}
           </p>
+          {isInstructor ? (
+            <button
+              type="button"
+              onClick={() => setUploadModal({ open: true, type: 'import' })}
+              className="clay-pill-peach mt-3 w-full py-2 text-xs font-extrabold cursor-pointer"
+            >
+              + Upload Test File
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setActiveNav('flashcards')}
+              className="clay-pill-peach mt-3 w-full py-2 text-xs font-extrabold cursor-pointer"
+            >
+              Revise Keywords
+            </button>
+          )}
         </div>
 
-        {isInstructor && (
-          <button
-            type="button"
-            onClick={onBackToPortfolio}
-            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl bg-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/25 cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to Portfolio</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onBackToPortfolio}
+          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl bg-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/25 cursor-pointer"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Back to Portfolio</span>
+        </button>
       </div>
     </div>
   );
 
   return (
-    <div className="lms-canvas">
-      <div>
-        <div className="grid min-h-dvh lg:grid-cols-[250px_minmax(0,1fr)]">
-          <aside className="clay-sidebar sticky top-0 hidden h-dvh overflow-y-auto rounded-none! lg:block">
+    <div className="lms-canvas px-3 py-4 sm:px-6 sm:py-6">
+      <div className="clay-shell mx-auto max-w-[1360px] p-3 sm:p-5">
+        <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
+          <aside className="clay-sidebar hidden lg:block">
             <SidebarContent />
           </aside>
 
@@ -601,7 +580,7 @@ export default function LmsDashboard({
             </div>
           </dialog>
 
-          <div className="min-w-0 space-y-5 px-4 pt-4 pb-28 sm:px-8 sm:py-7 lg:pb-7">
+          <div className="min-w-0 space-y-5">
             {/* Top Bar */}
             <header className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -614,7 +593,7 @@ export default function LmsDashboard({
                   <Menu className="h-5 w-5 text-violet-700" aria-hidden="true" />
                 </button>
                 <div>
-                  <h1 className="text-xl font-extrabold tracking-tight text-indigo-950 sm:text-2xl">
+                  <h1 className="text-2xl font-extrabold tracking-tight text-indigo-950">
                     {isInstructor ? 'Professor Portal' : 'Student Portal'}
                   </h1>
                 </div>
@@ -677,7 +656,6 @@ export default function LmsDashboard({
                   className="clay-card inline-flex h-11 items-center gap-2 rounded-full! px-3.5 text-xs font-bold text-indigo-950 hover:bg-violet-50 cursor-pointer"
                 >
                   <LogOut className="h-4 w-4 text-violet-700" aria-hidden="true" />
-                  <span className="sm:hidden">Sign out</span>
                   <span className="hidden sm:inline">Switch / Sign Out</span>
                 </button>
 
@@ -690,11 +668,129 @@ export default function LmsDashboard({
                     onMarkAllRead={handleMarkAllRead}
                     onDismiss={handleDismissNotif}
                     onSendBroadcast={handleBroadcast}
-                    onOpen={handleOpenNotification}
                   />
                 </AnimatePresence>
               </div>
             </header>
+
+            {/* Top Separate Landing Page Buttons (Overview, Quizzes, Flashcards, Materials & Videos, Analysis) */}
+            <div className="clay-card flex flex-col gap-3 px-4 py-3.5">
+              <div
+                role="tablist"
+                aria-label="Portal sections"
+                className="flex flex-wrap items-center justify-between gap-2"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  {TOP_SECTION_TABS.map((tab) => {
+                    const Icon = tab.icon;
+                    const active = activeNav === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => handleSelectNav(tab.id)}
+                        className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold transition-all cursor-pointer sm:px-5 sm:text-sm ${
+                          active
+                            ? 'clay-pill-purple text-white'
+                            : 'bg-violet-50 text-indigo-950 hover:bg-violet-100'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>{tab.label}</span>
+                        {tab.id === 'quizzes' && (
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${
+                              active ? 'bg-white/25 text-white' : 'bg-white text-violet-800'
+                            }`}
+                          >
+                            {quizCount}
+                          </span>
+                        )}
+                        {tab.id === 'flashcards' && (
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${
+                              active ? 'bg-white/25 text-white' : 'bg-white text-violet-800'
+                            }`}
+                          >
+                            {lmsState.flashcards?.length || 0}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeNav !== 'dashboard' && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectNav('dashboard')}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-bold text-indigo-950 hover:bg-slate-200 cursor-pointer"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Back to Hero &amp; Roadmap</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Paper 1 & Paper 2 Buttons (Visible inside dedicated Quizzes, Flashcards & Materials pages) */}
+              {(activeNav === 'quizzes' ||
+                activeNav === 'flashcards' ||
+                activeNav === 'materials') && (
+                <div
+                  role="group"
+                  aria-label="Paper selection"
+                  className="flex flex-wrap items-center justify-between gap-2 border-t border-violet-100 pt-3"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-violet-800">
+                      Exam Paper:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPaperFilter('Paper 1')}
+                      aria-pressed={paperFilter === 'Paper 1'}
+                      className={`min-h-9 rounded-full px-4 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
+                        paperFilter === 'Paper 1'
+                          ? 'clay-pill-peach text-white'
+                          : 'bg-violet-50 text-indigo-950 hover:bg-violet-100'
+                      }`}
+                    >
+                      Paper 1 (Teaching &amp; Research)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaperFilter('Paper 2')}
+                      aria-pressed={paperFilter === 'Paper 2'}
+                      className={`min-h-9 rounded-full px-4 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
+                        paperFilter === 'Paper 2'
+                          ? 'clay-pill-peach text-white'
+                          : 'bg-violet-50 text-indigo-950 hover:bg-violet-100'
+                      }`}
+                    >
+                      Paper 2 (English Literature)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaperFilter('All')}
+                      aria-pressed={paperFilter === 'All'}
+                      className={`min-h-9 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                        paperFilter === 'All'
+                          ? 'bg-indigo-950 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      All Papers
+                    </button>
+                  </div>
+
+                  <span className="text-xs font-bold text-slate-500">
+                    Showing: {paperFilter === 'All' ? 'Paper 1 & Paper 2' : paperFilter}
+                  </span>
+                </div>
+              )}
+            </div>
 
             {/* ============================================================
                 FRONT OVERVIEW LANDING PAGE (Motivational Hero + NET/SET Strategy + Motion Roadmap)
@@ -706,6 +802,8 @@ export default function LmsDashboard({
                   isInstructor={isInstructor}
                   currentStudent={currentStudent}
                   pendingCount={pendingCount}
+                  onNavigate={handleSelectNav}
+                  onOpenUpload={(uploadType) => setUploadModal({ open: true, type: uploadType })}
                 />
 
                 {/* Professor Pending Student Login Approvals Panel */}
@@ -778,344 +876,316 @@ export default function LmsDashboard({
             )}
 
             {/* ============================================================
-                ANALYSIS VIEW (Only opens when user clicks "Analysis")
+                ANALYSIS VIEW (Simplified: Daily, Weekly, Subject-Wise, Motivation)
                 ============================================================ */}
             {activeNav === 'analysis' && (
-              <div className="space-y-5">
-                {currentStudent && (
-                  <section
-                    aria-labelledby="individual-diagnosis-heading"
-                    className="clay-card min-w-0 p-5 sm:p-6"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <h3
-                          id="individual-diagnosis-heading"
-                          className="text-base font-extrabold text-indigo-950"
-                        >
-                          Individual Progress &amp; Weak-Subject Focus Plan — {currentStudent.name}
-                        </h3>
-                        <p className="text-xs text-slate-500">
-                          Tracks per-subject scores, pinpoints where {currentStudent.firstName} lags
-                          behind, and recommends how to concentrate.
-                        </p>
-                      </div>
+              <AnalysisPortal
+                currentStudent={currentStudent}
+                students={lmsState.students}
+                weeklyActivity={lmsState.weeklyActivity}
+                diagnosis={diagnosis}
+                isInstructor={isInstructor}
+                onSelectStudentId={setSelectedStudentId}
+                onJumpToPractice={(paper, subj) => {
+                  setPaperFilter(paper || 'All');
+                  if (subj) setTopicFilter(subj);
+                  handleSelectNav('flashcards');
+                }}
+              />
+            )}
 
-                      {isInstructor && (
-                        <div className="flex items-center gap-2">
-                          <label
-                            htmlFor="inspect-student"
-                            className="text-xs font-bold text-violet-800"
-                          >
-                            Inspect Student:
-                          </label>
-                          <select
-                            id="inspect-student"
-                            value={currentStudent.id}
-                            onChange={(e) => setSelectedStudentId(e.target.value)}
-                            className="clay-input min-h-9! w-auto! rounded-full! py-1! text-xs!"
-                          >
-                            {lmsState.students.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.name} ({s.progress}%)
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="mt-4 rounded-2xl bg-[#fdf9f6] p-4 border border-violet-100">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-extrabold text-indigo-950">
-                          Overall Syllabus Mastery • Level {currentStudent.levelNumber} (
-                          {currentStudent.level})
-                        </span>
-                        <span className="font-mono text-sm font-black text-violet-800">
-                          {currentStudent.progress}%
-                        </span>
-                      </div>
-                      <div className="mt-2">
-                        <progress
-                          className="clay-progress"
-                          max={100}
-                          value={currentStudent.progress}
-                          aria-label="Individual overall progress"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="mt-4 grid gap-5 lg:grid-cols-12">
-                      <div className="space-y-2.5 lg:col-span-7">
-                        {diagnosis.allSubjects.map((subj) => (
-                          <div key={subj.name} className="space-y-1">
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="font-bold text-indigo-950">
-                                <span className="me-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-extrabold text-violet-800">
-                                  {subj.paper}
-                                </span>
-                                {subj.name}
-                              </span>
-                              <span
-                                className={`font-mono font-extrabold ${
-                                  subj.needsFocus ? 'text-rose-700' : 'text-emerald-700'
-                                }`}
-                              >
-                                {subj.score}% {subj.needsFocus ? '• Lagging' : ''}
-                              </span>
-                            </div>
-                            <progress
-                              className="clay-progress"
-                              max={100}
-                              value={subj.score}
-                              aria-label={`${subj.name} score`}
-                            />
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="clay-card-butter flex flex-col justify-between p-4 sm:p-5 lg:col-span-5">
-                        <div>
-                          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-900">
-                            <AlertTriangle className="h-4 w-4 text-rose-600" aria-hidden="true" />
-                            <span>Lagging Subject Diagnosis</span>
-                          </div>
-                          <p className="mt-2 text-lg font-black text-indigo-950">
-                            {diagnosis.weakestSubject} ({diagnosis.weakestScore}%)
-                          </p>
-                          <p className="mt-1 text-xs font-bold text-violet-800">
-                            {diagnosis.guide.paper} • How to Concentrate:
-                          </p>
-                          <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-                            {diagnosis.guide.tip}
-                          </p>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleSelectNav('flashcards', diagnosis.guide.paper)}
-                          className="clay-pill-purple mt-4 inline-flex h-10 items-center justify-center gap-1.5 px-4 text-xs font-extrabold cursor-pointer"
-                        >
-                          <Target className="h-4 w-4" aria-hidden="true" />
-                          <span>{diagnosis.guide.actionLabel}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </section>
-                )}
-
-                <LmsCharts weeklyActivity={lmsState.weeklyActivity} students={lmsState.students} />
-
-                <section
-                  aria-labelledby="student-progress-heading"
-                  className="clay-card min-w-0 p-5 sm:p-6"
-                >
-                  <div className="mb-4 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <BarChart3 className="h-5 w-5 text-violet-700" aria-hidden="true" />
-                      <h3
-                        id="student-progress-heading"
-                        className="text-base font-extrabold text-indigo-950"
-                      >
-                        Student Progress &amp; Levels Leaderboard
-                      </h3>
-                    </div>
-                    <span className="text-xs font-bold text-violet-700">
-                      {lmsState.students.length} Approved Learners
-                    </span>
-                  </div>
-
-                  <ul className="grid gap-3 md:grid-cols-2" role="list">
-                    {lmsState.students.map((stu) => {
-                      const stuDiag = diagnoseStudentSubjects(stu.subjectScores);
-                      const isMe =
-                        !isInstructor && stu.email.toLowerCase() === user.email.toLowerCase();
-                      const isSelected = isInstructor && stu.id === currentStudent?.id;
-                      return (
-                        <li
-                          key={stu.id}
-                          onClick={() => isInstructor && setSelectedStudentId(stu.id)}
-                          className={`rounded-2xl p-3.5 transition-colors ${
-                            isMe || isSelected
-                              ? 'clay-card-lavender border border-violet-300'
-                              : 'bg-[#fdf9f6] border border-violet-100/80'
-                          } ${isInstructor ? 'cursor-pointer hover:bg-violet-50' : ''}`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div>
-                              <p className="text-sm font-extrabold text-indigo-950">
-                                {stu.name}{' '}
-                                {isMe && <span className="text-xs text-violet-700">(You)</span>}
-                              </p>
-                              <p className="text-[11px] font-semibold text-slate-500">
-                                Level {stu.levelNumber} • {stu.level} • Lagging:{' '}
-                                {stuDiag.weakestSubject}
-                              </p>
-                            </div>
-                            <span className="font-mono text-sm font-black text-violet-800">
-                              {stu.progress}%
-                            </span>
-                          </div>
-                          <div className="mt-2">
-                            <progress
-                              className="clay-progress"
-                              max={100}
-                              value={stu.progress}
-                              aria-label={`${stu.name} curriculum progress`}
-                            />
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
+            {/* ============================================================
+                REVISION & PORTRAIT FLASHCARDS VIEW
+                ============================================================ */}
+            {activeNav === 'flashcards' && (
+              <div ref={flashcardsSectionRef}>
+                <FlashcardStudio
+                  flashcards={mergedFlashcards}
+                  flashcardSet={lmsState.flashcardSet}
+                  paperFilter={paperFilter}
+                  topicFilter={topicFilter}
+                  onSelectTopic={setTopicFilter}
+                  {...(isInstructor && {
+                    onUpdateSet: handleUpdateFlashcardSet,
+                    onAddFlashcard: handleAddFlashcard,
+                    onImportFlashcards: handleImportFlashcards,
+                    onUpdateFlashcard: handleUpdateFlashcard,
+                    onDeleteFlashcard: handleDeleteFlashcard,
+                    onClearAllFlashcards: handleClearAllFlashcards,
+                  })}
+                />
               </div>
             )}
 
             {/* ============================================================
-                STUDY BY TOPIC: Paper -> unit -> subtopic -> Quizzes / Materials / Videos / Flashcards
+                QUIZZES OR MATERIALS & VIDEOS DEDICATED LANDING PAGES
                 ============================================================ */}
-            {activeNav === 'quizzes' && (
-              <QuizBrowser
-                view={view}
-                onChange={(patch) => goTo(patch)}
-                contents={lmsState.contents}
-                isInstructor={isInstructor}
-                currentStudent={currentStudent}
-                searchQuery={searchQuery}
-                onOpenContent={handleOpenContent}
-                onDeleteContent={handleDeleteContent}
-                onToggleQuizLock={handleToggleQuizLock}
-                onUpdateQuizTimer={handleUpdateQuizTimer}
-                onSetQuizLayout={handleSetQuizLayout}
-                onUpload={({ topic, folder, twenty }) =>
-                  setUploadModal({
-                    open: true,
-                    type: 'quiz',
-                    placement: null,
-                    allowedTypes: UPLOAD_TYPES_FOR.quizzes,
-                    daily: twenty,
-                    quizPlace: { topic, folder },
-                  })
-                }
-              />
-            )}
+            {(activeNav === 'quizzes' || activeNav === 'materials') && (
+              <section
+                aria-labelledby="lms-library-heading"
+                className="clay-card min-w-0 p-5 sm:p-6"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 id="lms-library-heading" className="text-lg font-extrabold text-indigo-950">
+                      {activeNav === 'quizzes'
+                        ? `Timed Quizzes & Exam Tests (${paperFilter === 'All' ? 'Paper 1 & 2' : paperFilter})`
+                        : `Interactive Flipbooks, PPTs & YouTube Videos (${paperFilter === 'All' ? 'Paper 1 & 2' : paperFilter})`}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      {activeNav === 'quizzes'
+                        ? `${filteredContents.length} timed tests featuring Direct, Assertion & Reason, Match, Chronological, Order & Statement formats.`
+                        : `${filteredContents.length} study resources — clickable PDF Flipbooks, Motion+Sound PPTs & YouTube lectures.`}
+                    </p>
+                  </div>
 
-            {STUDY_TABS[activeNav] && (
-              <StudyBrowser
-                paper={view.paper}
-                unitId={view.unitId}
-                subtopic={view.subtopic}
-                section={STUDY_TABS[activeNav].sections.includes(view.section) ? view.section : STUDY_TABS[activeNav].sections[0]}
-                sections={STUDY_TABS[activeNav].sections}
-                lockPaper={Boolean(STUDY_TABS[activeNav].paper)}
-                onChange={(patch) => goTo(patch)}
-                contents={lmsState.contents}
-                flashcards={lmsState.flashcards || []}
-                isInstructor={isInstructor}
-                currentStudent={currentStudent}
-                searchQuery={searchQuery}
-                onOpenContent={handleOpenContent}
-                onDeleteContent={handleDeleteContent}
-                onToggleQuizLock={handleToggleQuizLock}
-                onUpdateQuizTimer={handleUpdateQuizTimer}
-                onMoveContent={handleMoveContent}
-                onSetQuizLayout={handleSetQuizLayout}
-                onUpload={(section, placement) =>
-                  setUploadModal({ open: true, type: UPLOAD_TYPES_FOR[section][0], placement, allowedTypes: UPLOAD_TYPES_FOR[section] })
-                }
-                flashcardHandlers={
-                  isInstructor
-                    ? {
-                        onAdd: handleAddFlashcard,
-                        onImport: handleImportFlashcards,
-                        onUpdate: handleUpdateFlashcard,
-                        onDelete: handleDeleteFlashcard,
-                        onPublish: handlePublishFlashcards,
+                  {isInstructor && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setUploadModal({
+                          open: true,
+                          type: activeNav === 'quizzes' ? 'import' : 'material',
+                        })
                       }
-                    : null
-                }
-              />
+                      className="clay-pill-purple inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      {activeNav === 'quizzes' ? 'Upload Excel / Word Test' : 'Upload PDF / PPT / Video'}
+                    </button>
+                  )}
+                </div>
+
+                {paperFilter !== 'Paper 1' && (
+                  <div className="mt-4">
+                    <SyllabusCategoryBar
+                      selectedCategory={topicFilter}
+                      selectedSubtopic={subtopicFilter}
+                      onSelectCategory={setTopicFilter}
+                      onSelectSubtopic={setSubtopicFilter}
+                    />
+                  </div>
+                )}
+
+                {activeNav === 'quizzes' && (
+                  <div className="mt-5">
+                    <h4 className="mb-3 text-sm font-extrabold text-indigo-950">Choose a topic</h4>
+                    <TopicGrid
+                      kind="quiz"
+                      topics={quizTopics}
+                      total={quizTopics.reduce((sum, t) => sum + t.count, 0)}
+                      selected={quizTopic}
+                      onSelect={setTopicFilter}
+                      onRevise={(name) => {
+                        handleSelectNav('flashcards');
+                        setTopicFilter(name);
+                      }}
+                    />
+                  </div>
+                )}
+
+                {activeNav === 'materials' && (
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {CONTENT_FILTERS.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setContentFilter(f.id)}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          contentFilter === f.id
+                            ? 'clay-pill-purple text-white'
+                            : 'bg-violet-50 text-indigo-900 hover:bg-violet-100'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
+                  {filteredContents.map((item) => {
+                    const badge = getContentBadgeStyle(item.type);
+                    const Icon = badge.icon;
+                    const prevQuiz = currentStudent?.quizResults?.[item.id];
+                    const isCompleted = currentStudent?.completedIds?.includes(item.id);
+
+                    return (
+                      <li
+                        key={item.id}
+                        className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-violet-200/80 bg-[#fdf9f6] p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:bg-violet-50/70 hover:shadow-md"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-md"
+                              style={{ background: badge.bg }}
+                            >
+                              <Icon className="h-5 w-5" aria-hidden="true" />
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-extrabold text-violet-800">
+                                {item.paper}
+                              </span>
+                              <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-600 border border-slate-200">
+                                {item.duration}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div>
+                            <p className="text-[11px] font-extrabold uppercase tracking-wider text-violet-700">
+                              {item.subject || item.module || item.type.toUpperCase()}
+                            </p>
+                            <h4 className="mt-1 line-clamp-2 text-sm font-extrabold leading-snug text-indigo-950">
+                              {item.title}
+                            </h4>
+                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                              {item.description}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {item.type === 'quiz' && item.questions?.length ? (
+                              <span className="rounded-full bg-amber-100/80 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
+                                {item.questions.length} Qs • 6-Format Ready
+                              </span>
+                            ) : null}
+                            {prevQuiz && (
+                              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                                {prevQuiz.pct}% • Explain
+                              </span>
+                            )}
+                            {!prevQuiz && isCompleted && (
+                              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                                Done
+                              </span>
+                            )}
+                            {item.isLocked && (
+                              <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-bold text-rose-800">
+                                Locked
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-violet-100 pt-3">
+                          {isInstructor && item.type === 'quiz' && (
+                            <div className="flex items-center gap-1">
+                              <label className="visually-hidden" htmlFor={`timer-${item.id}`}>
+                                Timer minutes for {item.title}
+                              </label>
+                              <input
+                                id={`timer-${item.id}`}
+                                type="number"
+                                min={1}
+                                max={180}
+                                value={item.timerMinutes || 10}
+                                onChange={(e) => handleUpdateQuizTimer(item.id, e.target.value)}
+                                title="Quiz timer (minutes)"
+                                className="clay-input min-h-8! w-14! rounded-full! py-1! px-2! text-center text-xs!"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleToggleQuizLock(item.id)}
+                                title={item.isLocked ? 'Release Quiz Now' : 'Lock Quiz'}
+                                aria-label={item.isLocked ? 'Release Quiz Now' : 'Lock Quiz'}
+                                className={`flex h-9 w-9 items-center justify-center rounded-full shadow-sm cursor-pointer ${
+                                  item.isLocked
+                                    ? 'bg-rose-100 text-rose-700'
+                                    : 'bg-emerald-100 text-emerald-700'
+                                }`}
+                              >
+                                {item.isLocked ? (
+                                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                                ) : (
+                                  <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                              </button>
+                            </div>
+                          )}
+
+                          <div className="ms-auto flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenContent(item)}
+                              className="flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-extrabold text-violet-800 shadow-sm hover:bg-violet-100 cursor-pointer"
+                            >
+                              <Play className="h-3.5 w-3.5 fill-violet-700" aria-hidden="true" />
+                              <span>
+                                {item.type === 'quiz'
+                                  ? prevQuiz
+                                    ? 'Revise / Retake'
+                                    : 'Take Test'
+                                  : item.type === 'material'
+                                  ? 'Flipbook'
+                                  : item.type === 'ppt'
+                                  ? 'Launch PPT'
+                                  : 'Watch'}
+                              </span>
+                            </button>
+
+                            {isInstructor && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteContent(item.id)}
+                                aria-label={`Delete ${item.title}`}
+                                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-rose-600 shadow-sm hover:bg-rose-50 cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             )}
 
-            {/* Bottom Motion-Animated Notification Bar (phones use the bell instead) */}
-            <div className="hidden sm:block">
-              <LmsNotificationBar
-                notifications={lmsState.notifications}
-                onOpenDrawer={() => setNotifOpen(true)}
-                onOpenItem={handleOpenNotification}
-              />
-            </div>
+            {/* Bottom Motion-Animated Notification Bar */}
+            <LmsNotificationBar
+              notifications={lmsState.notifications}
+              onOpenDrawer={() => setNotifOpen(true)}
+            />
           </div>
         </div>
       </div>
 
       {/* Professor Upload Studio Modal */}
-      {/* Phone: the main sections stay one tap away at the bottom of the screen */}
-      <nav aria-label="Portal sections" className="lms-bottom-nav lg:hidden">
-        {SIDEBAR_ITEMS.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeNav === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              aria-current={active ? 'page' : undefined}
-              onClick={() => handleSelectNav(tab.id)}
-              className={active ? 'is-active' : ''}
-            >
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              <span>{tab.short || tab.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-
       <LmsUploadModal
         open={uploadModal.open}
         initialType={uploadModal.type}
-        initialPlacement={uploadModal.placement}
-        allowedTypes={uploadModal.allowedTypes}
-        initialDaily={Boolean(uploadModal.daily)}
-        initialQuizPlace={uploadModal.quizPlace}
-        onClose={() => setUploadModal({ open: false, type: 'quiz', placement: null, allowedTypes: null, daily: false })}
+        onClose={() => setUploadModal({ open: false, type: 'quiz' })}
         onPublish={handlePublishContent}
-      />
-
-      <DailyQuizModal
-        item={activeDailyItem}
-        previousResult={activeDailyItem && !isInstructor ? currentStudent?.quizResults?.[activeDailyItem.id] : null}
-        isInstructor={isInstructor}
-        onClose={closeContent}
-        onCompleteItem={handleCompleteItem}
       />
 
       {/* Quiz Player (with Timer, Release Gate & Post-Quiz Explanations) + Video Player */}
       <QuizPlayerModal
         item={activePlayerItem}
         previousResult={
-          activePlayerItem && !isInstructor ? currentStudent?.quizResults?.[activePlayerItem.id] : null
+          activePlayerItem ? currentStudent?.quizResults?.[activePlayerItem.id] : null
         }
         isInstructor={isInstructor}
-        candidate={{ name: currentStudent?.name || user.name, photo: isInstructor ? '' : photo }}
-        onClose={closeContent}
+        onClose={() => setActivePlayerItem(null)}
         onCompleteItem={handleCompleteItem}
-        onJumpToFlashcards={(quiz) => handleSelectNav('flashcards', quiz?.paper)}
+        onJumpToFlashcards={() => handleSelectNav('flashcards')}
       />
 
       {/* Interactive Motion + Sound PPT Viewer */}
       <InteractivePptModal
         item={activePptItem}
-        onClose={closeContent}
+        onClose={() => setActivePptItem(null)}
         onCompleteItem={handleCompleteItem}
       />
 
-      {/* Interactive PDF Flipbook with Clickable Terms */}
+      {/* Interactive PDF Flipbook with Clickable Terms & Student Annotations */}
       <InteractiveFlipbookModal
         item={activeFlipbookItem}
-        isInstructor={isInstructor}
-        onChangeEffect={isInstructor ? handleSetPageEffect : undefined}
-        onClose={closeContent}
+        studentKey={currentStudent?.id || user?.email || 'guest'}
+        onClose={() => setActiveFlipbookItem(null)}
         onCompleteItem={handleCompleteItem}
       />
     </div>

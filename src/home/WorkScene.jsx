@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMotionValueEvent, useScroll } from 'framer-motion';
 import { publicationTotal, selectedWork, shortTitle } from './homeData';
-import { safeUrl } from '../utils/imageUpload';
 
 const TONES = ['ink', 'cream', 'red', 'blue', 'ochre', 'sky', 'forest', 'plum'];
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -88,7 +87,7 @@ export default function WorkScene({ data, still, onNavigate }) {
             <p>{work.venue}</p>
             <div>
               {/^https?:/.test(work.doi || '') && (
-                <a href={safeUrl(work.doi)} target="_blank" rel="noopener noreferrer" className="text-button">
+                <a href={work.doi} target="_blank" rel="noopener noreferrer" className="text-button">
                   Read this paper
                 </a>
               )}

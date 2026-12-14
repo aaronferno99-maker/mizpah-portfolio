@@ -11,7 +11,6 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { profile as defaultProfile, references as defaultReferences } from '../data/cvData';
-import { safeUrl } from '../utils/imageUpload';
 
 export default function ContactSection({ data, onEditSection }) {
   const profile = data?.profile || defaultProfile;
@@ -357,7 +356,7 @@ export default function ContactSection({ data, onEditSection }) {
                   {(profile.academicProfiles || []).map((linkItem) => (
                     <li key={`${linkItem.label}-${linkItem.url}`}>
                       <a
-                        href={safeUrl(linkItem.url)}
+                        href={linkItem.url}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold no-underline"

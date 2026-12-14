@@ -1,12 +1,18 @@
 import { motion } from 'framer-motion';
 import {
+  ArrowRight,
   Award,
+  BookOpen,
   CheckCircle2,
+  ClipboardCheck,
   Compass,
+  FileSpreadsheet,
   Flame,
+  Layers,
   Map,
   Sparkles,
   Target,
+  Upload,
 } from 'lucide-react';
 
 const ACHIEVE_PILLARS = [
@@ -106,11 +112,11 @@ export default function StudentOverviewLanding({
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="clay-banner relative overflow-hidden p-5 sm:p-8"
+        className="clay-banner relative overflow-hidden p-6 sm:p-8"
       >
         <div className="flex flex-col items-center justify-between gap-6 lg:flex-row">
           <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-start">
-            <div className="relative hidden shrink-0 sm:block">
+            <div className="relative shrink-0">
               <img
                 src="./lms-avatar.jpg"
                 alt=""
@@ -134,21 +140,61 @@ export default function StudentOverviewLanding({
                 <span>Mentored by Mizpah R • 4× UGC-NET (incl. JRF, 99.35%ile)</span>
               </div>
 
-              <h2 className="text-xl font-extrabold tracking-tight sm:text-3xl">
+              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                 {greeting}, {user.firstName}! Crack UGC-NET &amp; SET English with Strategy{' '}
                 <span aria-hidden="true">✨</span>
               </h2>
 
-              <p className="hidden max-w-xl text-sm font-medium leading-relaxed text-indigo-950/85 sm:block">
+              <p className="max-w-xl text-sm font-medium leading-relaxed text-indigo-950/85">
                 {isInstructor
-                  ? 'Welcome to your Professor Command Hub. Approve student logins from the side panel. Add quizzes from Quizzes, flipbooks, PPTs and videos from Paper 1 or Paper 2, and flashcards from Flashcards.'
+                  ? 'Welcome to your Professor Command Hub. Approve student logins below, upload Excel/Word quizzes, Flipbooks, PPTs & YouTube lectures, or jump to any module from the top bar.'
                   : `Every JRF scholar begins with disciplined daily revision. Follow the 5-stage quiz roadmap below, master all 6 UGC-NET question formats, and turn your weakest topic into your highest-scoring edge.`}
               </p>
 
+              <div className="flex flex-wrap justify-center gap-2.5 pt-1 sm:justify-start">
+                {isInstructor ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onOpenUpload('import')}
+                      className="clay-pill-purple inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-extrabold cursor-pointer"
+                    >
+                      <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                      <span>Import Excel / Word Quiz</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenUpload('material')}
+                      className="rounded-full bg-white/90 px-4 py-2.5 text-xs font-extrabold text-violet-900 shadow-sm hover:bg-white cursor-pointer"
+                    >
+                      <Upload className="me-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
+                      Upload Flipbook / PPT / Video
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('quizzes', 'All')}
+                      className="clay-pill-purple inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-extrabold cursor-pointer"
+                    >
+                      <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                      <span>Go to Timed Quizzes</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('flashcards', 'All')}
+                      className="rounded-full bg-white/90 px-4 py-2.5 text-xs font-extrabold text-violet-900 shadow-sm hover:bg-white cursor-pointer"
+                    >
+                      <Layers className="me-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
+                      Open Revision (Flashcards)
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
-          {!isInstructor && (
           <div className="clay-card-butter hidden shrink-0 flex-col items-center justify-center p-4 text-center xl:flex w-40">
             <Flame className="h-8 w-8 text-amber-600" aria-hidden="true" />
             <p className="mt-1.5 text-lg font-black text-indigo-950">
@@ -162,7 +208,6 @@ export default function StudentOverviewLanding({
                 : `${currentStudent?.streakDays ?? 0}-Day Study Streak`}
             </p>
           </div>
-          )}
         </div>
       </motion.section>
 
@@ -262,11 +307,74 @@ export default function StudentOverviewLanding({
                 <p className="text-xs text-slate-600">{node.subtitle}</p>
               </div>
 
+              <button
+                type="button"
+                onClick={() => onNavigate(node.targetNav, node.targetPaper)}
+                className="clay-pill-purple inline-flex shrink-0 items-center justify-center gap-1.5 px-4 py-2 text-xs font-extrabold cursor-pointer"
+              >
+                <span>{node.cta}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </motion.li>
           ))}
         </ol>
       </section>
 
+      {/* Quick Portal Directory Cards (Only redirects when clicked) */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            id: 'quizzes',
+            title: 'Quizzes Page',
+            desc: '6-format timed mocks & end-of-quiz explanations',
+            cardClass: 'clay-card-peach',
+            icon: ClipboardCheck,
+            iconColor: 'bg-rose-500',
+          },
+          {
+            id: 'flashcards',
+            title: 'Revision',
+            desc: 'Flashcards for every topic',
+            cardClass: 'clay-card-lavender',
+            icon: Layers,
+            iconColor: 'bg-violet-600',
+          },
+          {
+            id: 'materials',
+            title: 'Materials & Videos',
+            desc: 'Interactive PDF Flipbooks, Motion PPTs & YouTube',
+            cardClass: 'clay-card-butter',
+            icon: BookOpen,
+            iconColor: 'bg-amber-500',
+          },
+          {
+            id: 'analysis',
+            title: 'Analysis Page',
+            desc: 'Progress bars, weak-subject focus, bar & pie charts',
+            cardClass: 'clay-card-sky',
+            icon: Target,
+            iconColor: 'bg-sky-600',
+          },
+        ].map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => onNavigate(card.id, 'All')}
+              className={`${card.cardClass} flex flex-col items-start justify-between p-4 text-start transition-transform hover:-translate-y-1 cursor-pointer`}
+            >
+              <div className={`flex h-10 w-10 items-center justify-center rounded-2xl ${card.iconColor} text-white shadow-md`}>
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="mt-3">
+                <p className="text-sm font-extrabold text-indigo-950">{card.title} →</p>
+                <p className="mt-0.5 text-xs text-slate-600">{card.desc}</p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

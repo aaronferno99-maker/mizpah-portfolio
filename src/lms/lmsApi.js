@@ -83,16 +83,6 @@ export async function signIn({ email, password, role }) {
   }
   const expectedRole = role === 'instructor' ? 'professor' : 'student';
   if (profile?.role === expectedRole && profile.status === 'approved') {
-    if (expectedRole === 'professor') {
-      let step;
-      try {
-        step = await twoStepNeeded();
-      } catch {
-        await signOut();
-        return { message: 'Sign-in did not go through. Please try again.' };
-      }
-      if (step) return step;
-    }
     return { user: toUser(profile) };
   }
   await signOut();
@@ -113,126 +103,7 @@ export async function signIn({ email, password, role }) {
   };
 }
 
-// "Remember this device": a random key from the database, kept in this browser for 30 days. It
-// survives signing out, so the 6-digit code is only asked again on a new device or after 30 days.
-const DEVICE_KEY = 'mizpah_trusted_device_v1';
-
-function readDeviceKey() {
-  try {
-    return window.localStorage.getItem(DEVICE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeDeviceKey(key) {
-  try {
-    if (key) window.localStorage.setItem(DEVICE_KEY, key);
-    else window.localStorage.removeItem(DEVICE_KEY);
-  } catch {
-    // Private browsing without storage: the code is simply asked each time
-  }
-}
-
-// True when this browser is remembered, which lets this session in without the code
-async function checkRememberedDevice() {
-  const key = readDeviceKey();
-  if (!key) return false;
-  const { data, error } = await supabase.rpc('use_remembered_device', { device_key: key });
-  if (error) return false;
-  if (!data) writeDeviceKey(null);
-  return Boolean(data);
-}
-
-async function rememberThisDevice(remember) {
-  const oldKey = readDeviceKey();
-  if (!remember) {
-    if (oldKey) await supabase.rpc('forget_this_device', { device_key: oldKey });
-    writeDeviceKey(null);
-    return;
-  }
-  const label = `${navigator.platform || 'Device'} ${new Date().toISOString().slice(0, 10)}`;
-  const { data, error } = await supabase.rpc('remember_this_device', { label });
-  if (error || !data) return;
-  if (oldKey) await supabase.rpc('forget_this_device', { device_key: oldKey });
-  writeDeviceKey(data);
-}
-
-async function currentLevel() {
-  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (error) throw error;
-  return data.currentLevel;
-}
-
-// The professor account needs a 6-digit code from an authenticator app after the password, unless
-// this browser was remembered. Returns null when this session may go on, otherwise the step to show.
-async function twoStepNeeded() {
-  if ((await currentLevel()) === 'aal2' || (await checkRememberedDevice())) return null;
-  return codeStep();
-}
-
-async function codeStep() {
-  const { data, error } = await supabase.auth.mfa.listFactors();
-  if (error) throw error;
-  // Each linked phone or tablet has its own factor; a code from any of them is accepted
-  const factorIds = (data.totp || []).filter((f) => f.status === 'verified').map((f) => f.id);
-  return factorIds.length ? { twoStep: 'verify', factorIds } : { twoStep: 'enroll' };
-}
-
-// Starts linking an authenticator app. Returns the QR code picture and the key to type by hand.
-export async function startTwoStepSetup() {
-  const { data: existing } = await supabase.auth.mfa.listFactors();
-  for (const factor of existing?.all || []) {
-    if (factor.factor_type === 'totp' && factor.status !== 'verified') {
-      await supabase.auth.mfa.unenroll({ factorId: factor.id });
-    }
-  }
-  const { data, error } = await supabase.auth.mfa.enroll({
-    factorType: 'totp',
-    friendlyName: `Authenticator ${new Date().toISOString().slice(0, 16)} ${crypto.randomUUID().slice(0, 4)}`,
-    issuer: 'mizpah360.in',
-  });
-  if (error) throw new Error('Two-step setup could not start. Please try again.');
-  return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
-}
-
-// The step to show before linking another device: a session let in by a remembered device must
-// pass the code once first, because linking a new app needs a session that passed it.
-export async function addDeviceStep() {
-  return (await currentLevel()) === 'aal2' ? null : codeStep();
-}
-
-// Checks a 6-digit code against one factor or any of several. Returns { user } or { message }.
-// `remember` true or false keeps or forgets this browser; leave it out to change nothing.
-export async function finishTwoStep(factorIds, code, remember) {
-  let error;
-  for (const factorId of [].concat(factorIds)) {
-    ({ error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code }));
-    if (!error || error.status === 429) break;
-  }
-  if (error) {
-    return {
-      message:
-        error.code === 'mfa_verification_failed' || error.code === 'mfa_challenge_expired'
-          ? 'That code is not right. Use the newest code in your authenticator app.'
-          : error.status === 429
-          ? 'Too many tries. Please wait a few minutes and try again.'
-          : 'The code was not checked. Please try again.',
-    };
-  }
-  if (remember !== undefined) {
-    try {
-      await rememberThisDevice(remember);
-    } catch {
-      // Signing in still worked; the code will just be asked again next time
-    }
-  }
-  const { data } = await supabase.auth.getSession();
-  const profile = await loadOwnProfile(data.session.user.id);
-  return { user: toUser(profile) };
-}
-
-// Sets the professor's password with a single-use code, then signs in.
+// Sets the professor's password with a single-use code, then signs in. Returns the signed-in user.
 export async function setUpProfessor({ code, password }) {
   const { data, error } = await supabase.functions.invoke('professor-setup', {
     body: { code, password },
@@ -245,23 +116,14 @@ export async function setUpProfessor({ code, password }) {
         : 'The password was not saved. Please try again, or ask for a new link.'
     );
   }
-  // Returns { user } or, the first time, { twoStep: 'enroll' } to link an authenticator app
-  return signIn({ email: data.email, password, role: 'instructor' });
+  const result = await signIn({ email: data.email, password, role: 'instructor' });
+  return result.user || null;
 }
 
 export async function restoreUser() {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return null;
   const profile = await loadOwnProfile(data.session.user.id);
-  // A professor session that has not passed the authenticator code must sign in again
-  if (
-    profile?.role === 'professor' &&
-    (await currentLevel()) !== 'aal2' &&
-    !(await checkRememberedDevice())
-  ) {
-    await signOut();
-    return null;
-  }
   if (profile?.status === 'approved') return toUser(profile);
   await signOut();
   return null;
@@ -296,41 +158,5 @@ export async function listStudents() {
 
 export async function reviewStudent(studentId, decision) {
   const { error } = await supabase.rpc('review_student', { student_id: studentId, decision });
-  if (error) throw error;
-}
-
-// Quiz progress for each student, kept in the database so it shows on every device.
-// A student reads only their own row; the professor reads everyone's.
-const PROGRESS_FIELDS = [
-  'level',
-  'levelNumber',
-  'progress',
-  'avgScore',
-  'hoursStudied',
-  'streakDays',
-  'completedIds',
-  'subjectScores',
-  'quizResults',
-];
-
-export function pickProgress(student) {
-  return Object.fromEntries(
-    PROGRESS_FIELDS.filter((field) => student?.[field] !== undefined).map((field) => [
-      field,
-      student[field],
-    ])
-  );
-}
-
-export async function loadProgress() {
-  const { data, error } = await supabase.from('student_progress').select('student_id, data');
-  if (error) throw error;
-  return Object.fromEntries(data.map((row) => [row.student_id, row.data]));
-}
-
-export async function saveOwnProgress(studentId, student) {
-  const { error } = await supabase
-    .from('student_progress')
-    .upsert({ student_id: studentId, data: pickProgress(student), updated_at: new Date().toISOString() });
   if (error) throw error;
 }

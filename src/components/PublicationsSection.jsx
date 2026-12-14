@@ -7,7 +7,6 @@ import {
   papersPresented as defaultPapers,
   proceedingsChapters as defaultProceedings,
 } from '../data/cvData';
-import { safeUrl } from '../utils/imageUpload';
 
 const PUB_TABS = [
   { id: 'journals', label: 'Journal Articles (7)' },
@@ -73,7 +72,7 @@ function PublicationCard({ item }) {
 
       {item.doi && (
         <a
-          href={safeUrl(item.doi)}
+          href={item.doi}
           target="_blank"
           rel="noopener noreferrer"
           className="break-anywhere mt-3 inline-flex items-center gap-1.5 font-mono text-xs font-semibold underline decoration-dotted underline-offset-4"

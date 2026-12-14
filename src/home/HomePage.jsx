@@ -24,6 +24,7 @@ export default function HomePage({
   onOpenLms,
   onOpenEditor,
   onUpdateHeroImage,
+  onUpdateCvApproval,
 }) {
   const still = Boolean(useReducedMotion());
   const portrait = portraitOf(data.profile);
@@ -37,6 +38,7 @@ export default function HomePage({
           onNavigate={onNavigate}
           onOpenEditor={onOpenEditor}
           onUpdateHeroImage={onUpdateHeroImage}
+          onUpdateCvApproval={onUpdateCvApproval}
         />
         <IntroScene data={data} portrait={portrait} still={still} onNavigate={onNavigate} />
       </div>

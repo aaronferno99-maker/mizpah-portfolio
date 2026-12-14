@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { safeUrl } from '../utils/imageUpload';
 
 const indiaTime = () =>
   new Date().toLocaleTimeString('en-IN', {
@@ -55,7 +54,7 @@ export default function ClosingScene({ data, onNavigate, onOpenLms }) {
         <ul className="closing-links">
           {(profile.academicProfiles || []).map((item) => (
             <li key={item.url}>
-              <a href={safeUrl(item.url)} target="_blank" rel="noopener noreferrer">
+              <a href={item.url} target="_blank" rel="noopener noreferrer">
                 {item.label.replace(/\s*\(.*\)/, '')}
               </a>
             </li>
