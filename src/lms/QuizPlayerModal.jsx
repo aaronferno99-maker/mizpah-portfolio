@@ -421,6 +421,15 @@ export default function QuizPlayerModal({
     !isInstructor && item?.releaseAt && new Date(item.releaseAt).getTime() > Date.now();
   const isBlocked = !isInstructor && (item?.isLocked || isScheduledFuture);
   const reviewMode = Boolean(result);
+  const studentLayout = item?.examLayout === false ? 'standard' : 'exam';
+  const blockCopy = isInstructor
+    ? {}
+    : {
+        onCopy: (e) => e.preventDefault(),
+        onCut: (e) => e.preventDefault(),
+        onContextMenu: (e) => e.preventDefault(),
+        onDragStart: (e) => e.preventDefault(),
+      };
   const running = item?.type === 'quiz' && !result && !isBlocked && layout !== null;
 
   useEffect(() => {
@@ -500,7 +509,8 @@ export default function QuizPlayerModal({
         e.preventDefault();
         onClose();
       }}
-      className="clay-dialog clay-dialog-full"
+      className={`clay-dialog clay-dialog-full ${isInstructor ? '' : 'no-copy'}`}
+      {...blockCopy}
     >
       {examMode ? (
         <ExamLayout
@@ -575,11 +585,29 @@ export default function QuizPlayerModal({
           </div>
         )}
 
-        {/* Choose how to take the test */}
-        {item.type === 'quiz' && !isBlocked && !result && layout === null && (
+        {/* Students start the layout the professor chose for this quiz */}
+        {item.type === 'quiz' && !isBlocked && !result && layout === null && !isInstructor && (
+          <section aria-labelledby="start-heading" className="mt-6 rounded-2xl border border-violet-100 bg-white p-6 text-center shadow-sm">
+            <h3 id="start-heading" className="text-lg font-extrabold text-indigo-950">Ready to begin?</h3>
+            <p className="mt-1 text-sm text-slate-600">
+              {questions.length} questions • {item.timerMinutes || 10} minutes •{' '}
+              {studentLayout === 'exam' ? 'UGC NET exam layout' : 'All questions on one page'}. The timer starts when you press Start.
+            </p>
+            <button
+              type="button"
+              onClick={() => setLayout(studentLayout)}
+              className="clay-pill-purple mt-4 inline-flex h-11 items-center px-8 text-sm font-extrabold cursor-pointer"
+            >
+              Start test
+            </button>
+          </section>
+        )}
+
+        {/* The professor can preview either layout */}
+        {item.type === 'quiz' && !isBlocked && !result && layout === null && isInstructor && (
           <section aria-labelledby="layout-heading" className="mt-6">
             <h3 id="layout-heading" className="text-lg font-extrabold text-indigo-950">
-              How would you like to take this test?
+              Preview this test
             </h3>
             <p className="mt-1 text-sm text-slate-600">
               {questions.length} questions • {item.timerMinutes || 10} minutes. The timer starts when you pick a layout.
@@ -624,6 +652,8 @@ export default function QuizPlayerModal({
                   Each question below shows the right answer with its explanation underneath.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2 pt-1">
+                  {isInstructor ? (
+                  <>
                   <button
                     type="button"
                     onClick={() => handleRetake('exam')}
@@ -638,6 +668,16 @@ export default function QuizPlayerModal({
                   >
                     Retake in simple layout
                   </button>
+                  </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleRetake(studentLayout)}
+                      className="rounded-full bg-white px-4 py-2 text-xs font-extrabold text-violet-800 shadow-sm hover:bg-violet-50 cursor-pointer"
+                    >
+                      Retake test
+                    </button>
+                  )}
                   {onJumpToFlashcards && (
                     <button
                       type="button"

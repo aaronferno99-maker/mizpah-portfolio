@@ -14,6 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { PAPERS, getPaper, getUnit, placementFields } from './syllabus';
+import FlipbookViewer, { PAGE_EFFECTS } from './FlipbookViewer';
+import { usePdfPages } from './pdfPages';
 import {
   QUESTION_TYPES,
   downloadSampleExcelTemplate,
@@ -78,7 +80,7 @@ function createEmptyQuestion(questionType = 'Direct') {
   };
 }
 
-export default function LmsUploadModal({ open, initialType = 'quiz', initialPlacement, onClose, onPublish }) {
+export default function LmsUploadModal({ open, initialType = 'quiz', allowedTypes, initialPlacement, onClose, onPublish }) {
   const dialogRef = useRef(null);
   const [type, setType] = useState(initialType);
   const [paper, setPaper] = useState('Paper 2');
@@ -90,6 +92,10 @@ export default function LmsUploadModal({ open, initialType = 'quiz', initialPlac
   const [description, setDescription] = useState('');
   const [duration, setDuration] = useState('');
   const [timerMinutes, setTimerMinutes] = useState(10);
+  const [examLayout, setExamLayout] = useState(true);
+  const [pageEffect, setPageEffect] = useState('magazine');
+  const [allowDownload, setAllowDownload] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [releaseMode, setReleaseMode] = useState('now');
   const [releaseAt, setReleaseAt] = useState('');
   const [videoUrl, setVideoUrl] = useState('https://www.youtube.com/watch?v=FWpoERNO9_s');
@@ -116,8 +122,11 @@ export default function LmsUploadModal({ open, initialType = 'quiz', initialPlac
   const [slideBullet, setSlideBullet] = useState('');
 
   useEffect(() => {
-    setType(initialType);
-  }, [initialType]);
+    if (open) setType(initialType);
+  }, [open, initialType]);
+
+  const shownTypes = allowedTypes?.length ? UPLOAD_TYPES.filter((t) => allowedTypes.includes(t.id)) : UPLOAD_TYPES;
+  const pdfPreview = usePdfPages(type === 'material' && selectedFile?.file?.type === 'application/pdf' ? selectedFile.file : null, 700);
 
   useEffect(() => {
     if (!open || !initialPlacement) return;
@@ -156,7 +165,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', initialPlac
   };
 
   const handleFileChange = (event) => {
-    const file = event.target.files?.[0];
+    const file = event.target.files?.[0] || event.dataTransfer?.files?.[0];
     if (!file) return;
     const sizeMB = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
     setUploadError('');
@@ -275,6 +284,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', initialPlac
       ...(isQuiz
         ? {
             timerMinutes: Number(timerMinutes) || 10,
+            examLayout,
             releaseAt: releaseMode === 'scheduled' && releaseAt ? releaseAt : null,
             isLocked: false,
             questions: finalQuestions,
@@ -288,6 +298,8 @@ export default function LmsUploadModal({ open, initialType = 'quiz', initialPlac
           } : {}),
       ...(finalType === 'material'
         ? {
+            pageEffect,
+            allowDownload,
             fileName: selectedFile?.fileName || `${title.trim().replace(/\s+/g, '_')}.pdf`,
             fileSize: selectedFile?.fileSize || '1.8 MB',
             previewUrl,
@@ -376,8 +388,9 @@ export default function LmsUploadModal({ open, initialType = 'quiz', initialPlac
         </div>
 
         {/* Upload Type Tabs */}
+        {shownTypes.length > 1 && (
         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {UPLOAD_TYPES.map((item) => {
+          {shownTypes.map((item) => {
             const Icon = item.icon;
             const active = type === item.id;
             return (
@@ -397,6 +410,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', initialPlac
             );
           })}
         </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div className="grid gap-4 sm:grid-cols-3">
@@ -495,7 +509,21 @@ export default function LmsUploadModal({ open, initialType = 'quiz', initialPlac
 
           {/* Quiz Timing & Release Controls */}
           {(type === 'quiz' || type === 'import') && (
-            <div className="clay-card-lavender grid gap-4 p-4 sm:grid-cols-3">
+            <div className="clay-card-lavender grid gap-4 p-4 sm:grid-cols-4">
+              <div>
+                <label htmlFor="quiz-layout" className="mb-1 block text-xs font-extrabold text-indigo-950">
+                  Test layout for students
+                </label>
+                <select
+                  id="quiz-layout"
+                  value={examLayout ? 'exam' : 'simple'}
+                  onChange={(e) => setExamLayout(e.target.value === 'exam')}
+                  className="clay-input min-h-10! py-1.5! text-xs!"
+                >
+                  <option value="exam">UGC NET exam layout</option>
+                  <option value="simple">Simple layout</option>
+                </select>
+              </div>
               <div>
                 <label
                   htmlFor="quiz-timer-mins"
@@ -932,26 +960,86 @@ export default function LmsUploadModal({ open, initialType = 'quiz', initialPlac
 
           {/* PDF Flipbook & Clickable Term Builder */}
           {type === 'material' && (
-            <div className="space-y-3 rounded-2xl bg-violet-50/70 p-4 border border-violet-200">
-              <label
-                htmlFor="upload-pdf-file"
-                className="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed border-violet-300 bg-white p-4 text-center"
-              >
-                <UploadCloud className="h-6 w-6 text-violet-600" aria-hidden="true" />
-                <span className="text-xs font-bold text-indigo-950">
-                  {selectedFile
-                    ? `Selected PDF: ${selectedFile.fileName} (${selectedFile.fileSize})`
-                    : 'Upload PDF file (converted into Interactive Flipbook)'}
-                </span>
-                <input
-                  id="upload-pdf-file"
-                  type="file"
-                  accept=".pdf,.doc,.docx,.txt"
-                  onChange={handleFileChange}
-                  className="visually-hidden"
-                />
-              </label>
+            <div className="space-y-4 rounded-2xl border border-violet-200 bg-violet-50/70 p-4">
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="upload-page-effect" className="mb-1 block text-sm font-extrabold text-indigo-950">
+                      Choose the page effect
+                    </label>
+                    <select
+                      id="upload-page-effect"
+                      value={pageEffect}
+                      onChange={(e) => setPageEffect(e.target.value)}
+                      className="clay-input"
+                    >
+                      {PAGE_EFFECTS.map((fx) => (
+                        <option key={fx.id} value={fx.id}>
+                          {fx.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <p className="mb-1 text-sm font-extrabold text-indigo-950">Upload your PDF</p>
+                    <label
+                      htmlFor="upload-pdf-file"
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setDragOver(true);
+                      }}
+                      onDragLeave={() => setDragOver(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setDragOver(false);
+                        handleFileChange(e);
+                      }}
+                      className={`flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed p-6 text-center ${
+                        dragOver ? 'border-emerald-500 bg-emerald-50' : 'border-emerald-300 bg-white'
+                      }`}
+                    >
+                      <span className="text-sm text-slate-600">
+                        {selectedFile ? `${selectedFile.fileName} (${selectedFile.fileSize})` : 'Drag and drop the PDF here'}
+                      </span>
+                      <span className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-extrabold text-white">
+                        <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                        {selectedFile ? 'Choose another PDF' : 'Upload'}
+                      </span>
+                      <input
+                        id="upload-pdf-file"
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        onChange={handleFileChange}
+                        className="visually-hidden"
+                      />
+                    </label>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-bold text-indigo-950">
+                    <input
+                      type="checkbox"
+                      checked={allowDownload}
+                      onChange={(e) => setAllowDownload(e.target.checked)}
+                      className="h-4 w-4 accent-violet-600"
+                    />
+                    Let students download the PDF
+                  </label>
+                </div>
+                <div className="min-w-0">
+                  <FlipbookViewer
+                    pages={pdfPreview.pages}
+                    aspect={pdfPreview.aspect}
+                    effect={pageEffect}
+                    loading={pdfPreview.status === 'loading'}
+                  />
+                  {!selectedFile && (
+                    <p className="mt-2 text-center text-xs text-slate-500">Your PDF appears here with the chosen page effect.</p>
+                  )}
+                </div>
+              </div>
 
+              <details className="rounded-xl bg-white/70 p-3">
+                <summary className="cursor-pointer text-xs font-extrabold text-violet-900">Highlighted terms (optional)</summary>
+                <div className="mt-3 space-y-3">
               <p className="text-xs font-extrabold text-violet-900">
                 Flipbook Interactive Term Popup (wrap term in {'{{Term}}'}):
               </p>
@@ -1007,6 +1095,8 @@ export default function LmsUploadModal({ open, initialType = 'quiz', initialPlac
                   className="clay-input min-h-9! py-1! text-xs! sm:col-span-2"
                 />
               </div>
+                </div>
+              </details>
             </div>
           )}
 

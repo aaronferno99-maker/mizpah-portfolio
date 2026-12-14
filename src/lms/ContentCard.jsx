@@ -26,6 +26,7 @@ export default function ContentCard({
   onToggleLock,
   onUpdateTimer,
   onMove,
+  onSetLayout,
 }) {
   const badge = badgeFor(item.type);
   const Icon = badge.icon;
@@ -74,6 +75,23 @@ export default function ContentCard({
             <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800">Locked</span>
           )}
         </div>
+
+        {isInstructor && item.type === 'quiz' && onSetLayout && (
+          <div>
+            <label htmlFor={`layout-${item.id}`} className="mb-1 block text-[11px] font-bold text-slate-500">
+              Students take it in
+            </label>
+            <select
+              id={`layout-${item.id}`}
+              value={item.examLayout === false ? 'simple' : 'exam'}
+              onChange={(e) => onSetLayout(item.id, e.target.value === 'exam')}
+              className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+            >
+              <option value="exam">UGC NET exam layout</option>
+              <option value="simple">Simple layout</option>
+            </select>
+          </div>
+        )}
 
         {isInstructor && onMove && (
           <div>
