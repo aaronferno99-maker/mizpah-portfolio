@@ -40,7 +40,7 @@ function Sticker({ className, children, delay, from }) {
 }
 
 /**
- * A retro "It's Quiz Time" flashcard: yellow grid paper, pink title banner,
+ * A retro "It's Flashcard" card: yellow grid paper, pink title banner,
  * a white question panel and chunky answer buttons with hard shadows.
  * Each card builds itself in, like an animated story slide.
  */
@@ -85,7 +85,7 @@ export default function QuizTimeCard({ card, choices, picked, onPick, points, fo
           animate={{ opacity: 1, scaleX: 1, scaleY: 1 }}
           transition={POP}
         >
-          Quiz Time
+          Flashcard
         </motion.h3>
       </div>
 
