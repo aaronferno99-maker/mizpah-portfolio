@@ -31,7 +31,7 @@ export function LmsNotificationDrawer({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -10, scale: 0.97 }}
       transition={{ duration: 0.22 }}
-      className="clay-card absolute right-0 top-14 z-40 w-[min(92vw,24rem)] p-4 sm:p-5"
+      className="clay-card fixed inset-x-3 top-32 z-50 max-h-[calc(100dvh-9rem)] overflow-y-auto p-4 sm:absolute sm:inset-x-auto sm:right-0 sm:top-14 sm:z-40 sm:max-h-none sm:w-[24rem] sm:overflow-visible sm:p-5"
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-violet-100">
         <div className="flex items-center gap-2">
