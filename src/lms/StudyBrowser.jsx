@@ -4,6 +4,7 @@ import ContentCard from './ContentCard';
 import FlashcardDeck from './FlashcardDeck';
 import FlashcardManager from './FlashcardManager';
 import { OTHER_UNIT, PAPERS, getPaper, getUnit, isPublished, matchesPlacement, placeItem } from './syllabus';
+import { CORE_TOPICS, LIT_TOPICS, folderInfo, foldersOf, quizFields, quizPlace, topicInfo } from './quizTopics';
 
 export const SECTIONS = [
   { id: 'quizzes', label: 'Quizzes', icon: ClipboardCheck, types: ['quiz'], addLabel: 'Add quiz here' },
@@ -20,13 +21,27 @@ const UNIT_TONES = [
   'from-emerald-100 to-white border-emerald-200',
 ];
 
+function matchesStudySpot(item, paper, unitId, subtopic) {
+  if (paper === 'Paper 2') {
+    const place = quizPlace(item);
+    const pItem = placeItem(item);
+    if (pItem.paper !== 'Paper 2') return false;
+    if (unitId === '*') return true;
+    if (unitId && place.topic !== unitId) return false;
+    if (subtopic && place.folder !== subtopic) return false;
+    return true;
+  }
+  return matchesPlacement(item, { paper, unitId, subtopic });
+}
+
 function countAt(contents, cards, placement) {
-  const here = contents.filter((c) => matchesPlacement(c, placement));
+  const { paper, unitId, subtopic } = placement;
+  const here = contents.filter((c) => matchesStudySpot(c, paper, unitId, subtopic));
   return {
     quizzes: here.filter((c) => c.type === 'quiz').length,
     materials: here.filter((c) => c.type === 'material' || c.type === 'ppt').length,
     videos: here.filter((c) => c.type === 'video').length,
-    flashcards: cards.filter((c) => matchesPlacement(c, placement)).length,
+    flashcards: cards.filter((c) => matchesStudySpot(c, paper, unitId, subtopic)).length,
   };
 }
 
@@ -75,17 +90,38 @@ export default function StudyBrowser({
     [flashcards, isInstructor]
   );
 
+  const isPaper2Topics = paper === 'Paper 2';
+  const paper2Topics = useMemo(() => [...LIT_TOPICS, ...CORE_TOPICS], []);
   const paperInfo = getPaper(paper);
-  const unit = unitId === '*' ? { numeral: '', name: `Everything in ${paper}`, subtopics: [] } : unitId === 'other' ? OTHER_UNIT : getUnit(unitId);
+  const p2Topic = isPaper2Topics && unitId ? topicInfo(unitId) : null;
+  const p2Folders = isPaper2Topics && unitId ? foldersOf(unitId) : [];
+  const p2FolderObj = isPaper2Topics && unitId && subtopic ? folderInfo(unitId, subtopic) : null;
+
+  const unit =
+    unitId === '*'
+      ? { numeral: '', name: `Everything in ${paper}`, subtopics: [] }
+      : unitId === 'other'
+      ? OTHER_UNIT
+      : isPaper2Topics && p2Topic
+      ? { numeral: '', name: p2Topic.label, subtopics: p2Folders.map((f) => f.id) }
+      : getUnit(unitId);
+
   const atLeaf = unitId && (subtopic !== null || unitId === '*' || unitId === 'other');
-  const placement = { paper, unitId, subtopic: subtopic || '' };
+  const placement =
+    isPaper2Topics && p2Topic
+      ? quizFields({ topic: unitId, folder: subtopic || '' })
+      : { paper, unitId, subtopic: subtopic || '' };
 
   const hasOther = useMemo(
-    () => [...contents, ...visibleCards].some((c) => {
-      const p = placeItem(c);
-      return p.paper === paper && p.unitId === 'other';
-    }),
-    [contents, visibleCards, paper]
+    () =>
+      [...contents, ...visibleCards].some((c) => {
+        if (isPaper2Topics) {
+          return placeItem(c).paper === 'Paper 2' && quizPlace(c).topic === 'other';
+        }
+        const p = placeItem(c);
+        return p.paper === paper && p.unitId === 'other';
+      }),
+    [contents, visibleCards, paper, isPaper2Topics]
   );
 
   const openUnit = (id) => onChange({ unitId: id, subtopic: null });
@@ -93,16 +129,19 @@ export default function StudyBrowser({
 
   const q = searchQuery.trim().toLowerCase();
   const sectionInfo = SECTIONS.find((s) => s.id === section);
-  const leafItems = atLeaf && sectionInfo.types
-    ? contents.filter(
-        (c) =>
-          sectionInfo.types.includes(c.type) &&
-          matchesPlacement(c, placement) &&
-          (!q || `${c.title} ${c.description}`.toLowerCase().includes(q))
-      )
+  const leafItems =
+    atLeaf && sectionInfo.types
+      ? contents.filter(
+          (c) =>
+            sectionInfo.types.includes(c.type) &&
+            matchesStudySpot(c, paper, unitId, subtopic || '') &&
+            (!q || `${c.title} ${c.description}`.toLowerCase().includes(q))
+        )
+      : [];
+  const leafCards = atLeaf
+    ? visibleCards.filter((c) => matchesStudySpot(c, paper, unitId, subtopic || ''))
     : [];
-  const leafCards = atLeaf ? visibleCards.filter((c) => matchesPlacement(c, placement)) : [];
-  const leafCounts = atLeaf ? countAt(contents, visibleCards, placement) : null;
+  const leafCounts = atLeaf ? countAt(contents, visibleCards, { paper, unitId, subtopic: subtopic || '' }) : null;
   const deckCards = isInstructor ? leafCards.filter(isPublished) : leafCards;
 
   return (
@@ -156,34 +195,47 @@ export default function StudyBrowser({
           {atLeaf && subtopic && (
             <>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              <li className="px-1 text-indigo-950">{subtopic}</li>
+              <li className="px-1 text-indigo-950">{p2FolderObj?.label || subtopic}</li>
             </>
           )}
         </ol>
         )}
         <h2 id="study-heading" className="mt-1 text-2xl font-extrabold tracking-tight text-indigo-950 sm:text-3xl">
-          {atLeaf ? subtopic || unit.name : unit ? unit.name : `${paper}: ${paperInfo.title}`}
+          {atLeaf ? p2FolderObj?.label || subtopic || unit.name : unit ? unit.name : `${paper}: ${paperInfo.title}`}
         </h2>
       </nav>
 
-      {/* Level 1: units */}
+      {/* Level 1: 12 Topics for Paper 2 (or 10 units for Paper 1) */}
       {!unitId && (
         <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" role="list">
-          {paperInfo.units.map((u, idx) => (
-            <li key={u.id}>
-              <button
-                type="button"
-                onClick={() => openUnit(u.id)}
-                className={`flex h-full min-h-32 w-full flex-col justify-between gap-3 rounded-2xl border bg-gradient-to-br p-5 text-start transition-shadow hover:shadow-md cursor-pointer ${UNIT_TONES[idx % UNIT_TONES.length]}`}
-              >
-                <span>
-                  <span className="text-xs font-black uppercase tracking-wider text-violet-700">Unit {u.numeral}</span>
-                  <span className="mt-1 block text-base font-extrabold leading-snug text-indigo-950">{u.name}</span>
-                </span>
-                <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: u.id })} />
-              </button>
-            </li>
-          ))}
+          {isPaper2Topics
+            ? paper2Topics.map((t, idx) => (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    onClick={() => openUnit(t.id)}
+                    className={`flex h-full min-h-32 w-full flex-col justify-between gap-3 rounded-2xl border bg-gradient-to-br p-5 text-start transition-shadow hover:shadow-md cursor-pointer ${UNIT_TONES[idx % UNIT_TONES.length]}`}
+                  >
+                    <span className="text-base font-extrabold leading-snug text-indigo-950">{t.label}</span>
+                    <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: t.id })} />
+                  </button>
+                </li>
+              ))
+            : paperInfo.units.map((u, idx) => (
+                <li key={u.id}>
+                  <button
+                    type="button"
+                    onClick={() => openUnit(u.id)}
+                    className={`flex h-full min-h-32 w-full flex-col justify-between gap-3 rounded-2xl border bg-gradient-to-br p-5 text-start transition-shadow hover:shadow-md cursor-pointer ${UNIT_TONES[idx % UNIT_TONES.length]}`}
+                  >
+                    <span>
+                      <span className="text-xs font-black uppercase tracking-wider text-violet-700">Unit {u.numeral}</span>
+                      <span className="mt-1 block text-base font-extrabold leading-snug text-indigo-950">{u.name}</span>
+                    </span>
+                    <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: u.id })} />
+                  </button>
+                </li>
+              ))}
           {hasOther && (
             <li>
               <button
@@ -212,15 +264,15 @@ export default function StudyBrowser({
       {/* Level 2: subtopics */}
       {unitId && !atLeaf && (
         <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" role="list">
-          {unit.subtopics.map((st, idx) => (
-            <li key={st}>
+          {(isPaper2Topics ? p2Folders : unit.subtopics.map((st) => ({ id: st, label: st }))).map((stObj, idx) => (
+            <li key={stObj.id}>
               <button
                 type="button"
-                onClick={() => setSubtopic(st)}
+                onClick={() => setSubtopic(stObj.id)}
                 className={`flex h-full min-h-28 w-full flex-col justify-between gap-3 rounded-2xl border bg-gradient-to-br p-5 text-start transition-shadow hover:shadow-md cursor-pointer ${UNIT_TONES[idx % UNIT_TONES.length]}`}
               >
-                <span className="text-base font-extrabold leading-snug text-indigo-950">{st}</span>
-                <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId, subtopic: st })} />
+                <span className="text-base font-extrabold leading-snug text-indigo-950">{stObj.label}</span>
+                <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId, subtopic: stObj.id })} />
               </button>
             </li>
           ))}
@@ -270,19 +322,19 @@ export default function StudyBrowser({
           <div className={shownSections.length > 1 ? 'mt-6' : ''}>
             {section === 'flashcards' ? (
               <>
-                <FlashcardDeck cards={deckCards} heading={subtopic || unit.name} />
+                <FlashcardDeck cards={deckCards} heading={p2FolderObj?.label || subtopic || unit.name} />
                 {isInstructor && flashcardHandlers && (
                   <FlashcardManager
                     cards={leafCards}
                     placement={placement}
-                    canAdd={Boolean(getUnit(unitId))}
+                    canAdd={Boolean(getUnit(unitId) || p2Topic)}
                     {...flashcardHandlers}
                   />
                 )}
               </>
             ) : (
               <>
-                {isInstructor && getUnit(unitId) && (
+                {isInstructor && (getUnit(unitId) || p2Topic) && (
                   <div className="mb-4 flex justify-end">
                     <button
                       type="button"
