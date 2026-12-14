@@ -1005,7 +1005,7 @@ export default function LmsDashboard({
       <QuizPlayerModal
         item={activePlayerItem}
         previousResult={
-          activePlayerItem ? currentStudent?.quizResults?.[activePlayerItem.id] : null
+          activePlayerItem && !isInstructor ? currentStudent?.quizResults?.[activePlayerItem.id] : null
         }
         isInstructor={isInstructor}
         candidate={{ name: currentStudent?.name || user.name, photo: isInstructor ? '' : photo }}

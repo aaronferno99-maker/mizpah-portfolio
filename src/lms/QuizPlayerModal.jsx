@@ -483,10 +483,10 @@ export default function QuizPlayerModal({
   const questions = item.questions || [];
   const answeredCount = Object.keys(answers).length;
 
-  const handleRetake = () => {
+  const handleRetake = (nextLayout) => {
     setAnswers({});
     setResult(null);
-    setLayout(null);
+    setLayout(nextLayout);
     setSecondsLeft((item.timerMinutes || 10) * 60);
   };
 
@@ -626,10 +626,17 @@ export default function QuizPlayerModal({
                 <div className="flex flex-wrap justify-center gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={handleRetake}
+                    onClick={() => handleRetake('exam')}
+                    className="rounded-full bg-sky-700 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-sky-800 cursor-pointer"
+                  >
+                    Retake in UGC NET exam layout
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRetake('standard')}
                     className="rounded-full bg-white px-4 py-2 text-xs font-extrabold text-violet-800 shadow-sm hover:bg-violet-50 cursor-pointer"
                   >
-                    Retake test
+                    Retake in simple layout
                   </button>
                   {onJumpToFlashcards && (
                     <button
