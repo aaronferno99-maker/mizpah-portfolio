@@ -190,3 +190,287 @@ dialog.clay-dialog::backdrop {
   background: rgb(30 27 75 / 0.45);
   backdrop-filter: blur(6px);
 }
+
+/* ============================================================
+   Full-page dialogs (quiz player, flipbook, PPT, upload)
+   ============================================================ */
+dialog.clay-dialog.clay-dialog-full {
+  max-inline-size: 100dvw !important;
+  max-block-size: 100dvh;
+  inline-size: 100dvw;
+  block-size: 100dvh;
+  border-radius: 0;
+  margin: 0;
+}
+
+/* ============================================================
+   Flashcards, styled after printed revision cards:
+   patterned bands, cream paper, bold green title band
+   ============================================================ */
+.fc-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  padding-block: 0.5rem 1rem;
+}
+
+.fc-card-wrap {
+  position: relative;
+  inline-size: min(100%, 920px);
+  aspect-ratio: 16 / 9;
+  perspective: 1600px;
+}
+
+@media (max-width: 640px) {
+  .fc-card-wrap { aspect-ratio: 4 / 5; }
+}
+
+.fc-card {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.fc-card.is-flipped { transform: rotateY(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-card { transition: none; }
+}
+
+.fc-face,
+.fc-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f8f5ec;
+  box-shadow: 0 18px 40px rgb(30 27 75 / 0.16);
+  overflow: hidden;
+}
+
+.fc-face { backface-visibility: hidden; }
+
+.fc-front { border: 3px solid #8b5cf6; }
+
+.fc-back {
+  transform: rotateY(180deg);
+  border: 4px solid #66cd7a;
+  justify-content: center;
+  padding: clamp(1.25rem, 5vw, 3.5rem);
+  text-align: center;
+  color: #111;
+}
+
+.fc-pattern {
+  flex: 0 0 20%;
+  background:
+    radial-gradient(ellipse 26px 30px at 205px 50%, #ff3fa4 97%, transparent),
+    radial-gradient(ellipse 20px 34px at 92px 35%, #ef6ad8 97%, transparent),
+    radial-gradient(ellipse 70px 34px at 40px 105%, #f8f1e4 97%, transparent),
+    linear-gradient(90deg, transparent 122px, #ffb21a 122px 131px, #ff6a1a 131px 140px, #ffd23a 140px 149px, #ff7b2e 149px 160px, transparent 160px),
+    linear-gradient(90deg, #5fcf7a 0 26px, transparent 26px 232px, #5fcf7a 232px),
+    repeating-linear-gradient(130deg, #7a5cf0 0 6px, #cfc6ff 6px 11px);
+  background-size: 240px 100%;
+  background-repeat: repeat-x;
+}
+
+.fc-cream { flex: 0 0 7%; background: #f8f5ec; }
+
+.fc-title-band {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 1.5rem;
+  background: #66cd7a;
+}
+
+.fc-title {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.6rem, 5.2vw, 3.6rem);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #0b0b0b;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.fc-meaning {
+  margin: 0 auto;
+  max-inline-size: 38ch;
+  font-size: clamp(1.05rem, 2.4vw, 1.6rem);
+  line-height: 1.45;
+}
+
+.fc-points {
+  margin: 1.4rem auto 0;
+  max-inline-size: 56ch;
+  padding-inline-start: 1.2rem;
+  list-style: disc;
+  text-align: start;
+  font-size: clamp(0.85rem, 1.5vw, 1rem);
+  line-height: 1.5;
+}
+
+.fc-points li + li { margin-top: 0.3rem; }
+
+.fc-cover { border: 3px solid #66cd7a; }
+.fc-cover .fc-pattern { flex-basis: 13%; }
+
+.fc-cover-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 1rem 1.5rem;
+  color: #0b0b0b;
+}
+
+.fc-script {
+  margin: 0;
+  font-family: 'Mrs Saint Delafield', cursive;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1;
+}
+
+.fc-cover-bold {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.6rem, 4.4vw, 3rem);
+  text-transform: uppercase;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.fc-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  max-inline-size: 44rem;
+}
+
+.fc-pill {
+  min-block-size: 2.6rem;
+  padding: 0.45rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: clamp(0.8rem, 1.5vw, 1rem);
+  text-transform: uppercase;
+  color: #0b0b0b;
+  cursor: pointer;
+}
+
+.fc-pill:hover { filter: brightness(1.06); }
+
+.fc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.fc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: 1px solid #ddd6fe;
+  background: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #1e1b4b;
+  cursor: pointer;
+}
+
+.fc-btn:disabled { opacity: 0.4; cursor: default; }
+.fc-btn-main { background: #1e1b4b; border-color: #1e1b4b; color: #fff; padding-inline: 1.4rem; }
+.fc-count { font-size: 0.8rem; font-weight: 700; color: #64748b; }
+
+.fc-empty {
+  padding: 3rem 1.5rem;
+  text-align: center;
+  border: 2px dashed #ddd6fe;
+  border-radius: 20px;
+  background: #fff;
+}
+
+/* ============================================================
+   UGC NET exam-style quiz layout
+   ============================================================ */
+.exam-shell { display: flex; flex-direction: column; min-block-size: 100dvh; background: #fff; color: #111827; }
+.exam-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 0.75rem 1.25rem; background: #eef1f6; border-bottom: 1px solid #d5dae3; }
+.exam-photo { inline-size: 84px; block-size: 84px; object-fit: cover; border: 1px solid #9ca3af; background: #fff; }
+.exam-meta { display: grid; grid-template-columns: auto 1fr; column-gap: 0.6rem; font-size: 0.85rem; }
+.exam-meta dt { font-weight: 600; color: #374151; }
+.exam-meta dd { margin: 0; font-weight: 700; color: #ea580c; }
+.exam-timer { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; background: #0ea5e9; color: #fff; font-family: 'JetBrains Mono', monospace; }
+.exam-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1rem; padding: 1rem 1.25rem; }
+@media (max-width: 900px) { .exam-body { grid-template-columns: 1fr; } }
+.exam-question { border: 1px solid #d1d5db; padding: 1rem 1.25rem; min-block-size: 18rem; }
+.exam-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+.exam-btn { padding: 0.55rem 0.9rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; border: 1px solid transparent; color: #fff; cursor: pointer; }
+.exam-btn.green { background: #44a644; }
+.exam-btn.white { background: #fff; color: #111827; border-color: #9ca3af; }
+.exam-btn.orange { background: #f0a030; }
+.exam-btn.blue { background: #2f6db5; }
+.exam-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 0.8rem; border: 2px dotted #6b7280; font-size: 0.78rem; }
+.exam-legend span { display: flex; align-items: center; gap: 0.45rem; }
+.exam-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 0.4rem; margin-top: 0.8rem; max-block-size: 50vh; overflow: auto; padding: 0.4rem; background: #f3f4f6; }
+.exam-chip { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: 42px; block-size: 34px; font-size: 0.8rem; font-weight: 700; border: 1px solid #9ca3af; background: #e5e7eb; color: #111827; cursor: pointer; }
+.exam-chip.not-answered { background: #e4572e; color: #fff; border-color: #c2410c; clip-path: polygon(0 0, 100% 0, 100% 75%, 50% 100%, 0 75%); }
+.exam-chip.answered { background: #3fa34d; color: #fff; border-color: #2f7d3a; clip-path: polygon(0 25%, 50% 0, 100% 25%, 100% 100%, 0 100%); }
+.exam-chip.marked { background: #6d3fb5; color: #fff; border-radius: 999px; }
+.exam-chip.answered-marked { background: #6d3fb5; color: #fff; border-radius: 999px; }
+.exam-chip.answered-marked::after { content: ''; position: absolute; right: 2px; bottom: 2px; inline-size: 9px; block-size: 9px; border-radius: 50%; background: #3fa34d; }
+.exam-chip.current { outline: 3px solid #111827; outline-offset: 1px; }
+
+.quiz-radio {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin: 0;
+  border: 2px solid #94a3b8;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+.quiz-radio::before {
+  content: '';
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: 50%;
+  background: #7c3aed;
+  transform: scale(0);
+  transition: transform 0.12s ease;
+}
+.quiz-radio:checked { border-color: #7c3aed; }
+.quiz-radio:checked::before { transform: scale(1); }
+.quiz-radio:disabled { cursor: default; }
+.quiz-radio:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+.exam-shell .quiz-radio:checked { border-color: #2f6db5; }
+.exam-shell .quiz-radio::before { background: #2f6db5; }
+.fc-cover-bold + .fc-script { margin-top: 0.5rem; }

@@ -51,7 +51,7 @@ export default function InteractiveFlipbookModal({ item, onClose, onCompleteItem
   }, [item]);
 
   if (!item) {
-    return <dialog ref={dialogRef} className="clay-dialog" />;
+    return <dialog ref={dialogRef} className="clay-dialog clay-dialog-full" />;
   }
 
   const currentPage = pages[pageIdx] || pages[0];
@@ -109,9 +109,9 @@ export default function InteractiveFlipbookModal({ item, onClose, onCompleteItem
         e.preventDefault();
         onClose();
       }}
-      className="clay-dialog max-w-4xl!"
+      className="clay-dialog clay-dialog-full"
     >
-      <div className="p-6 sm:p-8">
+      <div className="mx-auto w-full max-w-6xl p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-0.5 text-xs font-extrabold text-violet-800">

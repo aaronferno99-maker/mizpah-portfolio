@@ -7,7 +7,7 @@ export async function compressAndReadImageFile(file, maxDimension, quality) {
   return uploadMedia(blob, `image.${blob.type === 'image/jpeg' ? 'jpg' : blob.type.split('/')[1]}`);
 }
 
-function compressImage(file, maxDimension = 1200, quality = 0.84) {
+export function compressImage(file, maxDimension = 1200, quality = 0.84) {
   return new Promise((resolve, reject) => {
     if (!file) {
       reject(new Error('No file selected.'));
