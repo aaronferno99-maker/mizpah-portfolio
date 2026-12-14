@@ -13,7 +13,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { SUBJECT_FOCUS_GUIDES } from './lmsData';
+import { PAPERS, getPaper, getUnit, placementFields } from './syllabus';
 import {
   QUESTION_TYPES,
   downloadSampleExcelTemplate,
@@ -78,11 +78,14 @@ function createEmptyQuestion(questionType = 'Direct') {
   };
 }
 
-export default function LmsUploadModal({ open, initialType = 'quiz', onClose, onPublish }) {
+export default function LmsUploadModal({ open, initialType = 'quiz', initialPlacement, onClose, onPublish }) {
   const dialogRef = useRef(null);
   const [type, setType] = useState(initialType);
   const [paper, setPaper] = useState('Paper 2');
-  const [subject, setSubject] = useState('Literary Theory & Postcolonialism');
+  const [unitId, setUnitId] = useState('p2-u9');
+  const [subtopic, setSubtopic] = useState('Postcolonialism');
+  const unit = getUnit(unitId);
+  const subject = subtopic || unit?.name || 'General';
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [duration, setDuration] = useState('');
@@ -115,6 +118,15 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
   useEffect(() => {
     setType(initialType);
   }, [initialType]);
+
+  useEffect(() => {
+    if (!open || !initialPlacement) return;
+    setPaper(initialPlacement.paper);
+    const firstUnit = getPaper(initialPlacement.paper).units[0];
+    const placedUnit = getUnit(initialPlacement.unitId) ? initialPlacement.unitId : firstUnit.id;
+    setUnitId(placedUnit);
+    setSubtopic(placedUnit === initialPlacement.unitId ? initialPlacement.subtopic || '' : '');
+  }, [open, initialPlacement]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -244,10 +256,8 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
     const newItem = {
       id: `${finalType}-${Date.now()}`,
       type: finalType,
-      paper,
-      subject,
+      ...placementFields({ paper, unitId, subtopic }),
       title: title.trim(),
-      module: `${paper} • ${subject}`,
       description:
         description.trim() ||
         `Published by Professor Mizpah R (${paper} — ${subject}) for student revision.`,
@@ -343,9 +353,9 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
         e.preventDefault();
         onClose();
       }}
-      className="clay-dialog max-w-3xl!"
+      className="clay-dialog clay-dialog-full"
     >
-      <div className="p-6 sm:p-8">
+      <div className="mx-auto w-full max-w-6xl p-6 sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-extrabold uppercase tracking-wider text-violet-700">
@@ -389,7 +399,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="upload-paper" className="mb-1 block text-xs font-bold text-indigo-950">
                 UGC-NET Paper
@@ -397,27 +407,57 @@ export default function LmsUploadModal({ open, initialType = 'quiz', onClose, on
               <select
                 id="upload-paper"
                 value={paper}
-                onChange={(e) => setPaper(e.target.value)}
+                onChange={(e) => {
+                  const nextPaper = e.target.value;
+                  setPaper(nextPaper);
+                  setUnitId(getPaper(nextPaper).units[0].id);
+                  setSubtopic('');
+                }}
                 className="clay-input"
               >
-                <option value="Paper 1">Paper 1 (General Teaching &amp; Research)</option>
-                <option value="Paper 2">Paper 2 (English Literature)</option>
+                {PAPERS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label} ({p.title})
+                  </option>
+                ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="upload-subject" className="mb-1 block text-xs font-bold text-indigo-950">
-                Subject / Focus Area
+              <label htmlFor="upload-unit" className="mb-1 block text-xs font-bold text-indigo-950">
+                Unit / Topic
               </label>
               <select
-                id="upload-subject"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
+                id="upload-unit"
+                value={unitId}
+                onChange={(e) => {
+                  setUnitId(e.target.value);
+                  setSubtopic('');
+                }}
                 className="clay-input"
               >
-                {Object.keys(SUBJECT_FOCUS_GUIDES).map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                {getPaper(paper).units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    Unit {u.numeral}: {u.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="upload-subtopic" className="mb-1 block text-xs font-bold text-indigo-950">
+                Subtopic
+              </label>
+              <select
+                id="upload-subtopic"
+                value={subtopic}
+                onChange={(e) => setSubtopic(e.target.value)}
+                className="clay-input"
+              >
+                <option value="">Whole unit</option>
+                {(unit?.subtopics || []).map((st) => (
+                  <option key={st} value={st}>
+                    {st}
                   </option>
                 ))}
               </select>
