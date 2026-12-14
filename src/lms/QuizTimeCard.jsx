@@ -1,0 +1,183 @@
+import { motion, useReducedMotion } from 'framer-motion';
+import { Check, X } from 'lucide-react';
+
+const LETTERS = ['A', 'B', 'C', 'D'];
+const POP = { type: 'spring', stiffness: 420, damping: 16 };
+
+/** Pick up to three other keywords from the deck as wrong answers, stable for a card. */
+export function buildChoices(card, cards) {
+  const others = [...new Set(cards.map((c) => c.keyword).filter((k) => k && k !== card.keyword))];
+  let seed = [...String(card.id || card.keyword)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+  for (let i = others.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [others[i], others[j]] = [others[j], others[i]];
+  }
+  const picks = [card.keyword, ...others.slice(0, 3)];
+  for (let i = picks.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [picks[i], picks[j]] = [picks[j], picks[i]];
+  }
+  return picks;
+}
+
+function Sticker({ className, children, delay, from }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      aria-hidden="true"
+      className={className}
+      initial={reduce ? false : { opacity: 0, scale: 0.2, rotate: from }}
+      animate={{ opacity: 1, scale: 1, rotate: 0 }}
+      transition={{ ...POP, delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * A retro "It's Quiz Time" flashcard: yellow grid paper, pink title banner,
+ * a white question panel and chunky answer buttons with hard shadows.
+ * Each card builds itself in, like an animated story slide.
+ */
+export default function QuizTimeCard({ card, choices, picked, onPick, points, footer }) {
+  const reduce = useReducedMotion();
+  const answered = picked != null;
+  const hasChoices = choices.length >= 2;
+  const from = (props) => (reduce ? false : props);
+
+  return (
+    <div className="qt-card">
+      <div className="qt-grid" aria-hidden="true" />
+
+      <Sticker className="qt-star" delay={0.15} from={-120}>
+        <svg viewBox="0 0 100 100">
+          <path d="M50 2l9 26 24-14-8 27 25 9-25 9 8 27-24-14-9 26-9-26-24 14 8-27-25-9 25-9-8-27 24 14z" />
+        </svg>
+      </Sticker>
+      <Sticker className="qt-splat" delay={0.35} from={90}>
+        <svg viewBox="0 0 100 100">
+          <path d="M50 8c6 14 14 4 18 18s16 2 14 18-4 14 8 22-12 12-16 22-14-4-22 4-12-10-24-6 0-16-12-22 10-12 2-24 14-6 14-18 12 0 18-14z" />
+        </svg>
+      </Sticker>
+      <Sticker className="qt-squiggle" delay={0.45} from={-60}>
+        <svg viewBox="0 0 60 100" fill="none">
+          <path d="M30 4c-22 10 22 18 0 30s22 18 0 30 22 18 0 32" />
+        </svg>
+      </Sticker>
+
+      <div className="qt-head">
+        <motion.span
+          className="qt-tag"
+          initial={from({ opacity: 0, y: -14, scale: 0.6 })}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ ...POP, delay: 0.5 }}
+        >
+          It&rsquo;s
+        </motion.span>
+        <motion.h3
+          className="qt-banner"
+          initial={from({ opacity: 0, scaleX: 0.3, scaleY: 0.6 })}
+          animate={{ opacity: 1, scaleX: 1, scaleY: 1 }}
+          transition={POP}
+        >
+          Quiz Time
+        </motion.h3>
+      </div>
+
+      <motion.div
+        className="qt-panel"
+        initial={from({ opacity: 0, y: 24 })}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, delay: 0.1, ease: 'easeOut' }}
+      >
+        <motion.div
+          className="qt-record"
+          aria-hidden="true"
+          initial={from({ x: 80, rotate: -360, opacity: 0 })}
+          animate={{ x: 0, rotate: 0, opacity: 1 }}
+          transition={{ duration: 0.7, delay: 0.3, ease: 'easeOut' }}
+        >
+          <span />
+        </motion.div>
+
+        <motion.p
+          className="qt-question"
+          initial={from({ opacity: 0, y: 8 })}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.2 }}
+        >
+          {hasChoices ? (
+            <>
+              Which term means: <span className="qt-def">&ldquo;{card.definition || 'No meaning added yet.'}&rdquo;</span>
+            </>
+          ) : (
+            <>What does <strong>{card.keyword}</strong> mean?</>
+          )}
+        </motion.p>
+
+        {hasChoices && (
+          <ul className="qt-options">
+            {choices.map((choice, idx) => {
+              const isRight = choice === card.keyword;
+              const state = !answered ? '' : isRight ? 'is-right' : choice === picked ? 'is-wrong' : 'is-dim';
+              return (
+                <motion.li
+                  key={choice}
+                  initial={from({ clipPath: 'inset(-4px 100% -12px -4px)', opacity: 0.4 })}
+                  animate={{ clipPath: 'inset(-4px -12px -12px -4px)', opacity: 1 }}
+                  transition={{ duration: 0.35, delay: 0.3 + idx * 0.12, ease: 'easeOut' }}
+                >
+                  <motion.button
+                    type="button"
+                    className={`qt-option ${state}`}
+                    disabled={answered}
+                    onClick={() => onPick(choice)}
+                    whileTap={answered ? undefined : { x: 3, y: 3, boxShadow: '0 0 0 #1a1a1a' }}
+                    animate={state === 'is-wrong' && !reduce ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
+                    transition={{ duration: 0.4 }}
+                  >
+                    <span>
+                      {LETTERS[idx]}) {choice}
+                    </span>
+                    {state === 'is-right' && <Check className="h-4 w-4 shrink-0" aria-label="Correct" />}
+                    {state === 'is-wrong' && <X className="h-4 w-4 shrink-0" aria-label="Not this one" />}
+                  </motion.button>
+                </motion.li>
+              );
+            })}
+          </ul>
+        )}
+
+        {answered && (
+          <motion.div
+            className="qt-answer"
+            initial={from({ opacity: 0, scale: 0.9, y: 8 })}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={POP}
+            aria-live="polite"
+          >
+            {hasChoices ? (
+              <p className="qt-verdict">{picked === card.keyword ? 'Correct!' : `Answer: ${card.keyword}`}</p>
+            ) : (
+              <p className="qt-meaning">{card.definition || 'No meaning added yet.'}</p>
+            )}
+            {points.length > 0 && (
+              <ul className="qt-points">
+                {points.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            )}
+          </motion.div>
+        )}
+
+        <p className="qt-footer">{footer}</p>
+      </motion.div>
+    </div>
+  );
+}
