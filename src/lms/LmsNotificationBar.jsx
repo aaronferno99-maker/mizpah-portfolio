@@ -10,6 +10,7 @@ export function LmsNotificationDrawer({
   onMarkAllRead,
   onDismiss,
   onSendBroadcast,
+  onOpen,
 }) {
   const [broadcastText, setBroadcastText] = useState('');
 
@@ -30,7 +31,7 @@ export function LmsNotificationDrawer({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -10, scale: 0.97 }}
       transition={{ duration: 0.22 }}
-      className="clay-card absolute right-0 top-14 z-40 w-[min(92vw,24rem)] p-4 sm:p-5"
+      className="clay-card fixed inset-x-3 top-32 z-50 max-h-[calc(100dvh-9rem)] overflow-y-auto p-4 sm:absolute sm:inset-x-auto sm:right-0 sm:top-14 sm:z-40 sm:max-h-none sm:w-[24rem] sm:overflow-visible sm:p-5"
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-violet-100">
         <div className="flex items-center gap-2">
@@ -96,13 +97,17 @@ export function LmsNotificationDrawer({
                   n.unread ? 'bg-violet-50 border border-violet-200' : 'bg-slate-50'
                 }`}
               >
-                <div>
+                <button
+                  type="button"
+                  onClick={() => onOpen?.(n)}
+                  className="min-w-0 flex-1 rounded-xl text-start hover:bg-white/60 cursor-pointer"
+                >
                   <p className="font-extrabold text-indigo-950">{n.title}</p>
                   <p className="mt-0.5 text-slate-600">{n.message}</p>
                   <span className="mt-1 inline-block text-[10px] font-semibold text-violet-600">
                     {n.time}
                   </span>
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={() => onDismiss(n.id)}
@@ -120,7 +125,7 @@ export function LmsNotificationDrawer({
   );
 }
 
-export default function LmsNotificationBar({ notifications, onOpenDrawer }) {
+export default function LmsNotificationBar({ notifications, onOpenDrawer, onOpenItem }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -171,16 +176,18 @@ export default function LmsNotificationBar({ notifications, onOpenDrawer }) {
 
           <div className="relative mt-0.5 min-h-6 overflow-hidden">
             <AnimatePresence mode="wait">
-              <motion.p
+              <motion.button
+                type="button"
                 key={current.id}
+                onClick={() => onOpenItem?.(current)}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.28 }}
-                className="truncate text-sm font-bold text-white"
+                className="block w-full truncate text-start text-sm font-bold text-white hover:underline cursor-pointer"
               >
                 {current.title}: <span className="font-medium text-purple-50">{current.message}</span>
-              </motion.p>
+              </motion.button>
             </AnimatePresence>
           </div>
         </div>

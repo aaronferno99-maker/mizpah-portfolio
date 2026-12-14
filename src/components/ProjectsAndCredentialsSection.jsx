@@ -27,6 +27,7 @@ import {
   talksAndProjects as defaultTalks,
   workshops as defaultWorkshops,
 } from '../data/cvData';
+import { safeUrl } from '../utils/imageUpload';
 
 export default function ProjectsAndCredentialsSection({
   data,
@@ -262,7 +263,7 @@ export default function ProjectsAndCredentialsSection({
                   {item.link && (
                     <div className="mt-5 pt-2">
                       <a
-                        href={item.link}
+                        href={safeUrl(item.link)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex min-h-10 items-center gap-2 rounded-full px-5 py-2 text-xs font-bold text-white no-underline transition-transform hover:scale-[1.03]"

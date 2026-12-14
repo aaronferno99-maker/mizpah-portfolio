@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { setUpProfessor } from './lmsApi';
+import TwoStepCheck from '../components/TwoStepCheck';
 
 export default function ProfessorSetup({ code, onDone }) {
   const [password, setPassword] = useState('');
@@ -7,6 +8,7 @@ export default function ProfessorSetup({ code, onDone }) {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [twoStep, setTwoStep] = useState(null);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -18,7 +20,13 @@ export default function ProfessorSetup({ code, onDone }) {
     setError('');
     setBusy(true);
     try {
-      onDone(await setUpProfessor({ code, password }));
+      const result = await setUpProfessor({ code, password });
+      if (result.twoStep) {
+        setTwoStep(result);
+        setBusy(false);
+      } else {
+        onDone(result.user || null);
+      }
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -37,6 +45,17 @@ export default function ProfessorSetup({ code, onDone }) {
         <p className="mt-1 text-sm text-slate-600">
           Choose a password you do not use anywhere else. This link works only once.
         </p>
+        {twoStep ? (
+          <div className="mt-5 text-indigo-950">
+            <TwoStepCheck
+              step={twoStep}
+              onDone={onDone}
+              inputClassName="clay-input text-center font-mono text-lg tracking-[0.3em]"
+              buttonClassName="clay-pill-purple min-h-12 w-full px-6 py-3 text-sm font-extrabold cursor-pointer"
+              mutedStyle={{ color: '#475569' }}
+            />
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {fields.map((field) => (
             <div key={field.id}>
@@ -80,6 +99,7 @@ export default function ProfessorSetup({ code, onDone }) {
             {busy ? 'Please wait…' : 'Save Password and Sign In'}
           </button>
         </form>
+        )}
       </div>
     </div>
   );
