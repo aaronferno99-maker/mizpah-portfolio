@@ -165,6 +165,21 @@ export default function LmsTimetable({
     onUpdateTimetable(rows.filter((r) => r.id !== rowId));
   };
 
+  const updateRowInline = (rowId, patch) => {
+    onUpdateTimetable(
+      rows.map((r) =>
+        r.id === rowId ? { ...r, ...patch, updatedAt: new Date().toISOString() } : r
+      )
+    );
+  };
+
+  const paper1Quizzes = useMemo(() => quizzes.filter((q) => q.paper === 'Paper 1'), [quizzes]);
+  const paper2Quizzes = useMemo(() => quizzes.filter((q) => q.paper !== 'Paper 1'), [quizzes]);
+  const paper1Materials = useMemo(() => materialsAndVideos.filter((m) => m.paper === 'Paper 1'), [materialsAndVideos]);
+  const paper2Materials = useMemo(() => materialsAndVideos.filter((m) => m.paper !== 'Paper 1'), [materialsAndVideos]);
+  const paper1Flashcards = useMemo(() => flashcards.filter((f) => f.paper === 'Paper 1'), [flashcards]);
+  const paper2Flashcards = useMemo(() => flashcards.filter((f) => f.paper !== 'Paper 1'), [flashcards]);
+
   const resolveItem = (itemId) => contents.find((c) => c.id === itemId) || null;
   const resolveFlashcard = (fcId) => flashcards.find((f) => f.id === fcId) || null;
 
@@ -252,6 +267,82 @@ export default function LmsTimetable({
       </div>
     );
   };
+
+  // Inline / Form options grouped by Paper 1 & Paper 2
+  const renderQuizSelect = (value, onChange, ariaLabel) => (
+    <select
+      aria-label={ariaLabel}
+      value={value || ''}
+      onChange={(e) => onChange(e.target.value)}
+      className="clay-input min-h-9! w-full! rounded-xl! py-1! text-xs!"
+    >
+      <option value="">— Select Paper 1 / Paper 2 Quiz —</option>
+      {paper1Quizzes.length > 0 && (
+        <optgroup label="Paper 1 Quizzes">
+          {paper1Quizzes.map((q) => (
+            <option key={q.id} value={q.id}>{q.title}</option>
+          ))}
+        </optgroup>
+      )}
+      {paper2Quizzes.length > 0 && (
+        <optgroup label="Paper 2 Quizzes">
+          {paper2Quizzes.map((q) => (
+            <option key={q.id} value={q.id}>{q.title}</option>
+          ))}
+        </optgroup>
+      )}
+    </select>
+  );
+
+  const renderMaterialSelect = (value, onChange, ariaLabel) => (
+    <select
+      aria-label={ariaLabel}
+      value={value || ''}
+      onChange={(e) => onChange(e.target.value)}
+      className="clay-input min-h-9! w-full! rounded-xl! py-1! text-xs!"
+    >
+      <option value="">— Select Material / Video —</option>
+      {paper1Materials.length > 0 && (
+        <optgroup label="Paper 1 Materials & Videos">
+          {paper1Materials.map((m) => (
+            <option key={m.id} value={m.id}>[{m.type.toUpperCase()}] {m.title}</option>
+          ))}
+        </optgroup>
+      )}
+      {paper2Materials.length > 0 && (
+        <optgroup label="Paper 2 Materials & Videos">
+          {paper2Materials.map((m) => (
+            <option key={m.id} value={m.id}>[{m.type.toUpperCase()}] {m.title}</option>
+          ))}
+        </optgroup>
+      )}
+    </select>
+  );
+
+  const renderFlashcardSelect = (value, onChange, ariaLabel) => (
+    <select
+      aria-label={ariaLabel}
+      value={value || ''}
+      onChange={(e) => onChange(e.target.value)}
+      className="clay-input min-h-9! w-full! rounded-xl! py-1! text-xs!"
+    >
+      <option value="">— Select Flashcard —</option>
+      {paper1Flashcards.length > 0 && (
+        <optgroup label="Paper 1 Flashcards">
+          {paper1Flashcards.map((f) => (
+            <option key={f.id} value={f.id}>{f.keyword || f.subject || 'Untitled Card'}</option>
+          ))}
+        </optgroup>
+      )}
+      {paper2Flashcards.length > 0 && (
+        <optgroup label="Paper 2 Flashcards">
+          {paper2Flashcards.map((f) => (
+            <option key={f.id} value={f.id}>{f.keyword || f.subject || 'Untitled Card'}</option>
+          ))}
+        </optgroup>
+      )}
+    </select>
+  );
 
   // Filtered options inside the Add/Edit form based on selected Paper
   const formPaper = editingRow?.paper || 'Paper 2';
@@ -628,13 +719,23 @@ export default function LmsTimetable({
                     className={`transition ${blinking ? 'bg-amber-50/70' : 'hover:bg-violet-50/30'}`}
                   >
                     <td className="whitespace-nowrap px-4 py-3.5 align-top font-mono font-bold text-indigo-950">
-                      <div className="flex items-center gap-1.5">
-                        {blinking && (
-                          <BellRing className="h-4 w-4 animate-bounce text-rose-600" aria-label="New upload" />
-                        )}
-                        <span>{row.date}</span>
-                      </div>
-                      <span className="mt-1 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-extrabold text-violet-800">
+                      {isInstructor ? (
+                        <input
+                          type="date"
+                          aria-label={`Change date for ${row.subject}`}
+                          value={row.date || ''}
+                          onChange={(e) => updateRowInline(row.id, { date: e.target.value })}
+                          className="clay-input min-h-9! w-36! rounded-xl! px-2! py-1! text-xs!"
+                        />
+                      ) : (
+                        <div className="flex items-center gap-1.5">
+                          {blinking && (
+                            <BellRing className="h-4 w-4 animate-bounce text-rose-600" aria-label="New upload" />
+                          )}
+                          <span>{row.date}</span>
+                        </div>
+                      )}
+                      <span className="mt-1.5 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-extrabold text-violet-800">
                         {quizTypeLabel(row.weeklyMarks)}
                       </span>
                     </td>
@@ -643,52 +744,85 @@ export default function LmsTimetable({
                       {row.subject}
                     </td>
 
-                    <td className="px-4 py-3.5 align-top">
-                      {renderQuizCell(row, row.quiz1Id, row.quiz1Label, 'Quiz 1 (Day)')}
+                    <td className="px-4 py-3.5 align-top min-w-[180px]">
+                      {isInstructor ? (
+                        renderQuizSelect(
+                          row.quiz1Id,
+                          (val) => updateRowInline(row.id, { quiz1Id: val }),
+                          `Quiz 1 (Day) for ${row.subject}`
+                        )
+                      ) : (
+                        renderQuizCell(row, row.quiz1Id, row.quiz1Label, 'Quiz 1 (Day)')
+                      )}
                     </td>
 
-                    <td className="px-4 py-3.5 align-top">
-                      {renderQuizCell(row, row.quiz2Id, row.quiz2Label, 'Quiz 2 (Evening)')}
+                    <td className="px-4 py-3.5 align-top min-w-[180px]">
+                      {isInstructor ? (
+                        renderQuizSelect(
+                          row.quiz2Id,
+                          (val) => updateRowInline(row.id, { quiz2Id: val }),
+                          `Quiz 2 (Evening) for ${row.subject}`
+                        )
+                      ) : (
+                        renderQuizCell(row, row.quiz2Id, row.quiz2Label, 'Quiz 2 (Evening)')
+                      )}
                     </td>
 
-                    <td className="px-4 py-3.5 align-top space-y-1.5">
-                      {resItem && (
-                        <button
-                          type="button"
-                          onClick={() => handleStudentClickItem(resItem)}
-                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold cursor-pointer ${
-                            resDone
-                              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                              : resBlinking
-                                ? 'animate-pulse border-amber-400 bg-amber-100 text-amber-950 ring-2 ring-amber-400'
-                                : 'border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100'
-                          }`}
-                        >
-                          {resItem.type === 'video' ? (
-                            <Video className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          ) : (
-                            <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <td className="px-4 py-3.5 align-top space-y-1.5 min-w-[190px]">
+                      {isInstructor ? (
+                        <div className="space-y-1.5">
+                          {renderMaterialSelect(
+                            row.resourceId,
+                            (val) => updateRowInline(row.id, { resourceId: val }),
+                            `Material for ${row.subject}`
                           )}
-                          <span className="max-w-[150px] truncate">{resItem.title}</span>
-                          {resBlinking && (
-                            <span className="rounded-full bg-amber-600 px-1.5 py-0.5 text-[9px] font-black text-white">
-                              New
-                            </span>
+                          {renderFlashcardSelect(
+                            row.flashcardId,
+                            (val) => updateRowInline(row.id, { flashcardId: val }),
+                            `Flashcard for ${row.subject}`
                           )}
-                        </button>
-                      )}
-                      {fcItem && onOpenFlashcard && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenFlashcard(fcItem)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-extrabold text-indigo-950 hover:bg-violet-100 cursor-pointer"
-                        >
-                          <Layers className="h-3.5 w-3.5 shrink-0 text-violet-700" aria-hidden="true" />
-                          <span className="max-w-[150px] truncate">{fcItem.keyword || 'Flashcard'}</span>
-                        </button>
-                      )}
-                      {!resItem && !fcItem && (
-                        <span className="text-slate-400">{row.resourceLabel || '—'}</span>
+                        </div>
+                      ) : (
+                        <>
+                          {resItem && (
+                            <button
+                              type="button"
+                              onClick={() => handleStudentClickItem(resItem)}
+                              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold cursor-pointer ${
+                                resDone
+                                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                                  : resBlinking
+                                    ? 'animate-pulse border-amber-400 bg-amber-100 text-amber-950 ring-2 ring-amber-400'
+                                    : 'border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100'
+                              }`}
+                            >
+                              {resItem.type === 'video' ? (
+                                <Video className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              ) : (
+                                <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              )}
+                              <span className="max-w-[150px] truncate">{resItem.title}</span>
+                              {resBlinking && (
+                                <span className="rounded-full bg-amber-600 px-1.5 py-0.5 text-[9px] font-black text-white">
+                                  New
+                                </span>
+                              )}
+                            </button>
+                          )}
+                          {fcItem && onOpenFlashcard && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenFlashcard(fcItem)}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-extrabold text-indigo-950 hover:bg-violet-100 cursor-pointer"
+                            >
+                              <Layers className="h-3.5 w-3.5 shrink-0 text-violet-700" aria-hidden="true" />
+                              <span className="max-w-[150px] truncate">{fcItem.keyword || 'Flashcard'}</span>
+                            </button>
+                          )}
+                          {!resItem && !fcItem && (
+                            <span className="text-slate-400">{row.resourceLabel || '—'}</span>
+                          )}
+                        </>
                       )}
                     </td>
 
