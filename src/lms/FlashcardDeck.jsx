@@ -37,7 +37,8 @@ export default function FlashcardDeck({ cards, heading }) {
   }, [cardKey]);
 
   const total = cards.length;
-  const current = total ? cards[order[position]] : null;
+  // The order resets in an effect, so fall back to the first card for the render before it does.
+  const current = total ? cards[order[position]] ?? cards[Math.min(position, total - 1)] : null;
 
   const go = (next) => {
     setPicked(null);
@@ -165,7 +166,7 @@ export default function FlashcardDeck({ cards, heading }) {
           role="dialog"
           aria-modal="true"
           aria-label={`${heading} full-screen flashcard`}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-indigo-950/65 p-4 backdrop-blur-md sm:p-8"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-start overflow-y-auto bg-indigo-950/65 p-4 pt-16 backdrop-blur-md sm:justify-center sm:p-8"
         >
           <button
             type="button"

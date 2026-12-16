@@ -38,6 +38,59 @@ function buildFlashcard(fields = {}, idx = 0, defaults = {}) {
   };
 }
 
+const LETTER_INDEX = { a: 0, b: 1, c: 2, d: 3 };
+
+/**
+ * Builds a question-style flashcard (the current Excel / Word template):
+ * Question, Option A-D, Correct (letter), Explanation, Keywords and Notes.
+ */
+function buildQuestionCard(fields = {}, idx = 0, defaults = {}) {
+  const question = String(fields.question || '').trim();
+  const options = [fields.optionA, fields.optionB, fields.optionC, fields.optionD]
+    .map((o) => String(o ?? '').trim())
+    .filter(Boolean);
+  if (!question || options.length < 2) return null;
+
+  const rawCorrect = String(fields.correct ?? '').trim();
+  const letter = rawCorrect.replace(/^option\s*/i, '').replace(/[^a-d]/gi, '').toLowerCase();
+  let correctIndex = rawCorrect.length <= 9 && letter.length === 1 ? LETTER_INDEX[letter] : -1;
+  if (correctIndex < 0 || correctIndex === undefined) {
+    correctIndex = options.findIndex((o) => o.toLowerCase() === rawCorrect.toLowerCase());
+  }
+  if (correctIndex < 0 || correctIndex >= options.length) return null;
+
+  const rawPaper = String(fields.paper || defaults.paper || 'Paper 2').trim();
+  const notes = String(fields.notes || '').trim();
+  return {
+    id: `fc-imp-${Date.now()}-${idx}`,
+    paper: /paper\s*1/i.test(rawPaper) ? 'Paper 1' : 'Paper 2',
+    subject: String(fields.subject || defaults.subject || '').trim(),
+    question,
+    options,
+    correctIndex,
+    keyword: options[correctIndex],
+    definition: String(fields.explanation || '').trim(),
+    points: notes ? notes.split(/\r?\n|;/).map((p) => p.trim()).filter(Boolean) : [],
+    termImage: '',
+    definitionImage: '',
+  };
+}
+
+/** Maps a normalised header to a question-card field, or '' if it is not one. */
+function questionField(k) {
+  if (k === 'question' || k === 'questions') return 'question';
+  if (k === 'optiona' || k === 'a') return 'optionA';
+  if (k === 'optionb' || k === 'b') return 'optionB';
+  if (k === 'optionc' || k === 'c') return 'optionC';
+  if (k === 'optiond' || k === 'd') return 'optionD';
+  if (k === 'correct' || k === 'correctanswer' || k === 'answer' || k === 'correctoption') return 'correct';
+  if (k === 'explanation') return 'explanation';
+  if (k === 'keywordsandnotes' || k === 'keywordsnotes' || k === 'keywords' || k === 'notes') return 'notes';
+  if (k === 'paper') return 'paper';
+  if (k === 'subject' || k === 'topic') return 'subject';
+  return '';
+}
+
 /**
  * Parses tabular rows (from Excel, CSV, Google Sheets export, or pasted Google Sheets cells).
  */
@@ -47,6 +100,19 @@ export function parseFlashcardRows(rows, defaults = {}) {
 
   // Array of objects (XLSX sheet_to_json with headers)
   if (!Array.isArray(rows[0]) && typeof rows[0] === 'object') {
+    const isQuestionSheet = Object.keys(rows[0]).some((key) => normalizeHeader(key) === 'question');
+    if (isQuestionSheet) {
+      rows.forEach((row, idx) => {
+        const mapped = {};
+        Object.entries(row).forEach(([key, val]) => {
+          const field = questionField(normalizeHeader(key));
+          if (field) mapped[field] = val;
+        });
+        const built = buildQuestionCard(mapped, idx, defaults);
+        if (built) cards.push(built);
+      });
+      return cards;
+    }
     rows.forEach((row, idx) => {
       const mapped = {};
       Object.entries(row).forEach(([key, val]) => {
@@ -87,6 +153,15 @@ export function parseFlashcardsFromText(rawText = '', defaults = {}) {
   const tabCount = nonEmptyLines.filter((l) => l.includes('\t')).length;
   if (tabCount >= Math.max(1, Math.floor(nonEmptyLines.length / 2))) {
     const firstCols = nonEmptyLines[0].split('\t').map((c) => normalizeHeader(c));
+    if (firstCols.includes('question')) {
+      const headers = nonEmptyLines[0].split('\t');
+      const rows = nonEmptyLines.slice(1).map((line) => {
+        const cols = line.split('\t');
+        return Object.fromEntries(headers.map((h, ci) => [h, (cols[ci] || '').trim()]));
+      });
+      const qCards = parseFlashcardRows(rows, defaults);
+      if (qCards.length) return qCards;
+    }
     const hasHeader =
       firstCols.includes('term') ||
       firstCols.includes('keyword') ||
@@ -137,6 +212,36 @@ export function parseFlashcardsFromText(rawText = '', defaults = {}) {
       }
     }
     if (cards.length) return cards;
+  }
+
+  // 2a. Question-template blocks ("Question: ...", "Option A: ...", "Correct: B", ...)
+  if (/^\s*question\s*[:\-]/im.test(text)) {
+    const qCards = [];
+    let fields = null;
+    const flush = () => {
+      if (fields) {
+        const built = buildQuestionCard(fields, qCards.length, defaults);
+        if (built) qCards.push(built);
+      }
+      fields = null;
+    };
+    let lastField = '';
+    lines.forEach((line) => {
+      const m = line.match(
+        /^\s*(?:\d+[.)]\s*)?(Question|Option\s*[A-D]|[A-D]\)|Correct(?:\s*Answer)?|Answer|Explanation|Keywords\s*(?:and|&)\s*Notes|Keywords|Notes|Paper|Subject|Topic)\s*[:\-)]?\s*(.*)$/i
+      );
+      const field = m ? questionField(normalizeHeader(m[1])) : '';
+      if (m && field) {
+        if (field === 'question') flush();
+        if (!fields) fields = {};
+        fields[field] = m[2].trim();
+        lastField = field;
+      } else if (fields && lastField && line.trim() && !/^[-_=]{3,}$/.test(line.trim()) && !/^(flashcard|card)\s*\d+\s*$/i.test(line.trim())) {
+        fields[lastField] = `${fields[lastField]} ${line.trim()}`.trim();
+      }
+    });
+    flush();
+    if (qCards.length) return qCards;
   }
 
   // 2. Detect Structured Google Docs Key-Value Blocks ("Term: ...", "Definition: ...")
@@ -252,7 +357,7 @@ export async function parseFlashcardsFromFile(file, defaults = {}) {
     const cards = parseFlashcardRows(rows, defaults);
     if (!cards.length) {
       throw new Error(
-        'No flashcards found. Include at least "Term" and "Definition" columns in Google Sheets / Excel.'
+        'No flashcards found. Use the Excel template columns: Question, Option A-D, Correct, Explanation, Keywords and Notes.'
       );
     }
     return cards;
@@ -264,7 +369,7 @@ export async function parseFlashcardsFromFile(file, defaults = {}) {
     const cards = parseFlashcardsFromText(res.value || '', defaults);
     if (!cards.length) {
       throw new Error(
-        'Could not detect flashcards in this .docx file. Use "Term: ..." and "Definition: ..." blocks or "Term | Definition" lines.'
+        'Could not detect flashcards in this .docx file. Use the Word template: Question, Option A-D, Correct, Explanation, Keywords and Notes.'
       );
     }
     return cards;
@@ -299,110 +404,21 @@ export function getGoogleExportUrl(rawUrl = '') {
   return '';
 }
 
+function downloadFile(href, name) {
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+/** The Excel template: Question, Option A-D, Correct, Explanation, Keywords and Notes, with five samples. */
 export function downloadFlashcardSheetsTemplate() {
-  const sampleRows = [
-    {
-      Paper: 'Paper 2',
-      Topic: 'Literary Theory & Postcolonialism',
-      Term: 'Subaltern Counter-Archive',
-      Cue: 'Historiography from below',
-      Definition:
-        'Recuperating voices, folk songs, and oral testimonies omitted by colonial and elite records.',
-      Author: 'Gayatri Spivak / Ranajit Guha',
-      Work: 'Subaltern Studies',
-      Year: '1988',
-      Tip: 'Link with Karisal Seemai agrarian memory and oral historiography questions.',
-    },
-    {
-      Paper: 'Paper 1',
-      Topic: 'Research Methodology',
-      Term: 'Triangulation',
-      Cue: 'Cross-verifying qualitative validity',
-      Definition:
-        'Using multiple sources, methods, or researchers to corroborate findings and reduce bias.',
-      Author: 'Norman Denzin',
-      Work: 'The Research Act',
-      Year: '1978',
-      Tip: 'Frequently paired with Mixed-Methods & Validity Match questions in Paper 1.',
-    },
-  ];
-  const ws = XLSX.utils.json_to_sheet(sampleRows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Flashcards');
-  XLSX.writeFile(wb, 'Google_Sheets_Flashcards_Template.xlsx');
+  downloadFile(`${import.meta.env.BASE_URL}templates/Flashcards_Direct_Questions_Template.xlsx`, 'Flashcards_Direct_Questions_Template.xlsx');
 }
 
+/** The matching Word template, one labelled block per flashcard. */
 export function downloadFlashcardWordTemplate() {
-  const html = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"><title>Flashcards Word Template</title></head>
-<body style="font-family: Calibri, sans-serif; line-height: 1.5;">
-<h1>UGC-NET Flashcards Word Template</h1>
-<p>Fill in cards below using the labels, then save as <strong>.docx</strong> or <strong>.txt</strong> and click <strong>Import Sheets / Docs</strong>.</p>
-<hr />
-<p><strong>Paper:</strong> Paper 2<br/>
-<strong>Topic:</strong> Literary Theory &amp; Postcolonialism<br/>
-<strong>Term:</strong> Strategic Essentialism<br/>
-<strong>Cue:</strong> Provisional political solidarity<br/>
-<strong>Definition:</strong> A tactical solidarity adopted temporarily by marginalized groups while acknowledging internal diversity.<br/>
-<strong>Author:</strong> Gayatri Chakravorty Spivak<br/>
-<strong>Work:</strong> In Other Worlds<br/>
-<strong>Year:</strong> 1987<br/>
-<strong>Tip:</strong> Points to be Remembered — Commonly tested in Assertion-Reason and Postcolonial theory matching.</p>
-<hr />
-<p><strong>Paper:</strong> Paper 1<br/>
-<strong>Topic:</strong> Teaching Aptitude<br/>
-<strong>Term:</strong> Formative Assessment<br/>
-<strong>Cue:</strong> Assessment FOR learning<br/>
-<strong>Definition:</strong> Ongoing feedback during instruction used to diagnose gaps and adapt teaching before final grading.<br/>
-<strong>Author:</strong> Paul Black &amp; Dylan Wiliam<br/>
-<strong>Work:</strong> Inside the Black Box<br/>
-<strong>Year:</strong> 1998<br/>
-<strong>Tip:</strong> Points to be Remembered — Contrast with Summative Evaluation (assessment OF learning).</p>
-</body></html>`;
-  const blob = new Blob([html], { type: 'application/msword;charset=utf-8' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'Flashcards_Template.doc';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(link.href);
-}
-
-export function downloadFlashcardDocsTemplate() {
-  const content = `GOOGLE DOCS FLASHCARD UPLOAD FORMAT
-Copy or export as .docx / .txt (File -> Download -> Microsoft Word (.docx) or Plain Text (.txt)):
-
-Paper: Paper 2
-Topic: Literary Theory & Postcolonialism
-Term: Strategic Essentialism
-Cue: Provisional political solidarity
-Definition: A tactical solidarity adopted temporarily by marginalized groups while acknowledging internal diversity.
-Author: Gayatri Chakravorty Spivak
-Work: In Other Worlds
-Year: 1987
-Tip: Commonly tested in Assertion-Reason and Postcolonial theory matching.
-
-Paper: Paper 1
-Topic: Teaching Aptitude
-Term: Formative Assessment
-Cue: Assessment FOR learning
-Definition: Ongoing feedback during instruction used to diagnose gaps and adapt teaching before final grading.
-Author: Paul Black & Dylan Wiliam
-Work: Inside the Black Box
-Year: 1998
-Tip: Contrast with Summative Evaluation (assessment OF learning).
-
---- OR QUICK SINGLE-LINE PIPE FORMAT ---
-Ecocriticism | Study of the relationship between literature and the physical environment | Cheryll Glotfelty | The Ecocriticism Reader | 1996 | Connect with Joe D'Cruz & Blue Humanities | Paper 2 | Ecocriticism
-`;
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'Google_Docs_Flashcards_Template.txt';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(link.href);
+  downloadFile(`${import.meta.env.BASE_URL}templates/Flashcards_Direct_Questions_Template.docx`, 'Flashcards_Direct_Questions_Template.docx');
 }

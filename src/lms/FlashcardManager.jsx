@@ -33,6 +33,72 @@ function SavedField({ id, label, value, multiline, placeholder, onSave }) {
   );
 }
 
+const LETTERS = ['A', 'B', 'C', 'D'];
+
+/** Editor for a question card: Question, Option A-D, Correct, Explanation, Keywords and Notes. */
+function QuestionCardFields({ card, onUpdate }) {
+  const options = [0, 1, 2, 3].map((i) => card.options?.[i] || '');
+  const correctIndex = Number.isInteger(card.correctIndex) ? card.correctIndex : 0;
+  const saveOptions = (next, nextCorrect = correctIndex) =>
+    onUpdate(card.id, { options: next, correctIndex: nextCorrect, keyword: next[nextCorrect] || '' });
+  return (
+    <div className="mt-3 grid gap-3">
+      <SavedField
+        id={`fc-q-${card.id}`}
+        label="Question (who, what, when, where…)"
+        value={card.question || ''}
+        multiline
+        placeholder="e.g. Who wrote Things Fall Apart (1958)?"
+        onSave={(question) => onUpdate(card.id, { question })}
+      />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {options.map((opt, i) => (
+          <SavedField
+            key={i}
+            id={`fc-o${i}-${card.id}`}
+            label={`Option ${LETTERS[i]}`}
+            value={opt}
+            onSave={(val) => saveOptions(options.map((o, j) => (j === i ? val : o)))}
+          />
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[8rem_1fr_1fr]">
+        <div>
+          <label htmlFor={`fc-c-${card.id}`} className="mb-1 block text-[11px] font-bold text-slate-500">
+            Correct
+          </label>
+          <select
+            id={`fc-c-${card.id}`}
+            value={correctIndex}
+            onChange={(e) => saveOptions(options, Number(e.target.value))}
+            className="clay-input text-sm!"
+          >
+            {LETTERS.map((l, i) => (
+              <option key={l} value={i}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </div>
+        <SavedField
+          id={`fc-exp-${card.id}`}
+          label="Explanation"
+          value={card.definition || ''}
+          multiline
+          onSave={(definition) => onUpdate(card.id, { definition })}
+        />
+        <SavedField
+          id={`fc-kn-${card.id}`}
+          label="Keywords and Notes (one per line)"
+          value={(card.points || []).join('\n')}
+          multiline
+          onSave={(text) => onUpdate(card.id, { points: text.split('\n').map((p) => p.trim()).filter(Boolean) })}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** Professor tools under the deck: write cards, move them between topics, publish them. */
 export default function FlashcardManager({ cards, placement, canAdd = true, onAdd, onImport, onUpdate, onDelete, onPublish }) {
   const [notice, setNotice] = useState('');
@@ -47,6 +113,9 @@ export default function FlashcardManager({ cards, placement, canAdd = true, onAd
     onAdd({
       id: `fc-${Date.now()}`,
       ...target,
+      question: '',
+      options: ['', '', '', ''],
+      correctIndex: 0,
       keyword: '',
       definition: '',
       points: [],
@@ -229,6 +298,7 @@ export default function FlashcardManager({ cards, placement, canAdd = true, onAd
                 </button>
               </div>
 
+              {'question' in card ? <QuestionCardFields card={card} onUpdate={onUpdate} /> : (
               <div className="mt-3 grid gap-3 md:grid-cols-[1fr_1.4fr_1.4fr]">
                 <SavedField
                   id={`fc-term-${card.id}`}
@@ -256,12 +326,13 @@ export default function FlashcardManager({ cards, placement, canAdd = true, onAd
                   }
                 />
               </div>
+              )}
               {previewCardId === card.id && (
                 <div className="mt-4 flex justify-center rounded-2xl bg-violet-50/60 p-4">
                   <div className="qt-wrap">
                     <QuizTimeCard
                       card={card}
-                      choices={[]}
+                      choices={card.question ? (card.options || []).filter(Boolean) : []}
                       picked=""
                       onPick={() => {}}
                       points={cardPoints(card)}
