@@ -13,11 +13,11 @@ const TONES = [
 ];
 
 export const QUIZ_KINDS = [
-  { id: 'quizzes', label: 'All Quizzes', icon: ClipboardCheck, addLabel: 'Add quiz here' },
-  { id: 'twenty', label: '20-mark quizzes', short: '20M', icon: Trophy, addLabel: 'Add 20-mark quiz here' },
-  { id: '50', label: '50 Marks', short: '50M', icon: ClipboardCheck, addLabel: 'Add 50-mark quiz here' },
-  { id: '100', label: '100 Marks', short: '100M', icon: ClipboardCheck, addLabel: 'Add 100-mark quiz here' },
-  { id: '150', label: '150 Marks', short: '150M', icon: Trophy, addLabel: 'Add 150-mark quiz here' },
+  { id: 'quizzes', label: 'All Quizzes', short: 'All', icon: ClipboardCheck, addLabel: 'Add quiz here' },
+  { id: 'twenty', label: '20 Marks', short: '20 Marks', icon: Trophy, addLabel: 'Add 20-mark quiz here' },
+  { id: '50', label: '50 Marks', short: '50 Marks', icon: ClipboardCheck, addLabel: 'Add 50-mark quiz here' },
+  { id: '100', label: '100 Marks', short: '100 Marks', icon: ClipboardCheck, addLabel: 'Add 100-mark quiz here' },
+  { id: '150', label: '150 Marks', short: '150 Marks', icon: Trophy, addLabel: 'Add 150-mark quiz here' },
   { id: 'weekly', label: 'Weekly Quiz', short: 'Weekly', icon: Trophy, addLabel: 'Add weekly quiz here' },
 ];
 
@@ -32,10 +32,20 @@ function matchesQuizKind(item, kindId) {
 }
 
 function countLine(list) {
-  const twenty = list.filter(isDailyQuiz).length;
-  const normal = list.length - twenty;
-  const parts = [normal && `${normal} quiz${normal === 1 ? '' : 'zes'}`, twenty && `${twenty} × 20-mark`].filter(Boolean);
-  return parts.length ? parts.join(' • ') : 'Nothing yet';
+  if (!list.length) return 'Nothing yet';
+  const m20 = list.filter((c) => matchesQuizKind(c, 'twenty')).length;
+  const m50 = list.filter((c) => matchesQuizKind(c, '50')).length;
+  const m100 = list.filter((c) => matchesQuizKind(c, '100')).length;
+  const m150 = list.filter((c) => matchesQuizKind(c, '150')).length;
+  const other = list.length - (m20 + m50 + m100 + m150);
+  const parts = [
+    m20 && `${m20} × 20 Marks`,
+    m50 && `${m50} × 50 Marks`,
+    m100 && `${m100} × 100 Marks`,
+    m150 && `${m150} × 150 Marks`,
+    other > 0 && `${other} quiz${other === 1 ? '' : 'zes'}`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' • ') : `${list.length} quiz${list.length === 1 ? '' : 'zes'}`;
 }
 
 /**
@@ -68,17 +78,22 @@ export default function QuizBrowser({
   const placed = quizzes.map((c) => ({ c, place: quizPlace(c) }));
   const topic = view.qTopic || '';
   const folder = view.qFolder || '';
+  const paperTab = view.qPaper || 'all'; // 'all' | 'Paper 1' | 'Paper 2'
   const kind = QUIZ_KINDS.some((k) => k.id === view.qKind) ? view.qKind : 'quizzes';
   const folders = topic ? foldersOf(topic) : [];
   const atLeaf = topic && (folder || topic === 'other');
   const q = searchQuery.trim().toLowerCase();
 
-  const inTopic = (id) => placed.filter((p) => p.place.topic === id).map((p) => p.c);
-  const inFolder = (t, f) => placed.filter((p) => p.place.topic === t && (t === 'other' || p.place.folder === f)).map((p) => p.c);
+  const kindFiltered = placed.filter((p) => matchesQuizKind(p.c, kind));
+  const inTopic = (id) => kindFiltered.filter((p) => p.place.topic === id).map((p) => p.c);
+  const inFolder = (t, f) => kindFiltered.filter((p) => p.place.topic === t && (t === 'other' || p.place.folder === f)).map((p) => p.c);
+  const inFolderAllKinds = (t, f) => placed.filter((p) => p.place.topic === t && (t === 'other' || p.place.folder === f)).map((p) => p.c);
 
-  const topics = [...LIT_TOPICS, ...CORE_TOPICS, PAPER1_TOPIC, ...(inTopic('other').length ? [OTHER_TOPIC] : [])];
+  const paper2Topics = [...LIT_TOPICS, ...CORE_TOPICS];
+  const showPaper1 = paperTab === 'all' || paperTab === 'Paper 1';
+  const showPaper2 = paperTab === 'all' || paperTab === 'Paper 2';
 
-  const leafAll = atLeaf ? inFolder(topic, folder) : [];
+  const leafAll = atLeaf ? inFolderAllKinds(topic, folder) : [];
   const leafItems = leafAll
     .filter((c) => matchesQuizKind(c, kind))
     .filter((c) => !q || `${c.title} ${c.description || ''}`.toLowerCase().includes(q));
@@ -120,26 +135,144 @@ export default function QuizBrowser({
         </nav>
       )}
 
-      <h2 id="quiz-browser-heading" className={`${topic ? 'mt-2' : ''} text-2xl font-extrabold text-indigo-950 sm:text-3xl`}>
-        {!topic ? 'Quizzes' : atLeaf && fInfo ? `${tInfo?.short} · ${fInfo.label}` : tInfo?.label}
-      </h2>
+      <div className={`${topic ? 'mt-2' : ''} flex flex-wrap items-center justify-between gap-3`}>
+        <h2 id="quiz-browser-heading" className="text-2xl font-extrabold text-indigo-950 sm:text-3xl">
+          {!topic ? 'Quizzes' : atLeaf && fInfo ? `${tInfo?.short} · ${fInfo.label}` : tInfo?.label}
+        </h2>
 
-      {/* Main topics */}
+        {/* Paper 1 & Paper 2 Switcher */}
+        {!topic && (
+          <div role="tablist" aria-label="Filter by Paper" className="inline-flex rounded-full bg-white p-1 shadow-xs border border-violet-200">
+            {[
+              { id: 'all', label: 'All Papers' },
+              { id: 'Paper 1', label: 'Paper 1' },
+              { id: 'Paper 2', label: 'Paper 2' },
+            ].map((p) => {
+              const active = paperTab === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onChange({ qPaper: p.id })}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                    active ? 'bg-indigo-950 text-white' : 'text-indigo-950 hover:bg-violet-50'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Marks Filter Bar at Top Level for easy tracking */}
       {!topic && (
-        <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
-          {topics.map((t, i) => (
-            <li key={t.id}>
+        <div role="tablist" aria-label="Filter quizzes by marks" className="mt-3 flex flex-wrap gap-2">
+          {QUIZ_KINDS.map((k) => {
+            const Icon = k.icon;
+            const active = kind === k.id;
+            const n = placed.filter((p) => matchesQuizKind(p.c, k.id)).length;
+            return (
               <button
+                key={k.id}
                 type="button"
-                onClick={() => onChange({ qTopic: t.id, qFolder: '' })}
-                className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[i % TONES.length]}`}
+                role="tab"
+                aria-selected={active}
+                onClick={() => onChange({ qKind: k.id })}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold cursor-pointer ${
+                  active ? 'bg-violet-700 text-white shadow-sm' : 'bg-white text-indigo-950 border border-violet-200 hover:bg-violet-50'
+                }`}
               >
-                <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">{t.label}</span>
-                <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inTopic(t.id))}</span>
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{k.label}</span>
+                <span className={`rounded-full px-1.5 text-[10px] ${active ? 'bg-white/20' : 'bg-violet-100 text-violet-800'}`}>
+                  {n}
+                </span>
               </button>
-            </li>
-          ))}
-        </ul>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Main topics grouped by Paper 1 & Paper 2 */}
+      {!topic && (
+        <div className="mt-5 space-y-6">
+          {showPaper1 && (
+            <div>
+              <div className="mb-2.5 flex items-center justify-between">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-violet-800">
+                  Paper 1 — Teaching &amp; Research Aptitude
+                </h3>
+                <span className="text-xs font-bold text-slate-500">
+                  {countLine(inTopic(PAPER1_TOPIC.id))}
+                </span>
+              </div>
+              <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onChange({ qTopic: PAPER1_TOPIC.id, qFolder: '' })}
+                    className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[0]}`}
+                  >
+                    <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">
+                      {PAPER1_TOPIC.label}
+                    </span>
+                    <span className="mt-2 text-xs font-semibold text-slate-500">
+                      {countLine(inTopic(PAPER1_TOPIC.id))}
+                    </span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          )}
+
+          {showPaper2 && (
+            <div>
+              <div className="mb-2.5 flex items-center justify-between">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-rose-800">
+                  Paper 2 — English Literature, Theory &amp; Pedagogy
+                </h3>
+              </div>
+              <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                {paper2Topics.map((t, i) => (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      onClick={() => onChange({ qTopic: t.id, qFolder: '' })}
+                      className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[(i + 1) % TONES.length]}`}
+                    >
+                      <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">{t.label}</span>
+                      <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inTopic(t.id))}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {inTopic('other').length > 0 && (
+            <div>
+              <h3 className="mb-2.5 text-sm font-extrabold uppercase tracking-wider text-slate-600">
+                Other Quizzes
+              </h3>
+              <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onChange({ qTopic: OTHER_TOPIC.id, qFolder: '' })}
+                    className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[1]}`}
+                  >
+                    <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">{OTHER_TOPIC.label}</span>
+                    <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inTopic(OTHER_TOPIC.id))}</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Genres (or Paper 1 units) */}
@@ -149,11 +282,11 @@ export default function QuizBrowser({
             <li key={f.id}>
               <button
                 type="button"
-                onClick={() => onChange({ qFolder: f.id, qKind: 'quizzes' })}
+                onClick={() => onChange({ qFolder: f.id, qKind: kind })}
                 className={`flex h-full min-h-20 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[i % TONES.length]}`}
               >
                 <span className="text-base font-extrabold leading-snug text-indigo-950">{f.label}</span>
-                <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inFolder(topic, f.id))}</span>
+                <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inFolderAllKinds(topic, f.id))}</span>
               </button>
             </li>
           ))}
