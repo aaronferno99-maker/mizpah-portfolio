@@ -78,7 +78,7 @@ export default function QuizBrowser({
   const placed = quizzes.map((c) => ({ c, place: quizPlace(c) }));
   const topic = view.qTopic || '';
   const folder = view.qFolder || '';
-  const paperTab = view.qPaper || 'all'; // 'all' | 'Paper 1' | 'Paper 2'
+  const paperTab = view.qPaper === 'Paper 1' ? 'Paper 1' : 'Paper 2';
   const kind = QUIZ_KINDS.some((k) => k.id === view.qKind) ? view.qKind : 'quizzes';
   const folders = topic ? foldersOf(topic) : [];
   const atLeaf = topic && (folder || topic === 'other');
@@ -90,8 +90,8 @@ export default function QuizBrowser({
   const inFolderAllKinds = (t, f) => placed.filter((p) => p.place.topic === t && (t === 'other' || p.place.folder === f)).map((p) => p.c);
 
   const paper2Topics = [...LIT_TOPICS, ...CORE_TOPICS];
-  const showPaper1 = paperTab === 'all' || paperTab === 'Paper 1';
-  const showPaper2 = paperTab === 'all' || paperTab === 'Paper 2';
+  const showPaper1 = paperTab === 'Paper 1';
+  const showPaper2 = paperTab === 'Paper 2';
 
   const leafAll = atLeaf ? inFolderAllKinds(topic, folder) : [];
   const leafItems = leafAll
@@ -144,7 +144,6 @@ export default function QuizBrowser({
         {!topic && (
           <div role="tablist" aria-label="Filter by Paper" className="inline-flex rounded-full bg-white p-1 shadow-xs border border-violet-200">
             {[
-              { id: 'all', label: 'All Papers' },
               { id: 'Paper 1', label: 'Paper 1' },
               { id: 'Paper 2', label: 'Paper 2' },
             ].map((p) => {

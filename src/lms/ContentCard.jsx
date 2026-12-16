@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ClipboardCheck, Edit3, FileText, Lock, Play, Presentation, Trash2, Unlock, Video } from 'lucide-react';
 import PlacementSelect from './PlacementSelect';
 import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPIC, foldersOf, quizPlace } from './quizTopics';
@@ -37,6 +38,16 @@ export default function ContentCard({
   const quizMarks = item.quizMarks || (item.daily ? 20 : null);
   const qPlace = item.type === 'quiz' ? quizPlace(item) : null;
   const allQuizTopics = [...LIT_TOPICS, ...CORE_TOPICS, PAPER1_TOPIC];
+  const [draftTopic, setDraftTopic] = useState(qPlace?.topic || 'british');
+  const [draftFolder, setDraftFolder] = useState(qPlace?.folder || '');
+
+  useEffect(() => {
+    if (!qPlace) return;
+    setDraftTopic(qPlace.topic);
+    setDraftFolder(qPlace.folder);
+  }, [qPlace?.topic, qPlace?.folder]);
+
+  const moveChanged = qPlace && (draftTopic !== qPlace.topic || draftFolder !== qPlace.folder);
 
   return (
     <li className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-violet-200/80 bg-white p-4 shadow-xs transition-shadow hover:shadow-md">
@@ -116,44 +127,61 @@ export default function ContentCard({
         )}
 
         {isInstructor && item.type === 'quiz' && onMoveQuizFolder && qPlace && (
-          <div className="grid grid-cols-2 gap-1.5">
-            <div>
-              <label htmlFor={`qtopic-${item.id}`} className="mb-1 block text-[10px] font-bold text-slate-500">
-                Subject
-              </label>
-              <select
-                id={`qtopic-${item.id}`}
-                value={qPlace.topic}
-                onChange={(e) => {
-                  const nextT = e.target.value;
-                  const nextF = foldersOf(nextT)[0]?.id || '';
-                  onMoveQuizFolder(item.id, { topic: nextT, folder: nextF });
-                }}
-                className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
-              >
-                {allQuizTopics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
+          <div className="space-y-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
+              <div>
+                <label htmlFor={`qtopic-${item.id}`} className="mb-1 block text-[10px] font-bold text-slate-500">
+                  Subject
+                </label>
+                <select
+                  id={`qtopic-${item.id}`}
+                  value={draftTopic}
+                  onChange={(e) => {
+                    const nextT = e.target.value;
+                    const nextF = foldersOf(nextT)[0]?.id || '';
+                    setDraftTopic(nextT);
+                    setDraftFolder(nextF);
+                  }}
+                  className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+                >
+                  {allQuizTopics.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={`qfolder-${item.id}`} className="mb-1 block text-[10px] font-bold text-slate-500">
+                  Move Sub-topic
+                </label>
+                <select
+                  id={`qfolder-${item.id}`}
+                  value={draftFolder}
+                  onChange={(e) => setDraftFolder(e.target.value)}
+                  className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+                >
+                  {foldersOf(draftTopic).map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <div>
-              <label htmlFor={`qfolder-${item.id}`} className="mb-1 block text-[10px] font-bold text-slate-500">
-                Move Sub-topic
-              </label>
-              <select
-                id={`qfolder-${item.id}`}
-                value={qPlace.folder}
-                onChange={(e) => onMoveQuizFolder(item.id, { topic: qPlace.topic, folder: e.target.value })}
-                className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={!moveChanged}
+                onClick={() => onMoveQuizFolder(item.id, { topic: draftTopic, folder: draftFolder })}
+                className={`rounded-full px-3.5 py-1 text-[11px] font-extrabold transition ${
+                  moveChanged
+                    ? 'bg-indigo-950 text-white hover:bg-violet-800 cursor-pointer shadow-xs'
+                    : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                }`}
               >
-                {foldersOf(qPlace.topic).map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
+                Move
+              </button>
             </div>
           </div>
         )}
