@@ -101,6 +101,11 @@ function getEmptyPost() {
     magazineQuote: '',
     magazineCalloutTitle: '',
     magazineCalloutText: '',
+    researchHeaderTag: '',
+    researchAbstract: '',
+    poetryKicker: '',
+    poetryNote: '',
+    movieNote: '',
     featured: true,
   };
 }
@@ -237,6 +242,17 @@ export default function BlogEditorModal({
       websiteLabel: postForm.websiteLabel.trim(),
       newspaperKicker: (postForm.newspaperKicker || '').trim(),
       newspaperNote: (postForm.newspaperNote || '').trim(),
+      magazinePhoto1: (postForm.magazinePhoto1 || '').trim(),
+      magazinePhoto2: (postForm.magazinePhoto2 || '').trim(),
+      magazinePhoto3: (postForm.magazinePhoto3 || '').trim(),
+      magazineQuote: (postForm.magazineQuote || '').trim(),
+      magazineCalloutTitle: (postForm.magazineCalloutTitle || '').trim(),
+      magazineCalloutText: (postForm.magazineCalloutText || '').trim(),
+      researchHeaderTag: (postForm.researchHeaderTag || '').trim(),
+      researchAbstract: (postForm.researchAbstract || '').trim(),
+      poetryKicker: (postForm.poetryKicker || '').trim(),
+      poetryNote: (postForm.poetryNote || '').trim(),
+      movieNote: (postForm.movieNote || '').trim(),
       featured: Boolean(postForm.featured),
     };
 
@@ -982,115 +998,372 @@ export default function BlogEditorModal({
                 <span>{editingPostId ? 'Save Essay Changes' : 'Publish Blog Essay'}</span>
               </button>
 
-              {/* Customizable Newspaper Masthead & Headings */}
+              {/* Customizable Format Headings & Editorial Options */}
               <div className="rounded-xl border border-[#e5d5c5] bg-[#faf4ec] p-3.5 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-extrabold text-[#3f210e]">
-                    Newspaper Masthead &amp; Headings (Customizable)
+                    {postForm.readingStyle === 'magazine' || postForm.readingStyle === 'comic'
+                      ? 'Magazine Spread & Editorial Options (Customizable)'
+                      : postForm.readingStyle === 'research'
+                        ? 'Research Monograph & Abstract Options (Customizable)'
+                        : postForm.readingStyle === 'poetry'
+                          ? "Poetry Chapbook & Poet's Note Options (Customizable)"
+                          : postForm.readingStyle === 'movie'
+                            ? 'Movie Theater Screen & Review Options (Customizable)'
+                            : 'Newspaper Masthead & Headings (Customizable)'}
                   </p>
                   <span className="font-mono text-[10px] font-bold uppercase text-amber-800">
-                    Saves Live to Newspaper Reader
+                    Saves Live to{' '}
+                    {(
+                      BLOG_READING_STYLES.find(
+                        (s) => s.id === (postForm.readingStyle || 'newspaper')
+                      ) || BLOG_READING_STYLES[0]
+                    ).label}
                   </span>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
-                      Masthead Subtitle (Top Kicker)
-                    </label>
-                    <input
-                      type="text"
-                      value={blogData?.newspaperSubtitle ?? 'The Mizpah Chronicle • Literary Broadsheet'}
-                      onChange={(e) =>
-                        onUpdateBlogData((prev) => ({ ...prev, newspaperSubtitle: e.target.value }))
-                      }
-                      className="clay-input min-h-9! py-1! text-xs!"
-                    />
+
+                {(postForm.readingStyle || 'newspaper') === 'newspaper' && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Masthead Subtitle (Top Kicker)
+                      </label>
+                      <input
+                        type="text"
+                        value={blogData?.newspaperSubtitle ?? 'The Mizpah Chronicle • Literary Broadsheet'}
+                        onChange={(e) =>
+                          onUpdateBlogData((prev) => ({ ...prev, newspaperSubtitle: e.target.value }))
+                        }
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Main Newspaper Heading
+                      </label>
+                      <input
+                        type="text"
+                        value={blogData?.newspaperTitle ?? 'The Newspaper'}
+                        onChange={(e) =>
+                          onUpdateBlogData((prev) => ({ ...prev, newspaperTitle: e.target.value }))
+                        }
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Byline / Author Strip
+                      </label>
+                      <input
+                        type="text"
+                        value={
+                          blogData?.newspaperByline ??
+                          'By Mizpah R • Assistant Professor & Doctoral Scholar'
+                        }
+                        onChange={(e) =>
+                          onUpdateBlogData((prev) => ({ ...prev, newspaperByline: e.target.value }))
+                        }
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Right Dateline Tag
+                      </label>
+                      <input
+                        type="text"
+                        value={blogData?.newspaperRightTag ?? 'Full-Page Editorial Dispatch'}
+                        onChange={(e) =>
+                          onUpdateBlogData((prev) => ({ ...prev, newspaperRightTag: e.target.value }))
+                        }
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Editorial Note Box Heading
+                      </label>
+                      <input
+                        type="text"
+                        value={blogData?.newspaperNoteTitle ?? 'Editorial Note & Context'}
+                        onChange={(e) =>
+                          onUpdateBlogData((prev) => ({ ...prev, newspaperNoteTitle: e.target.value }))
+                        }
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Story Kicker (This Essay Only)
+                      </label>
+                      <input
+                        type="text"
+                        value={postForm.newspaperKicker || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, newspaperKicker: e.target.value }))
+                        }
+                        placeholder={`Featured ${postForm.category} Story`}
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label htmlFor="blog-editorial-note-input" className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Editorial Note Content (Paper View — This Essay)
+                      </label>
+                      <textarea
+                        id="blog-editorial-note-input"
+                        rows={2}
+                        value={postForm.newspaperNote || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, newspaperNote: e.target.value }))
+                        }
+                        placeholder={postForm.excerpt || 'Write or edit the editorial note shown in the paper view...'}
+                        className="clay-input text-xs!"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
-                      Main Newspaper Heading
-                    </label>
-                    <input
-                      type="text"
-                      value={blogData?.newspaperTitle ?? 'The Newspaper'}
-                      onChange={(e) =>
-                        onUpdateBlogData((prev) => ({ ...prev, newspaperTitle: e.target.value }))
-                      }
-                      className="clay-input min-h-9! py-1! text-xs!"
-                    />
+                )}
+
+                {(postForm.readingStyle === 'magazine' || postForm.readingStyle === 'comic') && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Callout Box Heading (This Essay)
+                      </label>
+                      <input
+                        type="text"
+                        value={postForm.magazineCalloutTitle || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, magazineCalloutTitle: e.target.value }))
+                        }
+                        placeholder="At a glance"
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Pull Quote / Editorial Note (This Essay)
+                      </label>
+                      <input
+                        type="text"
+                        value={postForm.magazineQuote || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, magazineQuote: e.target.value }))
+                        }
+                        placeholder={postForm.excerpt || 'Featured editorial pull quote...'}
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Callout Bullet Points (One per line — This Essay)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={postForm.magazineCalloutText || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, magazineCalloutText: e.target.value }))
+                        }
+                        placeholder="Line 1&#10;Line 2&#10;Line 3"
+                        className="clay-input text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Spread Photo 2 URL (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={postForm.magazinePhoto2 || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, magazinePhoto2: e.target.value }))
+                        }
+                        placeholder="./blog-hero.jpg"
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Spread Photo 3 URL (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={postForm.magazinePhoto3 || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, magazinePhoto3: e.target.value }))
+                        }
+                        placeholder="./blog-arc-2.jpg"
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
-                      Byline / Author Strip
-                    </label>
-                    <input
-                      type="text"
-                      value={
-                        blogData?.newspaperByline ??
-                        'By Mizpah R • Assistant Professor & Doctoral Scholar'
-                      }
-                      onChange={(e) =>
-                        onUpdateBlogData((prev) => ({ ...prev, newspaperByline: e.target.value }))
-                      }
-                      className="clay-input min-h-9! py-1! text-xs!"
-                    />
+                )}
+
+                {postForm.readingStyle === 'research' && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Monograph Header Tag
+                      </label>
+                      <input
+                        type="text"
+                        value={blogData?.researchHeaderTag ?? 'Peer-Style Research Monograph'}
+                        onChange={(e) =>
+                          onUpdateBlogData((prev) => ({ ...prev, researchHeaderTag: e.target.value }))
+                        }
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Author &amp; Affiliation Line
+                      </label>
+                      <input
+                        type="text"
+                        value={
+                          blogData?.researchByline ??
+                          'Mizpah R • Department of English, Manonmaniam Sundaranar University'
+                        }
+                        onChange={(e) =>
+                          onUpdateBlogData((prev) => ({ ...prev, researchByline: e.target.value }))
+                        }
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Abstract Box Heading
+                      </label>
+                      <input
+                        type="text"
+                        value={blogData?.researchAbstractTitle ?? 'Abstract'}
+                        onChange={(e) =>
+                          onUpdateBlogData((prev) => ({ ...prev, researchAbstractTitle: e.target.value }))
+                        }
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Monograph Tag Override (This Essay Only)
+                      </label>
+                      <input
+                        type="text"
+                        value={postForm.researchHeaderTag || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, researchHeaderTag: e.target.value }))
+                        }
+                        placeholder="Leave blank to use default header tag"
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Abstract / Editorial Note Content (This Essay)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={postForm.researchAbstract || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, researchAbstract: e.target.value }))
+                        }
+                        placeholder={postForm.excerpt || 'Write or edit the abstract/editorial note for this research article...'}
+                        className="clay-input text-xs!"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
-                      Right Dateline Tag
-                    </label>
-                    <input
-                      type="text"
-                      value={blogData?.newspaperRightTag ?? 'Full-Page Editorial Dispatch'}
-                      onChange={(e) =>
-                        onUpdateBlogData((prev) => ({ ...prev, newspaperRightTag: e.target.value }))
-                      }
-                      className="clay-input min-h-9! py-1! text-xs!"
-                    />
+                )}
+
+                {postForm.readingStyle === 'poetry' && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Poet Byline
+                      </label>
+                      <input
+                        type="text"
+                        value={blogData?.poetryByline ?? 'by Mizpah R'}
+                        onChange={(e) =>
+                          onUpdateBlogData((prev) => ({ ...prev, poetryByline: e.target.value }))
+                        }
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Chapbook Top Kicker (This Essay Only)
+                      </label>
+                      <input
+                        type="text"
+                        value={postForm.poetryKicker || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, poetryKicker: e.target.value }))
+                        }
+                        placeholder={`${postForm.category} • ${postForm.date || 'Today'}`}
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Poet&apos;s Note / Dedication (This Essay)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={postForm.poetryNote || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, poetryNote: e.target.value }))
+                        }
+                        placeholder="Optional epigraph, dedication, or editorial note..."
+                        className="clay-input text-xs!"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
-                      Editorial Note Box Heading
-                    </label>
-                    <input
-                      type="text"
-                      value={blogData?.newspaperNoteTitle ?? 'Editorial Note & Context'}
-                      onChange={(e) =>
-                        onUpdateBlogData((prev) => ({ ...prev, newspaperNoteTitle: e.target.value }))
-                      }
-                      className="clay-input min-h-9! py-1! text-xs!"
-                    />
+                )}
+
+                {postForm.readingStyle === 'movie' && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Theater Marquee Header
+                      </label>
+                      <input
+                        type="text"
+                        value={blogData?.movieMarqueeTitle ?? 'Now Showing • Theater Screen Film Review'}
+                        onChange={(e) =>
+                          onUpdateBlogData((prev) => ({ ...prev, movieMarqueeTitle: e.target.value }))
+                        }
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Review Section Heading
+                      </label>
+                      <input
+                        type="text"
+                        value={blogData?.movieReviewHeading ?? 'Film Criticism & Audience Notes'}
+                        onChange={(e) =>
+                          onUpdateBlogData((prev) => ({ ...prev, movieReviewHeading: e.target.value }))
+                        }
+                        className="clay-input min-h-9! py-1! text-xs!"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                        Editorial / Critic&apos;s Note (This Essay)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={postForm.movieNote || ''}
+                        onChange={(e) =>
+                          setPostForm((f) => ({ ...f, movieNote: e.target.value }))
+                        }
+                        placeholder={postForm.excerpt || 'Write or edit the critic note below the film title...'}
+                        className="clay-input text-xs!"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
-                      Story Kicker (This Essay Only)
-                    </label>
-                    <input
-                      type="text"
-                      value={postForm.newspaperKicker || ''}
-                      onChange={(e) =>
-                        setPostForm((f) => ({ ...f, newspaperKicker: e.target.value }))
-                      }
-                      placeholder={`Featured ${postForm.category} Story`}
-                      className="clay-input min-h-9! py-1! text-xs!"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label htmlFor="blog-editorial-note-input" className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
-                      Editorial Note Content (Paper View — This Essay)
-                    </label>
-                    <textarea
-                      id="blog-editorial-note-input"
-                      rows={2}
-                      value={postForm.newspaperNote || ''}
-                      onChange={(e) =>
-                        setPostForm((f) => ({ ...f, newspaperNote: e.target.value }))
-                      }
-                      placeholder={postForm.excerpt || 'Write or edit the editorial note shown in the paper view...'}
-                      className="clay-input text-xs!"
-                    />
-                  </div>
-                </div>
+                )}
               </div>
             </form>
 

@@ -785,13 +785,24 @@ export default function BlogArticleReaderBody({
      STYLE 3: RESEARCH ARTICLE STYLE (Academic Monograph Sheet)
      ------------------------------------------------------------- */
   if (styleMode === 'research') {
+    const researchHeaderTag =
+      post.researchHeaderTag || blogMeta?.researchHeaderTag || 'Peer-Style Research Monograph';
+    const researchByline =
+      post.researchByline ||
+      blogMeta?.researchByline ||
+      'Mizpah R • Department of English, Manonmaniam Sundaranar University';
+    const researchAbstractTitle =
+      post.researchAbstractTitle || blogMeta?.researchAbstractTitle || 'Abstract';
+    const researchAbstractText =
+      post.researchAbstract || post.newspaperNote || post.excerpt || '';
+
     return (
       <div className="min-h-full w-full bg-white px-5 py-8 sm:px-10 lg:px-16" style={{ fontFamily: fontCss }}>
         <article className="w-full py-2">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eadfd2] pb-3 font-mono text-xs text-[#6e513e]">
             <span className="inline-flex items-center gap-1.5 font-bold uppercase text-[#881337]">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              Peer-Style Research Monograph
+              {researchHeaderTag}
             </span>
             <span>{dateString}</span>
           </div>
@@ -804,16 +815,16 @@ export default function BlogArticleReaderBody({
               {post.title}
             </h2>
             <p className="text-xs font-bold text-[#7c3e1c]">
-              Mizpah R • Department of English, Manonmaniam Sundaranar University
+              {researchByline}
             </p>
           </header>
 
-          {post.excerpt && (
+          {researchAbstractText && (
             <div className="mt-5 rounded-2xl border border-[#e3d4c3] bg-[#faf6f0] p-4">
               <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#881337]">
-                Abstract
+                {researchAbstractTitle}
               </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#3a2417]">{post.excerpt}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#3a2417]">{researchAbstractText}</p>
             </div>
           )}
 
@@ -848,11 +859,15 @@ export default function BlogArticleReaderBody({
      STYLE 4: POETRY STYLE (Intimate Chapbook Verse Layout)
      ------------------------------------------------------------- */
   if (styleMode === 'poetry') {
+    const poetryKicker = post.poetryKicker || `${post.category} • ${dateString}`;
+    const poetryByline = post.poetryByline || blogMeta?.poetryByline || 'by Mizpah R';
+    const poetryNote = post.poetryNote || '';
+
     return (
       <div className="min-h-full w-full bg-[#fffdf9] px-5 py-10 sm:px-10 lg:px-16" style={{ fontFamily: fontCss }}>
         <article className="w-full py-4 text-center">
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.24em] text-[#881337]">
-            {post.category} • {dateString}
+            {poetryKicker}
           </p>
 
           <h2
@@ -862,7 +877,12 @@ export default function BlogArticleReaderBody({
             {post.title}
           </h2>
 
-          <p className="mt-2 font-serif text-sm text-[#7a5b46]">by Mizpah R</p>
+          <p className="mt-2 font-serif text-sm text-[#7a5b46]">{poetryByline}</p>
+          {poetryNote && (
+            <p className="mx-auto mt-3 max-w-xl font-serif text-sm italic leading-relaxed text-[#5a3b26]">
+              {poetryNote}
+            </p>
+          )}
           <p aria-hidden="true" className="my-5 text-xl text-amber-700">
             ❦
           </p>
@@ -898,6 +918,12 @@ export default function BlogArticleReaderBody({
   /* -------------------------------------------------------------
      STYLE 5: MOVIE THEATER SCREEN (Dark Auditorium & Cinema Screen)
      ------------------------------------------------------------- */
+  const movieMarqueeTitle =
+    post.movieMarqueeTitle || blogMeta?.movieMarqueeTitle || 'Now Showing • Theater Screen Film Review';
+  const movieReviewHeading =
+    post.movieReviewHeading || blogMeta?.movieReviewHeading || 'Film Criticism & Audience Notes';
+  const movieNoteText = post.movieNote || post.excerpt || '';
+
   return (
     <div
       className="min-h-full bg-[#09060c] px-4 py-8 text-[#f8f1e6] sm:px-8"
@@ -912,7 +938,7 @@ export default function BlogArticleReaderBody({
         <div className="rounded-2xl border border-amber-400/35 bg-[#190a12] px-5 py-3 text-center shadow-[0_0_30px_rgba(255,122,0,0.18)]">
           <div className="flex flex-wrap items-center justify-center gap-2 font-mono text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
             <Film className="h-4 w-4 text-rose-400" aria-hidden="true" />
-            <span>Now Showing • Theater Screen Film Review</span>
+            <span>{movieMarqueeTitle}</span>
             <span className="inline-flex items-center gap-0.5 text-amber-300">
               <Star className="h-3 w-3 fill-amber-300" aria-hidden="true" />
               <Star className="h-3 w-3 fill-amber-300" aria-hidden="true" />
@@ -988,7 +1014,7 @@ export default function BlogArticleReaderBody({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3 font-mono text-xs text-amber-200">
             <span className="inline-flex items-center gap-1.5 font-bold">
               <Sparkles className="h-3.5 w-3.5 text-[#ff7a00]" aria-hidden="true" />
-              Film Criticism &amp; Audience Notes
+              {movieReviewHeading}
             </span>
             <span>
               {dateString} • {post.readTime}
@@ -999,9 +1025,9 @@ export default function BlogArticleReaderBody({
             {post.title}
           </h2>
 
-          {post.excerpt && (
+          {movieNoteText && (
             <p className="mt-2.5 border-s-4 border-[#be123c] ps-3.5 text-sm italic text-rose-100">
-              {post.excerpt}
+              {movieNoteText}
             </p>
           )}
 
