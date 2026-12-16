@@ -25,6 +25,119 @@ function escapeHtml(str = '') {
     .replace(/>/g, '&gt;');
 }
 
+function cleanPunctuationSpaces(text = '') {
+  return text
+    .replace(/\s+([,.;:!?%)\]])/g, '$1')
+    .replace(/([(\[])\s+/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/**
+ * Reconstruct clean lines & paragraphs from pdf.js textContent items
+ * using X/Y coordinates so kerning/small-caps don't split words and
+ * hyphenated line-breaks rejoin cleanly.
+ */
+function extractPageParagraphs(textContent) {
+  const rawItems = (textContent?.items || []).filter((it) => typeof it.str === 'string' && it.str.length > 0);
+  if (!rawItems.length) return [];
+
+  // Group into visual lines by Y coordinate
+  const lines = [];
+  for (const it of rawItems) {
+    const x = it.transform?.[4] ?? 0;
+    const y = it.transform?.[5] ?? 0;
+    const fontSize = Math.max(6, Math.hypot(it.transform?.[0] ?? 0, it.transform?.[1] ?? 0) || it.height || 10);
+    const width = it.width ?? 0;
+
+    let line = lines.find((l) => Math.abs(l.y - y) <= Math.max(fontSize, l.fontSize) * 0.45);
+    if (!line) {
+      line = { y, fontSize, items: [] };
+      lines.push(line);
+    }
+    line.fontSize = Math.max(line.fontSize, fontSize);
+    line.items.push({ str: it.str, x, width, fontSize });
+  }
+
+  // Sort lines top-to-bottom (higher Y is higher on page in PDF coordinates)
+  lines.sort((a, b) => b.y - a.y);
+
+  const builtLines = lines.map((line) => {
+    line.items.sort((a, b) => a.x - b.x);
+    let text = '';
+    let prevEnd = null;
+    for (const seg of line.items) {
+      const s = seg.str;
+      if (!s) continue;
+      if (prevEnd !== null) {
+        const gap = seg.x - prevEnd;
+        const spaceThreshold = Math.max(1.2, seg.fontSize * 0.18);
+        const endsWithSpace = /\s$/.test(text);
+        const startsWithSpace = /^\s/.test(s);
+        if (gap > spaceThreshold && !endsWithSpace && !startsWithSpace) {
+          text += ' ';
+        }
+      }
+      text += s;
+      prevEnd = seg.x + seg.width;
+    }
+    return {
+      y: line.y,
+      fontSize: line.fontSize,
+      text: cleanPunctuationSpaces(text),
+    };
+  }).filter((l) => l.text.length > 0);
+
+  if (!builtLines.length) return [];
+
+  // Median font size to help detect headings
+  const sortedSizes = [...builtLines].map((l) => l.fontSize).sort((a, b) => a - b);
+  const medianSize = sortedSizes[Math.floor(sortedSizes.length / 2)] || 10;
+
+  const paragraphs = [];
+  let current = '';
+  let prevY = builtLines[0].y;
+  let prevSize = builtLines[0].fontSize;
+
+  for (let i = 0; i < builtLines.length; i++) {
+    const { y, fontSize, text } = builtLines[i];
+    const yGap = i === 0 ? 0 : prevY - y;
+    const isHeading =
+      (fontSize >= medianSize * 1.22 && text.length < 140) ||
+      (/^(?:\d+\.(?:\d+\.)*\s+[A-Z]|Abstract|Introduction|Methodology|Conclusion|References)\b/.test(text) && text.length < 100);
+
+    const isNewParagraph =
+      i === 0 ||
+      isHeading ||
+      yGap > Math.max(prevSize, fontSize) * 1.55;
+
+    if (isNewParagraph) {
+      if (current) paragraphs.push({ isHeading: false, text: cleanPunctuationSpaces(current) });
+      if (isHeading) {
+        paragraphs.push({ isHeading: true, text });
+        current = '';
+      } else {
+        current = text;
+      }
+    } else {
+      // De-hyphenate word split across line break (e.g., "envi-" + "ronments" -> "environments")
+      if (/[A-Za-z]-$/.test(current) && /^[a-z]/.test(text)) {
+        current = current.slice(0, -1) + text;
+      } else {
+        current = current ? `${current} ${text}` : text;
+      }
+    }
+    prevY = y;
+    prevSize = fontSize;
+  }
+
+  if (current) {
+    paragraphs.push({ isHeading: false, text: cleanPunctuationSpaces(current) });
+  }
+
+  return paragraphs;
+}
+
 function triggerDownload(filename, content, mimeType) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -104,16 +217,56 @@ export default function AdminPdfConverter() {
       for (let i = 1; i <= doc.numPages; i++) {
         const page = await doc.getPage(i);
         const textContent = await page.getTextContent();
-        const line = textContent.items.map((it) => it.str).join(' ').replace(/\s+/g, ' ').trim();
-        pages.push({ pageNum: i, text: line });
+        const paragraphs = extractPageParagraphs(textContent);
+        pages.push({ pageNum: i, paragraphs });
       }
 
       const baseName = file.name.replace(/\.pdf$/i, '');
-      const txtBody = pages.map((p) => `--- Page ${p.pageNum} ---\n${p.text}`).join('\n\n');
-      const mdBody = `# ${baseName}\n\n` + pages.map((p) => `## Page ${p.pageNum}\n\n${p.text}`).join('\n\n');
-      const wordHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(baseName)}</title></head><body><h1>${escapeHtml(baseName)}</h1>${pages
-        .map((p) => `<h2>Page ${p.pageNum}</h2><p>${escapeHtml(p.text)}</p>`)
-        .join('')}</body></html>`;
+
+      const txtBody = pages
+        .map((p) => {
+          const body = p.paragraphs.map((b) => b.text).join('\n\n');
+          return `--- Page ${p.pageNum} ---\n\n${body}`;
+        })
+        .join('\n\n');
+
+      const mdBody =
+        `# ${baseName}\n\n` +
+        pages
+          .map((p) => {
+            const body = p.paragraphs
+              .map((b) => (b.isHeading ? `### ${b.text}` : b.text))
+              .join('\n\n');
+            return `## Page ${p.pageNum}\n\n${body}`;
+          })
+          .join('\n\n');
+
+      const wordHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(baseName)}</title>
+<style>
+  body { font-family: Calibri, Georgia, serif; font-size: 11pt; line-height: 1.55; color: #1e1b4b; }
+  h1 { font-size: 18pt; margin-bottom: 12pt; }
+  h2 { font-size: 13pt; color: #4338ca; margin-top: 16pt; margin-bottom: 6pt; border-bottom: 1px solid #e5e7eb; padding-bottom: 3pt; }
+  h3 { font-size: 11.5pt; font-weight: bold; margin-top: 10pt; margin-bottom: 4pt; }
+  p { margin-top: 0; margin-bottom: 8pt; text-align: justify; }
+</style>
+</head>
+<body>
+<h1>${escapeHtml(baseName)}</h1>
+${pages
+  .map(
+    (p) =>
+      `<h2>Page ${p.pageNum}</h2>` +
+      p.paragraphs
+        .map((b) => (b.isHeading ? `<h3>${escapeHtml(b.text)}</h3>` : `<p>${escapeHtml(b.text)}</p>`))
+        .join('')
+  )
+  .join('')}
+</body>
+</html>`;
 
       const entry = {
         id: `conv-${Date.now()}`,
