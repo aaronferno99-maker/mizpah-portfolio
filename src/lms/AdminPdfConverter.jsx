@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Clock, Download, FileCode, FileText, FileType, Trash2, UploadCloud } from 'lucide-react';
 
-const TMP_STORAGE_KEY = 'mizpah_admin_pdf_converter_tmp';
+const TMP_STORAGE_KEY = 'mizpah_admin_pdf_converter_tmp_v2';
 const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
 
 let pdfjsLoader;
@@ -27,6 +27,7 @@ function escapeHtml(str = '') {
 
 function cleanPunctuationSpaces(text = '') {
   return text
+    .replace(/([A-Za-z]{2,})\s+-\s+([a-z]{2,})/g, '$1$2')
     .replace(/\s+([,.;:!?%)\]])/g, '$1')
     .replace(/([(\[])\s+/g, '$1')
     .replace(/\s{2,}/g, ' ')
@@ -71,7 +72,7 @@ function extractPageParagraphs(textContent) {
       if (!s) continue;
       if (prevEnd !== null) {
         const gap = seg.x - prevEnd;
-        const spaceThreshold = Math.max(1.2, seg.fontSize * 0.18);
+        const spaceThreshold = Math.max(2.0, seg.fontSize * 0.25);
         const endsWithSpace = /\s$/.test(text);
         const startsWithSpace = /^\s/.test(s);
         if (gap > spaceThreshold && !endsWithSpace && !startsWithSpace) {

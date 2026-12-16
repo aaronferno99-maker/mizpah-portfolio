@@ -140,29 +140,47 @@ export default function QuizBrowser({
           {!topic ? 'Quizzes' : atLeaf && fInfo ? `${tInfo?.short} · ${fInfo.label}` : tInfo?.label}
         </h2>
 
-        {/* Paper 1 & Paper 2 Switcher */}
+        {/* Paper 1 & Paper 2 Switcher + Create Quiz */}
         {!topic && (
-          <div role="tablist" aria-label="Filter by Paper" className="inline-flex rounded-full bg-white p-1 shadow-xs border border-violet-200">
-            {[
-              { id: 'Paper 1', label: 'Paper 1' },
-              { id: 'Paper 2', label: 'Paper 2' },
-            ].map((p) => {
-              const active = paperTab === p.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => onChange({ qPaper: p.id })}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
-                    active ? 'bg-indigo-950 text-white' : 'text-indigo-950 hover:bg-violet-50'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {isInstructor && (
+              <button
+                type="button"
+                onClick={() =>
+                  onUpload({
+                    topic: paperTab === 'Paper 1' ? PAPER1_TOPICS[0].id : LIT_TOPICS[0].id,
+                    folder: paperTab === 'Paper 1' ? foldersOf(PAPER1_TOPICS[0].id)[0]?.id || '' : foldersOf(LIT_TOPICS[0].id)[0]?.id || '',
+                    twenty: kind === 'twenty',
+                  })
+                }
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-violet-700 px-5 text-sm font-extrabold text-white shadow-sm hover:bg-violet-800 cursor-pointer"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Create Quiz
+              </button>
+            )}
+            <div role="tablist" aria-label="Filter by Paper" className="inline-flex rounded-full bg-white p-1 shadow-xs border border-violet-200">
+              {[
+                { id: 'Paper 1', label: 'Paper 1' },
+                { id: 'Paper 2', label: 'Paper 2' },
+              ].map((p) => {
+                const active = paperTab === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => onChange({ qPaper: p.id })}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                      active ? 'bg-indigo-950 text-white' : 'text-indigo-950 hover:bg-violet-50'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
@@ -324,19 +342,6 @@ export default function QuizBrowser({
               );
             })}
           </div>
-
-          {isInstructor && topic !== 'other' && (
-            <div className="mt-4 flex justify-center">
-              <button
-                type="button"
-                onClick={() => onUpload({ topic, folder, twenty: kind === 'twenty' })}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-violet-700 px-6 text-sm font-extrabold text-white shadow-sm hover:bg-violet-800 cursor-pointer"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add Quiz
-              </button>
-            </div>
-          )}
 
           {leafItems.length ? (
             <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
