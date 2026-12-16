@@ -1,20 +1,11 @@
 import { motion } from 'framer-motion';
 import { Award, Flame, Sparkles } from 'lucide-react';
-import LmsTimetable from './LmsTimetable';
 
 export default function StudentOverviewLanding({
   user,
   isInstructor,
   currentStudent,
   pendingCount,
-  timetable,
-  contents,
-  flashcards = [],
-  onUpdateTimetable,
-  onOpenContent,
-  onOpenFlashcard,
-  onMarkTimetableSeen,
-  onNavigateWeeklyTier,
 }) {
   const hr = new Date().getHours();
   const greeting = hr < 12 ? 'Good Morning' : hr < 17 ? 'Good Afternoon' : 'Good Evening';
@@ -85,19 +76,6 @@ export default function StudentOverviewLanding({
           )}
         </div>
       </motion.section>
-
-      <LmsTimetable
-        timetable={timetable}
-        contents={contents}
-        flashcards={flashcards}
-        isInstructor={isInstructor}
-        currentStudent={currentStudent}
-        onUpdateTimetable={onUpdateTimetable}
-        onOpenContent={onOpenContent}
-        onOpenFlashcard={onOpenFlashcard}
-        onMarkTimetableSeen={onMarkTimetableSeen}
-        onNavigateWeeklyTier={onNavigateWeeklyTier}
-      />
 
     </div>
   );

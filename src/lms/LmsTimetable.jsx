@@ -160,6 +160,58 @@ export default function LmsTimetable({
     onUpdateTimetable([...newRows, ...rows]);
   };
 
+  const handleAutoAddFlashcards = () => {
+    const scheduledFcIds = new Set(rows.map((r) => r.flashcardId).filter(Boolean));
+    const unscheduled = flashcards.filter((f) => f.published !== false && !scheduledFcIds.has(f.id));
+    if (!unscheduled.length) {
+      window.alert('All published flashcards are already on the Timetable!');
+      return;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const newRows = unscheduled.map((f, idx) => ({
+      id: `tt-fc-${f.id}-${idx}`,
+      date: today,
+      paper: f.paper === 'Paper 1' ? 'Paper 1' : 'Paper 2',
+      subject: `${f.paper || 'Paper 2'} • ${f.subject || f.keyword || 'Flashcard'}`,
+      quiz1Id: '',
+      quiz1Label: '',
+      quiz2Id: '',
+      quiz2Label: '',
+      resourceId: '',
+      resourceLabel: '',
+      flashcardId: f.id,
+      weeklyMarks: 'revision',
+      updatedAt: new Date().toISOString(),
+    }));
+    onUpdateTimetable([...newRows, ...rows]);
+  };
+
+  const handleAutoAddMaterials = () => {
+    const scheduledResIds = new Set(rows.map((r) => r.resourceId).filter(Boolean));
+    const unscheduled = materialsAndVideos.filter((m) => !scheduledResIds.has(m.id));
+    if (!unscheduled.length) {
+      window.alert('All published materials & videos are already on the Timetable!');
+      return;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const newRows = unscheduled.map((m, idx) => ({
+      id: `tt-mat-${m.id}-${idx}`,
+      date: today,
+      paper: m.paper === 'Paper 1' ? 'Paper 1' : 'Paper 2',
+      subject: `${m.paper || 'Paper 2'} • ${m.subject || m.title}`,
+      quiz1Id: '',
+      quiz1Label: '',
+      quiz2Id: '',
+      quiz2Label: '',
+      resourceId: m.id,
+      resourceLabel: '',
+      flashcardId: '',
+      weeklyMarks: 'revision',
+      updatedAt: new Date().toISOString(),
+    }));
+    onUpdateTimetable([...newRows, ...rows]);
+  };
+
   const handleDeleteRow = (rowId) => {
     if (!window.confirm('Remove this timetable entry?')) return;
     onUpdateTimetable(rows.filter((r) => r.id !== rowId));
@@ -376,10 +428,26 @@ export default function LmsTimetable({
             <button
               type="button"
               onClick={handleAutoAddQuizzes}
-              className="inline-flex items-center gap-1.5 rounded-full border border-violet-300 bg-violet-50 px-4 py-2 text-xs font-extrabold text-indigo-950 hover:bg-violet-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-violet-300 bg-violet-50 px-3.5 py-2 text-xs font-extrabold text-indigo-950 hover:bg-violet-100 cursor-pointer"
             >
-              <Sparkles className="h-4 w-4 text-violet-700" aria-hidden="true" />
-              <span>Auto-Add Quizzes to Timetable</span>
+              <Sparkles className="h-3.5 w-3.5 text-violet-700" aria-hidden="true" />
+              <span>Auto-Add Quizzes</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleAutoAddFlashcards}
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-extrabold text-amber-950 hover:bg-amber-100 cursor-pointer"
+            >
+              <Layers className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+              <span>Auto-Add Flashcards</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleAutoAddMaterials}
+              className="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-extrabold text-sky-950 hover:bg-sky-100 cursor-pointer"
+            >
+              <FileText className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+              <span>Auto-Add Materials</span>
             </button>
             <button
               type="button"
@@ -387,7 +455,7 @@ export default function LmsTimetable({
               className="clay-pill-purple inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold cursor-pointer"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Add Manually</span>
+              <span>Schedule Entry</span>
             </button>
           </div>
         )}

@@ -6,6 +6,7 @@ import {
   BarChart3,
   Bell,
   BookOpen,
+  Calendar,
   Check,
   ClipboardCheck,
   Crown,
@@ -35,6 +36,7 @@ import { compressImage } from '../utils/imageUpload';
 import InteractivePptModal from './InteractivePptModal';
 import InteractiveFlipbookModal from './InteractiveFlipbookModal';
 import StudentOverviewLanding from './StudentOverviewLanding';
+import LmsTimetable from './LmsTimetable';
 import AnalysisPortal from './AnalysisPortal';
 import AdminPdfConverter from './AdminPdfConverter';
 import DiagnosticPreTestModal from './DiagnosticPreTestModal';
@@ -47,6 +49,7 @@ const SAMPLE_IDS = new Set([
 
 const SIDEBAR_ITEMS = [
   { id: 'dashboard', label: 'Overview', short: 'Home', icon: Home },
+  { id: 'timetable', label: 'Timetable', short: 'Schedule', icon: Calendar },
   { id: 'paper1', label: 'Paper 1', icon: BookOpen },
   { id: 'paper2', label: 'Paper 2', icon: BookOpen },
   { id: 'quizzes', label: 'Quizzes', icon: ClipboardCheck },
@@ -853,29 +856,6 @@ export default function LmsDashboard({
                   isInstructor={isInstructor}
                   currentStudent={currentStudent}
                   pendingCount={pendingCount}
-                  timetable={lmsState.timetable || []}
-                  contents={cleanContents}
-                  flashcards={cleanFlashcards}
-                  onUpdateTimetable={handleUpdateTimetable}
-                  onOpenContent={handleOpenContent}
-                  onOpenFlashcard={(card) => {
-                    const p = placeItem(card);
-                    goTo({
-                      nav: 'flashcards',
-                      paper: p.paper,
-                      unitId: p.unitId,
-                      subtopic: p.subtopic || '',
-                      section: 'flashcards',
-                      open: null,
-                    });
-                  }}
-                  onMarkTimetableSeen={handleMarkTimetableSeen}
-                  onNavigateWeeklyTier={(tier) =>
-                    goTo({
-                      nav: 'quizzes',
-                      qKind: tier === '20' ? 'twenty' : tier === '150' ? '150' : tier === '100' ? '100' : tier === '50' ? '50' : 'quizzes',
-                    })
-                  }
                 />
 
                 {/* Admin-Only Portfolio Shortcut, Student Scores & Full Quiz Access Control & 3-Hour Temporary PDF Converter */}
@@ -1023,6 +1003,39 @@ export default function LmsDashboard({
                   </section>
                 )}
               </>
+            )}
+
+            {/* ============================================================
+                TIMETABLE VIEW (Under Overview in Sidebar)
+                ============================================================ */}
+            {activeNav === 'timetable' && (
+              <LmsTimetable
+                timetable={lmsState.timetable || []}
+                contents={cleanContents}
+                flashcards={cleanFlashcards}
+                isInstructor={isInstructor}
+                currentStudent={currentStudent}
+                onUpdateTimetable={handleUpdateTimetable}
+                onOpenContent={handleOpenContent}
+                onOpenFlashcard={(card) => {
+                  const p = placeItem(card);
+                  goTo({
+                    nav: 'flashcards',
+                    paper: p.paper,
+                    unitId: p.unitId,
+                    subtopic: p.subtopic || '',
+                    section: 'flashcards',
+                    open: null,
+                  });
+                }}
+                onMarkTimetableSeen={handleMarkTimetableSeen}
+                onNavigateWeeklyTier={(tier) =>
+                  goTo({
+                    nav: 'quizzes',
+                    qKind: tier === '20' ? 'twenty' : tier === '150' ? '150' : tier === '100' ? '100' : tier === '50' ? '50' : 'quizzes',
+                  })
+                }
+              />
             )}
 
             {/* ============================================================
