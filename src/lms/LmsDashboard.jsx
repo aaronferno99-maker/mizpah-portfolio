@@ -26,6 +26,7 @@ import LmsNotificationBar, { LmsNotificationDrawer } from './LmsNotificationBar'
 import LmsUploadModal from './LmsUploadModal';
 import QuizPlayerModal from './QuizPlayerModal';
 import { DailyQuizModal, isDailyQuiz } from './DailyQuiz';
+import FiftyMarkQuizModal, { isFiftyMarkQuiz } from './FiftyMarkQuizModal';
 import QuizBrowser from './QuizBrowser';
 import { quizFields, quizPlace } from './quizTopics';
 import StudyBrowser from './StudyBrowser';
@@ -190,7 +191,13 @@ export default function LmsDashboard({
   else if (quizSnapshot.current?.id !== liveOpenItem.id) quizSnapshot.current = liveOpenItem;
   const openQuiz = liveOpenItem?.type === 'quiz' ? quizSnapshot.current : null;
   const activeDailyItem = isDailyQuiz(openQuiz) ? openQuiz : null;
-  const activePlayerItem = openQuiz && !activeDailyItem ? openQuiz : liveOpenItem?.type === 'video' ? liveOpenItem : null;
+  const activeFiftyItem = openQuiz && !activeDailyItem && isFiftyMarkQuiz(openQuiz) ? openQuiz : null;
+  const activePlayerItem =
+    openQuiz && !activeDailyItem && !activeFiftyItem
+      ? openQuiz
+      : liveOpenItem?.type === 'video'
+        ? liveOpenItem
+        : null;
   const activePptItem = liveOpenItem?.type === 'ppt' ? liveOpenItem : null;
   const activeFlipbookItem = liveOpenItem?.type === 'material' ? liveOpenItem : null;
 
@@ -1132,6 +1139,14 @@ export default function LmsDashboard({
       <DailyQuizModal
         item={activeDailyItem}
         previousResult={activeDailyItem && !isInstructor ? currentStudent?.quizResults?.[activeDailyItem.id] : null}
+        isInstructor={isInstructor}
+        onClose={closeContent}
+        onCompleteItem={handleCompleteItem}
+      />
+
+      <FiftyMarkQuizModal
+        item={activeFiftyItem}
+        previousResult={activeFiftyItem && !isInstructor ? currentStudent?.quizResults?.[activeFiftyItem.id] : null}
         isInstructor={isInstructor}
         onClose={closeContent}
         onCompleteItem={handleCompleteItem}
