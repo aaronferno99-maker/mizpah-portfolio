@@ -1,9 +1,10 @@
 import { PAPERS, placeItem } from './syllabus';
 
 /** Picks where an item sits: paper, unit and subtopic in one dropdown. */
-export default function PlacementSelect({ item, onChange, id, className = '' }) {
+export default function PlacementSelect({ item, onChange, id, filterPaper = null, className = '' }) {
   const place = placeItem(item);
   const value = `${place.unitId}|${place.subtopic}`;
+  const visiblePapers = filterPaper ? PAPERS.filter((p) => p.id === filterPaper) : PAPERS;
   return (
     <select
       id={id}
@@ -16,7 +17,7 @@ export default function PlacementSelect({ item, onChange, id, className = '' }) 
       className={`clay-input min-h-9! rounded-full! py-1! text-xs! ${className}`}
     >
       {place.unitId === 'other' && <option value="other|">Not sorted yet</option>}
-      {PAPERS.map((paper) =>
+      {visiblePapers.map((paper) =>
         paper.units.map((unit) => (
           <optgroup key={unit.id} label={`${paper.label} • Unit ${unit.numeral}: ${unit.name}`}>
             <option value={`${unit.id}|`}>{unit.name} (whole unit)</option>

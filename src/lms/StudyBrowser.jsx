@@ -249,7 +249,7 @@ export default function StudyBrowser({
 
       {section === 'flashcards' && !atLeaf && isInstructor && flashcardHandlers && showFrontManager && (
         <FlashcardManager
-          cards={paperCards}
+          cards={paperCards.some((c) => !isPublished(c)) ? paperCards.filter((c) => !isPublished(c)) : paperCards}
           placement={defaultFcTarget}
           quizzes={contents.filter((c) => c.type === 'quiz')}
           canAdd

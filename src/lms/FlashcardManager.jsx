@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Download, Eye, EyeOff, FileSpreadsheet, Plus, Send, Trash2 } from 'lucide-react';
+import { Download, Eye, EyeOff, FileSpreadsheet, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
 import PlacementSelect from './PlacementSelect';
 import { cardPoints } from './FlashcardDeck';
+import QuizTimeCard from './QuizTimeCard';
 import {
   downloadFlashcardSheetsTemplate,
   downloadFlashcardWordTemplate,
@@ -37,10 +38,12 @@ function SavedField({ id, label, value, multiline, placeholder, onSave }) {
 export default function FlashcardManager({ cards, placement, quizzes = [], canAdd = true, onAdd, onImport, onUpdate, onDelete, onPublish }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [previewCardId, setPreviewCardId] = useState(null);
   const drafts = cards.filter((c) => !isPublished(c));
   const target = placementFields(placement);
 
-  const quizzesByCategory = quizzes.reduce((acc, q) => {
+  const filteredQuizzes = quizzes.filter((q) => !placement?.paper || q.paper === placement.paper);
+  const quizzesByCategory = filteredQuizzes.reduce((acc, q) => {
     const place = quizPlace(q);
     const cat = topicInfo(place.topic)?.label || q.paper || 'Other Quizzes';
     if (!acc[cat]) acc[cat] = [];
@@ -164,10 +167,23 @@ export default function FlashcardManager({ cards, placement, quizzes = [], canAd
                   <PlacementSelect
                     id={`fc-topic-${card.id}`}
                     item={card}
+                    filterPaper={placement?.paper || null}
                     onChange={(place) => onUpdate(card.id, placementFields(place))}
                     className="w-full! max-w-md"
                   />
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewCardId((cur) => (cur === card.id ? null : card.id))}
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold cursor-pointer ${
+                    previewCardId === card.id
+                      ? 'bg-amber-100 text-amber-950'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  {previewCardId === card.id ? 'Hide Preview' : 'Preview'}
+                </button>
                 <button
                   type="button"
                   onClick={() => (published ? onUpdate(card.id, { published: false }) : onPublish([card.id]))}
@@ -215,7 +231,7 @@ export default function FlashcardManager({ cards, placement, quizzes = [], canAd
                   }
                 />
               </div>
-              {quizzes.length > 0 && (
+              {filteredQuizzes.length > 0 && (
                 <div className="mt-3">
                   <label htmlFor={`fc-quiz-${card.id}`} className="mb-1 block text-[11px] font-bold text-slate-500">
                     Link a Quiz (by Category)
@@ -239,10 +255,46 @@ export default function FlashcardManager({ cards, placement, quizzes = [], canAd
                   </select>
                 </div>
               )}
+              {previewCardId === card.id && (
+                <div className="mt-4 flex justify-center rounded-2xl bg-violet-50/60 p-4">
+                  <div className="qt-wrap">
+                    <QuizTimeCard
+                      card={card}
+                      choices={[]}
+                      picked=""
+                      onPick={() => {}}
+                      points={cardPoints(card)}
+                      footer={`${card.paper || placement?.paper || 'Paper 2'} Preview`}
+                    />
+                  </div>
+                </div>
+              )}
             </li>
           );
         })}
       </ol>
+
+      {canAdd && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={handleAdd}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-violet-200 bg-white px-5 text-xs font-extrabold text-indigo-950 shadow-sm hover:bg-violet-50 cursor-pointer"
+          >
+            <Plus className="h-4 w-4 text-violet-700" aria-hidden="true" />
+            <span>Add Next Flashcard</span>
+          </button>
+          <button
+            type="button"
+            disabled={!drafts.length}
+            onClick={() => onPublish(drafts.map((c) => c.id))}
+            className="clay-pill-purple inline-flex h-10 items-center gap-1.5 px-5 text-xs font-extrabold cursor-pointer disabled:cursor-default disabled:opacity-50"
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+            Publish {drafts.length ? `${drafts.length} draft${drafts.length === 1 ? '' : 's'}` : 'drafts'}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

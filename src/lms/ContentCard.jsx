@@ -37,7 +37,10 @@ export default function ContentCard({
   const Icon = badge.icon;
   const quizMarks = item.quizMarks || (item.daily ? 20 : null);
   const qPlace = item.type === 'quiz' ? quizPlace(item) : null;
-  const allQuizTopics = [...LIT_TOPICS, ...CORE_TOPICS, ...PAPER1_TOPICS];
+  const allQuizTopics =
+    item.paper === 'Paper 1' || qPlace?.topic?.startsWith('p1-')
+      ? PAPER1_TOPICS
+      : [...LIT_TOPICS, ...CORE_TOPICS];
   const [draftTopic, setDraftTopic] = useState(qPlace?.topic || 'british');
   const [draftFolder, setDraftFolder] = useState(qPlace?.folder || '');
 
