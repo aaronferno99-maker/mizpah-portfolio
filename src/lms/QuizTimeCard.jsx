@@ -96,7 +96,11 @@ export default function QuizTimeCard({ card, choices, picked, onPick, points, fo
         </svg>
       </Sticker>
 
-      <div className="qt-head" style={{ transform: flipped ? 'rotateY(180deg)' : 'none' }}>
+      <motion.div
+        className="qt-head"
+        animate={{ rotateY: flipped ? 180 : 0 }}
+        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+      >
         <motion.span
           className="qt-tag"
           initial={from({ opacity: 0, y: -14, scale: 0.6 })}
@@ -113,14 +117,13 @@ export default function QuizTimeCard({ card, choices, picked, onPick, points, fo
         >
           {flipped ? 'Explanation' : 'Flashcard'}
         </motion.h3>
-      </div>
+      </motion.div>
 
       <motion.div
         className="qt-panel"
-        style={{ transform: flipped ? 'rotateY(180deg)' : 'none' }}
         initial={from({ opacity: 0, y: 24 })}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay: 0.1, ease: 'easeOut' }}
+        animate={{ opacity: 1, y: 0, rotateY: flipped ? 180 : 0 }}
+        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
       >
         <motion.div
           className="qt-record"

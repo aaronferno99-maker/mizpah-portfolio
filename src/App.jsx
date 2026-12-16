@@ -764,11 +764,9 @@ export default function App() {
 
       {isProfessor && <AddDeviceDialog open={addDeviceOpen} onClose={() => setAddDeviceOpen(false)} />}
 
-      {isProfessor && (view === 'portfolio' || saveStatus !== 'idle' || offerEarlierEdits) && (
+      {isProfessor && (saveStatus === 'error' || saveStatus === 'load-error' || offerEarlierEdits) && (
         <ClientEditBar
           status={saveStatus}
-          canUndo={sources.some((c) => c.canUndo)}
-          onUndo={() => sources.forEach((c) => { if (c.canUndo) c.undo(); })}
           onRetry={() =>
             sources.forEach((c) => (c.status === 'load-error' ? c.refresh() : c.save()))
           }
