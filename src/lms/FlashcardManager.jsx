@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Download, Eye, EyeOff, FileSpreadsheet, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
-import PlacementSelect from './PlacementSelect';
 import { cardPoints } from './FlashcardDeck';
 import QuizTimeCard from './QuizTimeCard';
 import {
@@ -9,7 +8,7 @@ import {
   parseFlashcardsFromFile,
 } from './flashcardImportParser';
 import { isPublished, placementFields } from './syllabus';
-import { quizPlace, topicInfo } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizFields, quizPlace } from './quizTopics';
 
 /** A text box that saves when you leave it, so typing stays smooth. */
 function SavedField({ id, label, value, multiline, placeholder, onSave }) {
@@ -35,21 +34,14 @@ function SavedField({ id, label, value, multiline, placeholder, onSave }) {
 }
 
 /** Professor tools under the deck: write cards, move them between topics, publish them. */
-export default function FlashcardManager({ cards, placement, quizzes = [], canAdd = true, onAdd, onImport, onUpdate, onDelete, onPublish }) {
+export default function FlashcardManager({ cards, placement, canAdd = true, onAdd, onImport, onUpdate, onDelete, onPublish }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [previewCardId, setPreviewCardId] = useState(null);
   const drafts = cards.filter((c) => !isPublished(c));
   const target = placementFields(placement);
-
-  const filteredQuizzes = quizzes.filter((q) => !placement?.paper || q.paper === placement.paper);
-  const quizzesByCategory = filteredQuizzes.reduce((acc, q) => {
-    const place = quizPlace(q);
-    const cat = topicInfo(place.topic)?.label || q.paper || 'Other Quizzes';
-    if (!acc[cat]) acc[cat] = [];
-    acc[cat].push(q);
-    return acc;
-  }, {});
+  const subjectList =
+    placement?.paper === 'Paper 1' ? PAPER1_TOPICS : [...LIT_TOPICS, ...CORE_TOPICS];
 
   const handleAdd = () => {
     onAdd({
@@ -160,17 +152,50 @@ export default function FlashcardManager({ cards, placement, quizzes = [], canAd
                 >
                   {published ? 'Published' : 'Draft'}
                 </span>
-                <div className="min-w-48 flex-1">
-                  <label htmlFor={`fc-topic-${card.id}`} className="visually-hidden">
-                    Topic for {card.keyword || 'this card'}
-                  </label>
-                  <PlacementSelect
-                    id={`fc-topic-${card.id}`}
-                    item={card}
-                    filterPaper={placement?.paper || null}
-                    onChange={(place) => onUpdate(card.id, placementFields(place))}
-                    className="w-full! max-w-md"
-                  />
+                <div className="grid min-w-64 flex-1 grid-cols-2 gap-2">
+                  <div>
+                    <label htmlFor={`fc-subj-${card.id}`} className="mb-0.5 block text-[10px] font-bold text-slate-500">
+                      Subject
+                    </label>
+                    <select
+                      id={`fc-subj-${card.id}`}
+                      value={quizPlace(card).topic}
+                      onChange={(e) => {
+                        const nextT = e.target.value;
+                        const nextF = foldersOf(nextT)[0]?.id || '';
+                        onUpdate(card.id, quizFields({ topic: nextT, folder: nextF }));
+                      }}
+                      className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+                    >
+                      {!subjectList.some((s) => s.id === quizPlace(card).topic) && (
+                        <option value={quizPlace(card).topic}>Select Subject</option>
+                      )}
+                      {subjectList.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor={`fc-sub-${card.id}`} className="mb-0.5 block text-[10px] font-bold text-slate-500">
+                      Sub-subject
+                    </label>
+                    <select
+                      id={`fc-sub-${card.id}`}
+                      value={quizPlace(card).folder}
+                      onChange={(e) =>
+                        onUpdate(card.id, quizFields({ topic: quizPlace(card).topic, folder: e.target.value }))
+                      }
+                      className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+                    >
+                      {foldersOf(quizPlace(card).topic).map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -231,30 +256,6 @@ export default function FlashcardManager({ cards, placement, quizzes = [], canAd
                   }
                 />
               </div>
-              {filteredQuizzes.length > 0 && (
-                <div className="mt-3">
-                  <label htmlFor={`fc-quiz-${card.id}`} className="mb-1 block text-[11px] font-bold text-slate-500">
-                    Link a Quiz (by Category)
-                  </label>
-                  <select
-                    id={`fc-quiz-${card.id}`}
-                    value={card.linkedQuizId || ''}
-                    onChange={(e) => onUpdate(card.id, { linkedQuizId: e.target.value })}
-                    className="clay-input min-h-9! w-full! max-w-md py-1! text-xs!"
-                  >
-                    <option value="">— Optional: Link a Quiz by Category —</option>
-                    {Object.entries(quizzesByCategory).map(([cat, list]) => (
-                      <optgroup key={cat} label={cat}>
-                        {list.map((q) => (
-                          <option key={q.id} value={q.id}>
-                            {q.title} ({q.quizMarks || (q.daily ? 20 : 50)} Marks)
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </div>
-              )}
               {previewCardId === card.id && (
                 <div className="mt-4 flex justify-center rounded-2xl bg-violet-50/60 p-4">
                   <div className="qt-wrap">

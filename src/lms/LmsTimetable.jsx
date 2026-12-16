@@ -60,9 +60,6 @@ function consolidateByDate(list = []) {
     } else {
       const existing = byDate.get(key);
       if (!existing.subject && r.subject) existing.subject = r.subject;
-      else if (r.subject && !existing.subject.includes(r.subject)) {
-        existing.subject = `${existing.subject} • ${r.subject}`;
-      }
       if (!existing.quiz1Id && r.quiz1Id) existing.quiz1Id = r.quiz1Id;
       else if (!existing.quiz2Id && r.quiz1Id && r.quiz1Id !== existing.quiz1Id) existing.quiz2Id = r.quiz1Id;
       if (!existing.quiz2Id && r.quiz2Id && r.quiz2Id !== existing.quiz1Id) existing.quiz2Id = r.quiz2Id;
