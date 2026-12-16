@@ -34,16 +34,10 @@ function cleanPunctuationSpaces(text = '') {
     .trim();
 }
 
-/**
- * Reconstruct clean lines & paragraphs from pdf.js textContent items
- * using X/Y coordinates so kerning/small-caps don't split words and
- * hyphenated line-breaks rejoin cleanly.
- */
 function extractPageParagraphs(textContent) {
   const rawItems = (textContent?.items || []).filter((it) => typeof it.str === 'string' && it.str.length > 0);
   if (!rawItems.length) return [];
 
-  // Group into visual lines by Y coordinate
   const lines = [];
   for (const it of rawItems) {
     const x = it.transform?.[4] ?? 0;
@@ -60,38 +54,38 @@ function extractPageParagraphs(textContent) {
     line.items.push({ str: it.str, x, width, fontSize });
   }
 
-  // Sort lines top-to-bottom (higher Y is higher on page in PDF coordinates)
   lines.sort((a, b) => b.y - a.y);
 
-  const builtLines = lines.map((line) => {
-    line.items.sort((a, b) => a.x - b.x);
-    let text = '';
-    let prevEnd = null;
-    for (const seg of line.items) {
-      const s = seg.str;
-      if (!s) continue;
-      if (prevEnd !== null) {
-        const gap = seg.x - prevEnd;
-        const spaceThreshold = Math.max(2.0, seg.fontSize * 0.25);
-        const endsWithSpace = /\s$/.test(text);
-        const startsWithSpace = /^\s/.test(s);
-        if (gap > spaceThreshold && !endsWithSpace && !startsWithSpace) {
-          text += ' ';
+  const builtLines = lines
+    .map((line) => {
+      line.items.sort((a, b) => a.x - b.x);
+      let text = '';
+      let prevEnd = null;
+      for (const seg of line.items) {
+        const s = seg.str;
+        if (!s) continue;
+        if (prevEnd !== null) {
+          const gap = seg.x - prevEnd;
+          const spaceThreshold = Math.max(2.0, seg.fontSize * 0.25);
+          const endsWithSpace = /\s$/.test(text);
+          const startsWithSpace = /^\s/.test(s);
+          if (gap > spaceThreshold && !endsWithSpace && !startsWithSpace) {
+            text += ' ';
+          }
         }
+        text += s;
+        prevEnd = seg.x + seg.width;
       }
-      text += s;
-      prevEnd = seg.x + seg.width;
-    }
-    return {
-      y: line.y,
-      fontSize: line.fontSize,
-      text: cleanPunctuationSpaces(text),
-    };
-  }).filter((l) => l.text.length > 0);
+      return {
+        y: line.y,
+        fontSize: line.fontSize,
+        text: cleanPunctuationSpaces(text),
+      };
+    })
+    .filter((l) => l.text.length > 0);
 
   if (!builtLines.length) return [];
 
-  // Median font size to help detect headings
   const sortedSizes = [...builtLines].map((l) => l.fontSize).sort((a, b) => a - b);
   const medianSize = sortedSizes[Math.floor(sortedSizes.length / 2)] || 10;
 
@@ -107,10 +101,7 @@ function extractPageParagraphs(textContent) {
       (fontSize >= medianSize * 1.22 && text.length < 140) ||
       (/^(?:\d+\.(?:\d+\.)*\s+[A-Z]|Abstract|Introduction|Methodology|Conclusion|References)\b/.test(text) && text.length < 100);
 
-    const isNewParagraph =
-      i === 0 ||
-      isHeading ||
-      yGap > Math.max(prevSize, fontSize) * 1.55;
+    const isNewParagraph = i === 0 || isHeading || yGap > Math.max(prevSize, fontSize) * 1.55;
 
     if (isNewParagraph) {
       if (current) paragraphs.push({ isHeading: false, text: cleanPunctuationSpaces(current) });
@@ -120,13 +111,10 @@ function extractPageParagraphs(textContent) {
       } else {
         current = text;
       }
+    } else if (/[A-Za-z]-$/.test(current) && /^[a-z]/.test(text)) {
+      current = current.slice(0, -1) + text;
     } else {
-      // De-hyphenate word split across line break (e.g., "envi-" + "ronments" -> "environments")
-      if (/[A-Za-z]-$/.test(current) && /^[a-z]/.test(text)) {
-        current = current.slice(0, -1) + text;
-      } else {
-        current = current ? `${current} ${text}` : text;
-      }
+      current = current ? `${current} ${text}` : text;
     }
     prevY = y;
     prevSize = fontSize;
@@ -137,6 +125,103 @@ function extractPageParagraphs(textContent) {
   }
 
   return paragraphs;
+}
+
+function htmlToSections(htmlString, fallbackTitle = 'Document') {
+  const doc = new DOMParser().parseFromString(htmlString, 'text/html');
+  const blocks = [];
+  const nodes = doc.body.querySelectorAll('h1, h2, h3, h4, p, li');
+  nodes.forEach((node) => {
+    const text = cleanPunctuationSpaces(node.textContent || '');
+    if (!text) return;
+    const tag = node.tagName.toLowerCase();
+    blocks.push({
+      isHeading: tag === 'h1' || tag === 'h2' || tag === 'h3' || tag === 'h4',
+      text: tag === 'li' ? `• ${text}` : text,
+    });
+  });
+  if (!blocks.length) {
+    const plain = cleanPunctuationSpaces(doc.body.textContent || '');
+    if (plain) blocks.push({ isHeading: false, text: plain });
+  }
+  return [{ sectionLabel: fallbackTitle, paragraphs: blocks }];
+}
+
+async function extractSectionsFromFile(file) {
+  const name = file.name.toLowerCase();
+  const buffer = await file.arrayBuffer();
+
+  if (file.type === 'application/pdf' || name.endsWith('.pdf')) {
+    const pdfjs = await getPdfjs();
+    const doc = await pdfjs.getDocument({ data: buffer }).promise;
+    const sections = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const textContent = await page.getTextContent();
+      sections.push({
+        sectionLabel: `Page ${i}`,
+        paragraphs: extractPageParagraphs(textContent),
+      });
+    }
+    return sections;
+  }
+
+  if (name.endsWith('.docx')) {
+    const mammoth = await import('mammoth');
+    const { value: html } = await mammoth.convertToHtml({ arrayBuffer: buffer });
+    return htmlToSections(html, 'Document Content');
+  }
+
+  if (name.endsWith('.doc')) {
+    const text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+    if (/<html|<body|<p|<h1/i.test(text)) {
+      return htmlToSections(text, 'Document Content');
+    }
+    const clean = text
+      .split(/\r?\n\s*\r?\n/)
+      .map((p) => cleanPunctuationSpaces(p))
+      .filter(Boolean)
+      .map((p) => ({ isHeading: false, text: p }));
+    return [{ sectionLabel: 'Document Content', paragraphs: clean }];
+  }
+
+  if (name.endsWith('.pptx')) {
+    const JSZip = (await import('jszip')).default;
+    const zip = await JSZip.loadAsync(buffer);
+    const slidePaths = Object.keys(zip.files)
+      .filter((p) => /^ppt\/slides\/slide\d+\.xml$/i.test(p))
+      .sort((a, b) => {
+        const na = Number(a.match(/slide(\d+)\.xml/i)?.[1] || 0);
+        const nb = Number(b.match(/slide(\d+)\.xml/i)?.[1] || 0);
+        return na - nb;
+      });
+
+    if (!slidePaths.length) {
+      throw new Error('No slides found inside this .pptx file.');
+    }
+
+    const parser = new DOMParser();
+    const sections = [];
+    for (let i = 0; i < slidePaths.length; i++) {
+      const xmlText = await zip.files[slidePaths[i]].async('string');
+      const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+      const pNodes = Array.from(xmlDoc.getElementsByTagName('a:p'));
+      const paragraphs = [];
+      pNodes.forEach((pNode, pIdx) => {
+        const tNodes = Array.from(pNode.getElementsByTagName('a:t'));
+        const text = cleanPunctuationSpaces(tNodes.map((t) => t.textContent || '').join(' '));
+        if (!text) return;
+        paragraphs.push({ isHeading: pIdx === 0 && text.length < 100, text });
+      });
+      sections.push({
+        sectionLabel: `Slide ${i + 1}`,
+        paragraphs,
+      });
+    }
+    return sections;
+  }
+
+  throw new Error('Unsupported file type. Please upload a .pdf, .docx, .doc, or .pptx file.');
 }
 
 function triggerDownload(filename, content, mimeType) {
@@ -180,7 +265,6 @@ export default function AdminPdfConverter() {
   const [error, setError] = useState('');
   const [, setTick] = useState(0);
 
-  // Auto-purge expired items every minute (3-hour TTL, never saved to database)
   useEffect(() => {
     const timer = setInterval(() => {
       setItems(readValidTempItems());
@@ -198,47 +282,32 @@ export default function AdminPdfConverter() {
     }
   };
 
-  const handlePdfSelect = async (e) => {
+  const handleFileSelect = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      setError('Please select a valid .pdf file.');
-      return;
-    }
 
     setError('');
     setConverting(true);
     try {
-      const pdfjs = await getPdfjs();
-      const buffer = await file.arrayBuffer();
-      const doc = await pdfjs.getDocument({ data: buffer }).promise;
+      const sections = await extractSectionsFromFile(file);
+      const baseName = file.name.replace(/\.(pdf|docx?|pptx)$/i, '');
 
-      const pages = [];
-      for (let i = 1; i <= doc.numPages; i++) {
-        const page = await doc.getPage(i);
-        const textContent = await page.getTextContent();
-        const paragraphs = extractPageParagraphs(textContent);
-        pages.push({ pageNum: i, paragraphs });
-      }
-
-      const baseName = file.name.replace(/\.pdf$/i, '');
-
-      const txtBody = pages
-        .map((p) => {
-          const body = p.paragraphs.map((b) => b.text).join('\n\n');
-          return `--- Page ${p.pageNum} ---\n\n${body}`;
+      const txtBody = sections
+        .map((s) => {
+          const body = s.paragraphs.map((b) => b.text).join('\n\n');
+          return `--- ${s.sectionLabel} ---\n\n${body}`;
         })
         .join('\n\n');
 
       const mdBody =
         `# ${baseName}\n\n` +
-        pages
-          .map((p) => {
-            const body = p.paragraphs
+        sections
+          .map((s) => {
+            const body = s.paragraphs
               .map((b) => (b.isHeading ? `### ${b.text}` : b.text))
               .join('\n\n');
-            return `## Page ${p.pageNum}\n\n${body}`;
+            return `## ${s.sectionLabel}\n\n${body}`;
           })
           .join('\n\n');
 
@@ -257,11 +326,11 @@ export default function AdminPdfConverter() {
 </head>
 <body>
 <h1>${escapeHtml(baseName)}</h1>
-${pages
+${sections
   .map(
-    (p) =>
-      `<h2>Page ${p.pageNum}</h2>` +
-      p.paragraphs
+    (s) =>
+      `<h2>${escapeHtml(s.sectionLabel)}</h2>` +
+      s.paragraphs
         .map((b) => (b.isHeading ? `<h3>${escapeHtml(b.text)}</h3>` : `<p>${escapeHtml(b.text)}</p>`))
         .join('')
   )
@@ -271,8 +340,9 @@ ${pages
 
       const entry = {
         id: `conv-${Date.now()}`,
+        fileName: file.name,
         baseName,
-        pageCount: doc.numPages,
+        sectionCount: sections.length,
         txtBody,
         mdBody,
         wordHtml,
@@ -281,7 +351,7 @@ ${pages
 
       persistLocal([entry, ...readValidTempItems()].slice(0, 5));
     } catch (err) {
-      setError(err?.message || 'Could not convert this PDF.');
+      setError(err?.message || 'Could not convert this file.');
     } finally {
       setConverting(false);
     }
@@ -295,16 +365,16 @@ ${pages
             Admin Utility • Temporary (Auto-Deletes After 3 Hours, Not Saved to DB)
           </p>
           <h3 id="pdf-converter-heading" className="mt-0.5 text-base font-extrabold text-indigo-950">
-            PDF to Markdown (.md), Word (.doc) &amp; Text (.txt) Converter
+            PDF, Word &amp; PPT to Markdown (.md), Word (.doc) &amp; Text (.txt) Converter
           </h3>
         </div>
         <label className="clay-pill-purple inline-flex items-center gap-2 px-4 py-2 text-xs font-extrabold cursor-pointer">
           <UploadCloud className="h-4 w-4" aria-hidden="true" />
-          <span>{converting ? 'Converting PDF…' : 'Upload PDF to Convert'}</span>
+          <span>{converting ? 'Converting…' : 'Upload PDF / Word / PPT'}</span>
           <input
             type="file"
-            accept="application/pdf,.pdf"
-            onChange={handlePdfSelect}
+            accept=".pdf,.doc,.docx,.pptx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            onChange={handleFileSelect}
             disabled={converting}
             className="sr-only"
           />
@@ -319,8 +389,9 @@ ${pages
 
       {items.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-violet-200 bg-violet-50/40 p-4 text-xs text-slate-600">
-          Upload any PDF to convert it into downloadable <strong>.md</strong>, <strong>.doc (Word)</strong>, and{' '}
-          <strong>.txt</strong> files. Files stay only in your browser for 3 hours and are never saved in the database.
+          Upload any <strong>PDF (.pdf)</strong>, <strong>Word (.docx / .doc)</strong>, or{' '}
+          <strong>PowerPoint (.pptx)</strong> file to convert it into downloadable <strong>.md</strong>,{' '}
+          <strong>.doc (Word)</strong>, and <strong>.txt</strong> files. Conversions stay only in your browser for 3 hours and are never saved in the database.
         </p>
       ) : (
         <ul className="space-y-2.5" role="list">
@@ -331,7 +402,7 @@ ${pages
             >
               <div className="min-w-0">
                 <p className="truncate font-extrabold text-indigo-950">
-                  {item.baseName}.pdf ({item.pageCount} page{item.pageCount === 1 ? '' : 's'})
+                  {item.fileName || `${item.baseName}.pdf`} ({item.sectionCount || item.pageCount} section{(item.sectionCount || item.pageCount) === 1 ? '' : 's'})
                 </p>
                 <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-amber-800">
                   <Clock className="h-3 w-3" aria-hidden="true" />
