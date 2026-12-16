@@ -31,21 +31,21 @@ export const GENRES = [
 
 const PAPER1 = PAPERS.find((p) => p.id === 'Paper 1');
 
-export const PAPER1_TOPIC = {
-  id: 'paper1',
-  label: 'Paper 1: Teaching & Research Aptitude',
-  short: 'Paper 1',
-};
+export const PAPER1_TOPICS = PAPER1.units.map((u) => ({
+  id: u.id,
+  label: `${u.numeral ? `Unit ${u.numeral}: ` : ''}${u.name}`,
+  short: u.name,
+  unitId: u.id,
+}));
 
 export const OTHER_TOPIC = { id: 'other', label: 'Other quizzes', short: 'Other' };
 
-/** The folders inside a topic: genres for literatures, subtopics for Paper 2 Units V–X, units for Paper 1. */
+/** The folders inside a topic: subtopics for Paper 1 & Paper 2 Units V–X, genres for literatures. */
 export function foldersOf(topicId) {
-  if (topicId === 'paper1') {
-    return PAPER1.units.map((u) => ({
-      id: u.id,
-      label: `${u.numeral ? `Unit ${u.numeral}: ` : ''}${u.name}`,
-    }));
+  const p1 = PAPER1_TOPICS.find((p) => p.id === topicId);
+  if (p1) {
+    const unit = getUnit(p1.unitId);
+    return (unit?.subtopics || []).map((sub) => ({ id: sub, label: sub }));
   }
   const core = CORE_TOPICS.find((c) => c.id === topicId);
   if (core) {
@@ -57,7 +57,7 @@ export function foldersOf(topicId) {
 }
 
 export function topicInfo(topicId) {
-  return [...LIT_TOPICS, ...CORE_TOPICS, PAPER1_TOPIC, OTHER_TOPIC].find((t) => t.id === topicId);
+  return [...LIT_TOPICS, ...CORE_TOPICS, ...PAPER1_TOPICS, OTHER_TOPIC].find((t) => t.id === topicId);
 }
 
 export function folderInfo(topicId, folderId) {
@@ -66,10 +66,15 @@ export function folderInfo(topicId, folderId) {
 
 /** Where a quiz lives on the Quizzes page. */
 export function quizPlace(item = {}) {
+  if (item.quizTopic === 'paper1') {
+    const uId = item.quizFolder && PAPER1_TOPICS.some((p) => p.id === item.quizFolder) ? item.quizFolder : 'p1-u1';
+    return { topic: uId, folder: item.subtopic || '' };
+  }
   if (item.quizTopic) return { topic: item.quizTopic, folder: item.quizFolder || '' };
   const place = placeItem(item);
   if (place.paper === 'Paper 1') {
-    return { topic: 'paper1', folder: place.unitId === 'other' ? '' : place.unitId };
+    const uId = place.unitId && PAPER1_TOPICS.some((p) => p.id === place.unitId) ? place.unitId : 'p1-u1';
+    return { topic: uId, folder: place.subtopic || '' };
   }
   if (CORE_TOPICS.some((c) => c.id === place.unitId)) {
     return { topic: place.unitId, folder: place.subtopic || '' };
@@ -86,9 +91,13 @@ export function quizPlace(item = {}) {
 
 /** Fields to store on a quiz for a topic and folder. */
 export function quizFields({ topic, folder }) {
-  if (topic === 'paper1') {
-    const unit = PAPER1.units.find((u) => u.id === folder) || PAPER1.units[0];
-    return { quizTopic: topic, quizFolder: unit.id, ...placementFields({ paper: 'Paper 1', unitId: unit.id, subtopic: '' }) };
+  const p1 = PAPER1_TOPICS.find((p) => p.id === topic);
+  if (p1) {
+    return {
+      quizTopic: topic,
+      quizFolder: folder || '',
+      ...placementFields({ paper: 'Paper 1', unitId: p1.unitId, subtopic: folder || '' }),
+    };
   }
   const core = CORE_TOPICS.find((c) => c.id === topic);
   if (core) {

@@ -1,7 +1,7 @@
 import { ChevronRight, ClipboardCheck, Plus, Trophy } from 'lucide-react';
 import ContentCard from './ContentCard';
 import { isDailyQuiz } from './DailyQuiz';
-import { CORE_TOPICS, LIT_TOPICS, OTHER_TOPIC, PAPER1_TOPIC, folderInfo, foldersOf, quizPlace, topicInfo } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, OTHER_TOPIC, PAPER1_TOPICS, folderInfo, foldersOf, quizPlace, topicInfo } from './quizTopics';
 
 const TONES = [
   'from-violet-100 to-white border-violet-200',
@@ -203,27 +203,26 @@ export default function QuizBrowser({
             <div>
               <div className="mb-2.5 flex items-center justify-between">
                 <h3 className="text-sm font-extrabold uppercase tracking-wider text-violet-800">
-                  Paper 1 — Teaching &amp; Research Aptitude
+                  Paper 1 — 10 Units (Teaching &amp; Research Aptitude)
                 </h3>
-                <span className="text-xs font-bold text-slate-500">
-                  {countLine(inTopic(PAPER1_TOPIC.id))}
-                </span>
               </div>
               <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => onChange({ qTopic: PAPER1_TOPIC.id, qFolder: '' })}
-                    className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[0]}`}
-                  >
-                    <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">
-                      {PAPER1_TOPIC.label}
-                    </span>
-                    <span className="mt-2 text-xs font-semibold text-slate-500">
-                      {countLine(inTopic(PAPER1_TOPIC.id))}
-                    </span>
-                  </button>
-                </li>
+                {PAPER1_TOPICS.map((t, i) => (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      onClick={() => onChange({ qTopic: t.id, qFolder: '' })}
+                      className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[i % TONES.length]}`}
+                    >
+                      <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">
+                        {t.label}
+                      </span>
+                      <span className="mt-2 text-xs font-semibold text-slate-500">
+                        {countLine(inTopic(t.id))}
+                      </span>
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
           )}
@@ -327,14 +326,14 @@ export default function QuizBrowser({
           </div>
 
           {isInstructor && topic !== 'other' && (
-            <div className="mt-3">
+            <div className="mt-4 flex justify-center">
               <button
                 type="button"
                 onClick={() => onUpload({ topic, folder, twenty: kind === 'twenty' })}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-violet-700 px-4 text-sm font-extrabold text-white shadow-sm hover:bg-violet-800 cursor-pointer"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-violet-700 px-6 text-sm font-extrabold text-white shadow-sm hover:bg-violet-800 cursor-pointer"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                {kindInfo.addLabel}
+                Add Quiz
               </button>
             </div>
           )}

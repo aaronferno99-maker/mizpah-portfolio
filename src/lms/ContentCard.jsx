@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ClipboardCheck, Edit3, FileText, Lock, Play, Presentation, Trash2, Unlock, Video } from 'lucide-react';
 import PlacementSelect from './PlacementSelect';
-import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPIC, foldersOf, quizPlace } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizPlace } from './quizTopics';
 
 function badgeFor(type) {
   if (type === 'quiz') return { bg: 'linear-gradient(135deg, #f472b6, #db2777)', icon: ClipboardCheck };
@@ -37,7 +37,7 @@ export default function ContentCard({
   const Icon = badge.icon;
   const quizMarks = item.quizMarks || (item.daily ? 20 : null);
   const qPlace = item.type === 'quiz' ? quizPlace(item) : null;
-  const allQuizTopics = [...LIT_TOPICS, ...CORE_TOPICS, PAPER1_TOPIC];
+  const allQuizTopics = [...LIT_TOPICS, ...CORE_TOPICS, ...PAPER1_TOPICS];
   const [draftTopic, setDraftTopic] = useState(qPlace?.topic || 'british');
   const [draftFolder, setDraftFolder] = useState(qPlace?.folder || '');
 

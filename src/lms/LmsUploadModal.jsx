@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { PAPERS, getPaper, getUnit, placementFields } from './syllabus';
 import FlipbookViewer, { PAGE_EFFECTS } from './FlipbookViewer';
-import { LIT_TOPICS, PAPER1_TOPIC, foldersOf, quizFields } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizFields } from './quizTopics';
 import { usePdfPages } from './pdfPages';
 import {
   QUESTION_TYPES,
@@ -514,7 +514,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                 }}
                 className="clay-input"
               >
-                {[...LIT_TOPICS, PAPER1_TOPIC].map((t) => (
+                {[...LIT_TOPICS, ...CORE_TOPICS, ...PAPER1_TOPICS].map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.label}
                   </option>
@@ -523,7 +523,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
             </div>
             <div>
               <label htmlFor="upload-qfolder" className="mb-1 block text-xs font-bold text-indigo-950">
-                {qTopic === 'paper1' ? 'Unit' : 'Genre'}
+                {qTopic.startsWith('p1-') || qTopic.startsWith('p2-') ? 'Sub-topic' : 'Genre'}
               </label>
               <select id="upload-qfolder" value={qFolder} onChange={(e) => setQFolder(e.target.value)} className="clay-input">
                 {foldersOf(qTopic).map((f) => (
