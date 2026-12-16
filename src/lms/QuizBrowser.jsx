@@ -135,34 +135,22 @@ export default function QuizBrowser({
         </nav>
       )}
 
-      <div className={`${topic ? 'mt-2' : ''} flex flex-wrap items-center justify-between gap-3`}>
+      <div className={`${topic ? 'mt-2' : ''} space-y-4`}>
         <h2 id="quiz-browser-heading" className="text-2xl font-extrabold text-indigo-950 sm:text-3xl">
           {!topic ? 'Quizzes' : atLeaf && fInfo ? `${tInfo?.short} · ${fInfo.label}` : tInfo?.label}
         </h2>
 
-        {/* Paper 1 & Paper 2 Switcher + Create Quiz */}
+        {/* Large Paper 1 & Paper 2 Switcher + Centered Large Create Quiz */}
         {!topic && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            {isInstructor && (
-              <button
-                type="button"
-                onClick={() =>
-                  onUpload({
-                    topic: paperTab === 'Paper 1' ? PAPER1_TOPICS[0].id : LIT_TOPICS[0].id,
-                    folder: paperTab === 'Paper 1' ? foldersOf(PAPER1_TOPICS[0].id)[0]?.id || '' : foldersOf(LIT_TOPICS[0].id)[0]?.id || '',
-                    twenty: kind === 'twenty',
-                  })
-                }
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-violet-700 px-5 text-sm font-extrabold text-white shadow-sm hover:bg-violet-800 cursor-pointer"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Create Quiz
-              </button>
-            )}
-            <div role="tablist" aria-label="Filter by Paper" className="inline-flex rounded-full bg-white p-1 shadow-xs border border-violet-200">
+          <div className="space-y-4">
+            <div
+              role="tablist"
+              aria-label="Filter by Paper"
+              className="grid grid-cols-2 gap-3 sm:max-w-xl"
+            >
               {[
-                { id: 'Paper 1', label: 'Paper 1' },
-                { id: 'Paper 2', label: 'Paper 2' },
+                { id: 'Paper 1', label: 'Paper 1', sub: 'Teaching & Research Aptitude' },
+                { id: 'Paper 2', label: 'Paper 2', sub: 'English Literature & Theory' },
               ].map((p) => {
                 const active = paperTab === p.id;
                 return (
@@ -172,15 +160,42 @@ export default function QuizBrowser({
                     role="tab"
                     aria-selected={active}
                     onClick={() => onChange({ qPaper: p.id })}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
-                      active ? 'bg-indigo-950 text-white' : 'text-indigo-950 hover:bg-violet-50'
+                    className={`flex flex-col items-start rounded-2xl border-2 px-5 py-3.5 text-left transition cursor-pointer ${
+                      active
+                        ? 'border-indigo-950 bg-indigo-950 text-white shadow-md'
+                        : 'border-violet-200 bg-white text-indigo-950 hover:bg-violet-50'
                     }`}
                   >
-                    {p.label}
+                    <span className="text-lg font-black tracking-tight">{p.label}</span>
+                    <span className={`text-xs font-semibold ${active ? 'text-violet-200' : 'text-slate-500'}`}>
+                      {p.sub}
+                    </span>
                   </button>
                 );
               })}
             </div>
+
+            {isInstructor && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpload({
+                      topic: paperTab === 'Paper 1' ? PAPER1_TOPICS[0].id : LIT_TOPICS[0].id,
+                      folder:
+                        paperTab === 'Paper 1'
+                          ? foldersOf(PAPER1_TOPICS[0].id)[0]?.id || ''
+                          : foldersOf(LIT_TOPICS[0].id)[0]?.id || '',
+                      twenty: kind === 'twenty',
+                    })
+                  }
+                  className="clay-pill-purple inline-flex min-h-12 items-center gap-2 px-9 py-3 text-base font-extrabold shadow-md cursor-pointer"
+                >
+                  <Plus className="h-5 w-5" aria-hidden="true" />
+                  <span>Create Quiz</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

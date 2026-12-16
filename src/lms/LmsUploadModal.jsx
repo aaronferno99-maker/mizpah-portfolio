@@ -500,38 +500,68 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {(type === 'quiz' || type === 'import') ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="upload-qtopic" className="mb-1 block text-xs font-bold text-indigo-950">
-                Main topic
-              </label>
-              <select
-                id="upload-qtopic"
-                value={qTopic}
-                onChange={(e) => {
-                  setQTopic(e.target.value);
-                  setQFolder(foldersOf(e.target.value)[0]?.id || '');
-                }}
-                className="clay-input"
-              >
-                {[...LIT_TOPICS, ...CORE_TOPICS, ...PAPER1_TOPICS].map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:max-w-md">
+              {[
+                { id: 'Paper 1', label: 'Paper 1 Quiz', defaultTopic: PAPER1_TOPICS[0].id },
+                { id: 'Paper 2', label: 'Paper 2 Quiz', defaultTopic: LIT_TOPICS[0].id },
+              ].map((p) => {
+                const isP1 = qTopic.startsWith('p1-');
+                const active = (p.id === 'Paper 1' && isP1) || (p.id === 'Paper 2' && !isP1);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      if (active) return;
+                      setQTopic(p.defaultTopic);
+                      setQFolder(foldersOf(p.defaultTopic)[0]?.id || '');
+                    }}
+                    className={`rounded-2xl border-2 px-4 py-2.5 text-sm font-extrabold transition cursor-pointer ${
+                      active
+                        ? 'border-indigo-950 bg-indigo-950 text-white shadow-sm'
+                        : 'border-violet-200 bg-white text-indigo-950 hover:bg-violet-50'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
-            <div>
-              <label htmlFor="upload-qfolder" className="mb-1 block text-xs font-bold text-indigo-950">
-                {qTopic.startsWith('p1-') || qTopic.startsWith('p2-') ? 'Sub-topic' : 'Genre'}
-              </label>
-              <select id="upload-qfolder" value={qFolder} onChange={(e) => setQFolder(e.target.value)} className="clay-input">
-                {foldersOf(qTopic).map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="upload-qtopic" className="mb-1 block text-xs font-bold text-indigo-950">
+                  Main topic ({qTopic.startsWith('p1-') ? 'Paper 1' : 'Paper 2'})
+                </label>
+                <select
+                  id="upload-qtopic"
+                  value={qTopic}
+                  onChange={(e) => {
+                    setQTopic(e.target.value);
+                    setQFolder(foldersOf(e.target.value)[0]?.id || '');
+                  }}
+                  className="clay-input"
+                >
+                  {(qTopic.startsWith('p1-') ? PAPER1_TOPICS : [...LIT_TOPICS, ...CORE_TOPICS]).map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="upload-qfolder" className="mb-1 block text-xs font-bold text-indigo-950">
+                  {qTopic.startsWith('p1-') || qTopic.startsWith('p2-') ? 'Sub-topic' : 'Genre'}
+                </label>
+                <select id="upload-qfolder" value={qFolder} onChange={(e) => setQFolder(e.target.value)} className="clay-input">
+                  {foldersOf(qTopic).map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
           ) : (
