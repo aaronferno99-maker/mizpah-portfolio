@@ -94,6 +94,7 @@ function getEmptyPost() {
     websiteUrl: '',
     websiteLabel: '',
     newspaperKicker: '',
+    newspaperNote: '',
     magazinePhoto1: '',
     magazinePhoto2: '',
     magazinePhoto3: '',
@@ -234,6 +235,8 @@ export default function BlogEditorModal({
       instagramLabel: postForm.instagramLabel.trim(),
       websiteUrl: postForm.websiteUrl.trim(),
       websiteLabel: postForm.websiteLabel.trim(),
+      newspaperKicker: (postForm.newspaperKicker || '').trim(),
+      newspaperNote: (postForm.newspaperNote || '').trim(),
       featured: Boolean(postForm.featured),
     };
 
@@ -384,18 +387,6 @@ export default function BlogEditorModal({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (!window.confirm('Replace the whole blog with the original content for every visitor?')) return;
-                onResetBlogData();
-                flashNotice('Restored default Blog content & visuals.');
-              }}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#d6c5b3] bg-white px-3.5 text-xs font-bold text-[#3f210e] hover:bg-[#f5ece0] cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reset Blog</span>
-            </button>
             <button
               type="button"
               onClick={onClose}
@@ -1084,6 +1075,21 @@ export default function BlogEditorModal({
                       className="clay-input min-h-9! py-1! text-xs!"
                     />
                   </div>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="blog-editorial-note-input" className="mb-0.5 block text-[10px] font-bold uppercase text-[#5a3b26]">
+                      Editorial Note Content (Paper View — This Essay)
+                    </label>
+                    <textarea
+                      id="blog-editorial-note-input"
+                      rows={2}
+                      value={postForm.newspaperNote || ''}
+                      onChange={(e) =>
+                        setPostForm((f) => ({ ...f, newspaperNote: e.target.value }))
+                      }
+                      placeholder={postForm.excerpt || 'Write or edit the editorial note shown in the paper view...'}
+                      className="clay-input text-xs!"
+                    />
+                  </div>
                 </div>
               </div>
             </form>
@@ -1157,6 +1163,10 @@ export default function BlogEditorModal({
                     excerpt:
                       postForm.excerpt ||
                       'Your summary excerpt and editorial note will appear here.',
+                    newspaperNote:
+                      postForm.newspaperNote ||
+                      postForm.excerpt ||
+                      'Your editorial note will appear here.',
                     body:
                       postForm.body ||
                       'Start typing or import a Word file above to preview your formatting live across Newspaper, Magazine, Research, Poetry, or Theater layouts.',

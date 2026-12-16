@@ -649,6 +649,11 @@ export default function BlogArticleReaderBody({
     const storyKicker = post.newspaperKicker || `Featured ${post.category} Story`;
     const noteTitle =
       post.newspaperNoteTitle || blogMeta?.newspaperNoteTitle || 'Editorial Note & Context';
+    const noteText =
+      post.newspaperNote ||
+      blogMeta?.newspaperNote ||
+      post.excerpt ||
+      'Prepared in full-page Merinda broadsheet format for clear, distraction-free literary reading.';
 
     return (
       <div
@@ -692,11 +697,6 @@ export default function BlogArticleReaderBody({
               >
                 {post.title}
               </h2>
-              {post.excerpt && (
-                <p className="mt-3 font-serif text-lg italic leading-relaxed text-[#4b3526] sm:text-xl">
-                  {post.excerpt}
-                </p>
-              )}
             </header>
 
             <div className="border-t-4 border-[#9f1239] bg-[#f3e6cf] p-5 text-[#2a170b]">
@@ -704,8 +704,7 @@ export default function BlogArticleReaderBody({
                 {noteTitle}
               </p>
               <p className="mt-2 font-serif text-base leading-relaxed">
-                {post.excerpt ||
-                  'Prepared in full-page Merinda broadsheet format for clear, distraction-free literary reading.'}
+                {noteText}
               </p>
               <div className="mt-3 border-t border-[#d8c3a3] pt-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#5b3822]">
                 {post.category} • {dateString} • {post.readTime}

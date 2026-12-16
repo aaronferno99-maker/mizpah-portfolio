@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Edit3, Globe, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Camera, Edit3, Globe, Plus, Save, Trash2, X } from 'lucide-react';
 import { InstagramIcon, YouTubeIcon } from './SocialBrandIcons';
 import { compressAndReadImageFile } from '../utils/imageUpload';
 
@@ -352,18 +352,6 @@ export default function PortfolioEditorModal({
             </h2>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (!window.confirm('Replace the whole portfolio with the original content for every visitor?')) return;
-                onResetData();
-                setSavedNotice('Restored original CV data.');
-              }}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-100 cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reset CV</span>
-            </button>
             <button
               type="button"
               onClick={onClose}
