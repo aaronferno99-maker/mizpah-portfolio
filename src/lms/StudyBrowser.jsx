@@ -1,9 +1,14 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { BookOpen, ChevronRight, ClipboardCheck, Layers, Plus, Video } from 'lucide-react';
 import ContentCard from './ContentCard';
 import FlashcardDeck from './FlashcardDeck';
 import FlashcardManager from './FlashcardManager';
-import { OTHER_UNIT, PAPERS, getPaper, getUnit, isPublished, matchesPlacement, placeItem } from './syllabus';
+import {
+  downloadFlashcardSheetsTemplate,
+  downloadFlashcardWordTemplate,
+  parseFlashcardsFromFile,
+} from './flashcardImportParser';
+import { OTHER_UNIT, PAPERS, getPaper, getUnit, isPublished, matchesPlacement, placeItem, placementFields } from './syllabus';
 import { CORE_TOPICS, LIT_TOPICS, folderInfo, foldersOf, quizFields, quizPlace, topicInfo } from './quizTopics';
 
 export const SECTIONS = [
@@ -141,6 +146,11 @@ export default function StudyBrowser({
   const leafCards = atLeaf
     ? visibleCards.filter((c) => matchesStudySpot(c, paper, unitId, subtopic || ''))
     : [];
+  const paperCards = visibleCards.filter((c) => placeItem(c).paper === paper);
+  const defaultFcTarget = isPaper2Topics
+    ? quizFields({ topic: unitId || LIT_TOPICS[0].id, folder: subtopic || foldersOf(unitId || LIT_TOPICS[0].id)[0]?.id || '' })
+    : { paper, unitId: unitId || paperInfo.units[0]?.id || '', subtopic: subtopic || '' };
+  const [showFrontManager, setShowFrontManager] = useState(false);
   const leafCounts = atLeaf ? countAt(contents, visibleCards, { paper, unitId, subtopic: subtopic || '' }) : null;
   const deckCards = isInstructor ? leafCards.filter(isPublished) : leafCards;
 
@@ -204,6 +214,84 @@ export default function StudyBrowser({
           {atLeaf ? p2FolderObj?.label || subtopic || unit.name : unit ? unit.name : `${paper}: ${paperInfo.title}`}
         </h2>
       </nav>
+
+      {/* Top-level Flashcard Studio Controls (Create Flashcard, Excel/Word Templates, Import) */}
+      {section === 'flashcards' && !atLeaf && isInstructor && flashcardHandlers && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-violet-200 bg-white/80 p-3.5 shadow-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                flashcardHandlers.onAdd({
+                  id: `fc-${Date.now()}`,
+                  ...placementFields(defaultFcTarget),
+                  keyword: '',
+                  definition: '',
+                  points: [],
+                  published: false,
+                });
+                setShowFrontManager(true);
+              }}
+              className="clay-pill-purple inline-flex h-10 items-center gap-1.5 px-5 text-xs font-extrabold cursor-pointer"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Create Flashcard</span>
+            </button>
+            <button
+              type="button"
+              onClick={downloadFlashcardSheetsTemplate}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+            >
+              <span>Excel Template</span>
+            </button>
+            <button
+              type="button"
+              onClick={downloadFlashcardWordTemplate}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3.5 text-xs font-extrabold text-sky-900 hover:bg-sky-100 cursor-pointer"
+            >
+              <span>Word Template</span>
+            </button>
+            <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3.5 text-xs font-extrabold text-indigo-950 hover:bg-violet-100">
+              <span>Import Sheets / Docs</span>
+              <input
+                type="file"
+                accept=".xlsx,.xls,.csv,.docx,.doc,.txt"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!f) return;
+                  try {
+                    const parsed = await parseFlashcardsFromFile(f, { paper });
+                    const placed = parsed.map((c) => ({ ...c, ...placementFields(defaultFcTarget), published: false }));
+                    flashcardHandlers.onImport(placed, f.name);
+                    setShowFrontManager(true);
+                  } catch (err) {
+                    window.alert(err?.message || 'Could not import flashcards.');
+                  }
+                }}
+                className="visually-hidden"
+              />
+            </label>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowFrontManager((s) => !s)}
+            className="text-xs font-extrabold text-violet-700 hover:underline cursor-pointer"
+          >
+            {showFrontManager ? 'Hide Flashcard Editor' : `Manage ${paper} Cards (${paperCards.length})`}
+          </button>
+        </div>
+      )}
+
+      {section === 'flashcards' && !atLeaf && isInstructor && flashcardHandlers && showFrontManager && (
+        <FlashcardManager
+          cards={paperCards}
+          placement={defaultFcTarget}
+          canAdd
+          {...flashcardHandlers}
+        />
+      )}
 
       {/* Level 1: 12 Topics for Paper 2 (or 10 units for Paper 1) — 2-col mobile grid */}
       {!unitId && (
