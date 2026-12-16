@@ -7,6 +7,8 @@ const POP = { type: 'spring', stiffness: 420, damping: 16 };
 
 /** Pick up to three other keywords from the deck as wrong answers, stable for a card. */
 export function buildChoices(card, cards) {
+  // Question cards bring their own four options, kept in A-D order.
+  if (Array.isArray(card.options) && card.options.length >= 2) return card.options;
   const others = [...new Set(cards.map((c) => c.keyword).filter((k) => k && k !== card.keyword))];
   let seed = [...String(card.id || card.keyword)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const rand = () => {
@@ -143,7 +145,9 @@ export default function QuizTimeCard({ card, choices, picked, onPick, points, fo
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.2 }}
             >
-              {hasChoices ? (
+              {card.question ? (
+                card.question
+              ) : hasChoices ? (
                 <>
                   Which term means: <span className="qt-def">&ldquo;{card.definition || 'No meaning added yet.'}&rdquo;</span>
                 </>
@@ -208,7 +212,7 @@ export default function QuizTimeCard({ card, choices, picked, onPick, points, fo
             {points.length > 0 && (
               <div className="rounded-xl border border-dashed border-[#1a1a1a]/40 bg-white/70 p-3">
                 <p className="text-[11px] font-black uppercase tracking-wider text-[#1a1a1a]/80">
-                  Points to be Remembered
+                  {card.question ? 'Keywords and Notes' : 'Points to be Remembered'}
                 </p>
                 <ul className="qt-points mt-1">
                   {points.map((p) => (
