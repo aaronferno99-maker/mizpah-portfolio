@@ -486,7 +486,7 @@ dialog.clay-dialog.clay-dialog-full {
    "It's Quiz Time" flashcards: retro yellow grid paper,
    pink banner, chunky answer buttons with hard black shadows
    ============================================================ */
-.qt-wrap { inline-size: min(100%, 640px); }
+.qt-wrap { inline-size: min(100%, 540px); perspective: 1400px; }
 
 .qt-card {
   --qt-ink: #1a1a1a;
@@ -494,10 +494,10 @@ dialog.clay-dialog.clay-dialog-full {
   --qt-pink: #e9a3d0;
   position: relative;
   overflow: hidden;
-  padding: 2.4rem 1.6rem 1.6rem;
+  padding: 1.4rem 1.25rem 1.15rem;
   background: var(--qt-yellow);
   border: 3px solid var(--qt-ink);
-  box-shadow: 10px 10px 0 var(--qt-ink);
+  box-shadow: 8px 8px 0 var(--qt-ink);
   font-family: 'Alegreya', Georgia, serif;
   color: var(--qt-ink);
 }
