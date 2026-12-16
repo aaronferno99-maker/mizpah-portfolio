@@ -215,64 +215,27 @@ export default function StudyBrowser({
         </h2>
       </nav>
 
-      {/* Top-level Flashcard Studio Controls (Create Flashcard, Excel/Word Templates, Import) */}
+      {/* Top-level Flashcard Studio Control: Create Flashcard only */}
       {section === 'flashcards' && !atLeaf && isInstructor && flashcardHandlers && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-violet-200 bg-white/80 p-3.5 shadow-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                flashcardHandlers.onAdd({
-                  id: `fc-${Date.now()}`,
-                  ...placementFields(defaultFcTarget),
-                  keyword: '',
-                  definition: '',
-                  points: [],
-                  published: false,
-                });
-                setShowFrontManager(true);
-              }}
-              className="clay-pill-purple inline-flex h-10 items-center gap-1.5 px-5 text-xs font-extrabold cursor-pointer"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Create Flashcard</span>
-            </button>
-            <button
-              type="button"
-              onClick={downloadFlashcardSheetsTemplate}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
-            >
-              <span>Excel Template</span>
-            </button>
-            <button
-              type="button"
-              onClick={downloadFlashcardWordTemplate}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3.5 text-xs font-extrabold text-sky-900 hover:bg-sky-100 cursor-pointer"
-            >
-              <span>Word Template</span>
-            </button>
-            <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3.5 text-xs font-extrabold text-indigo-950 hover:bg-violet-100">
-              <span>Import Sheets / Docs</span>
-              <input
-                type="file"
-                accept=".xlsx,.xls,.csv,.docx,.doc,.txt"
-                onChange={async (e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = '';
-                  if (!f) return;
-                  try {
-                    const parsed = await parseFlashcardsFromFile(f, { paper });
-                    const placed = parsed.map((c) => ({ ...c, ...placementFields(defaultFcTarget), published: false }));
-                    flashcardHandlers.onImport(placed, f.name);
-                    setShowFrontManager(true);
-                  } catch (err) {
-                    window.alert(err?.message || 'Could not import flashcards.');
-                  }
-                }}
-                className="visually-hidden"
-              />
-            </label>
-          </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              flashcardHandlers.onAdd({
+                id: `fc-${Date.now()}`,
+                ...placementFields(defaultFcTarget),
+                keyword: '',
+                definition: '',
+                points: [],
+                published: false,
+              });
+              setShowFrontManager(true);
+            }}
+            className="clay-pill-purple inline-flex h-11 items-center gap-2 px-6 text-sm font-extrabold shadow-sm cursor-pointer"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Create Flashcard</span>
+          </button>
 
           <button
             type="button"
@@ -288,6 +251,7 @@ export default function StudyBrowser({
         <FlashcardManager
           cards={paperCards}
           placement={defaultFcTarget}
+          quizzes={contents.filter((c) => c.type === 'quiz')}
           canAdd
           {...flashcardHandlers}
         />
@@ -415,6 +379,7 @@ export default function StudyBrowser({
                   <FlashcardManager
                     cards={leafCards}
                     placement={placement}
+                    quizzes={contents.filter((c) => c.type === 'quiz')}
                     canAdd={Boolean(getUnit(unitId) || p2Topic)}
                     {...flashcardHandlers}
                   />

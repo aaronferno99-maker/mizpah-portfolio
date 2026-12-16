@@ -8,6 +8,7 @@ import {
   parseFlashcardsFromFile,
 } from './flashcardImportParser';
 import { isPublished, placementFields } from './syllabus';
+import { quizPlace, topicInfo } from './quizTopics';
 
 /** A text box that saves when you leave it, so typing stays smooth. */
 function SavedField({ id, label, value, multiline, placeholder, onSave }) {
@@ -33,11 +34,19 @@ function SavedField({ id, label, value, multiline, placeholder, onSave }) {
 }
 
 /** Professor tools under the deck: write cards, move them between topics, publish them. */
-export default function FlashcardManager({ cards, placement, canAdd = true, onAdd, onImport, onUpdate, onDelete, onPublish }) {
+export default function FlashcardManager({ cards, placement, quizzes = [], canAdd = true, onAdd, onImport, onUpdate, onDelete, onPublish }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const drafts = cards.filter((c) => !isPublished(c));
   const target = placementFields(placement);
+
+  const quizzesByCategory = quizzes.reduce((acc, q) => {
+    const place = quizPlace(q);
+    const cat = topicInfo(place.topic)?.label || q.paper || 'Other Quizzes';
+    if (!acc[cat]) acc[cat] = [];
+    acc[cat].push(q);
+    return acc;
+  }, {});
 
   const handleAdd = () => {
     onAdd({
@@ -206,6 +215,30 @@ export default function FlashcardManager({ cards, placement, canAdd = true, onAd
                   }
                 />
               </div>
+              {quizzes.length > 0 && (
+                <div className="mt-3">
+                  <label htmlFor={`fc-quiz-${card.id}`} className="mb-1 block text-[11px] font-bold text-slate-500">
+                    Link a Quiz (by Category)
+                  </label>
+                  <select
+                    id={`fc-quiz-${card.id}`}
+                    value={card.linkedQuizId || ''}
+                    onChange={(e) => onUpdate(card.id, { linkedQuizId: e.target.value })}
+                    className="clay-input min-h-9! w-full! max-w-md py-1! text-xs!"
+                  >
+                    <option value="">— Optional: Link a Quiz by Category —</option>
+                    {Object.entries(quizzesByCategory).map(([cat, list]) => (
+                      <optgroup key={cat} label={cat}>
+                        {list.map((q) => (
+                          <option key={q.id} value={q.id}>
+                            {q.title} ({q.quizMarks || (q.daily ? 20 : 50)} Marks)
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
+              )}
             </li>
           );
         })}

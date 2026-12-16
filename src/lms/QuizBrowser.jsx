@@ -84,7 +84,12 @@ export default function QuizBrowser({
   const atLeaf = topic && (folder || topic === 'other');
   const q = searchQuery.trim().toLowerCase();
 
-  const kindFiltered = placed.filter((p) => matchesQuizKind(p.c, kind));
+  const paperPlaced = placed.filter((p) =>
+    paperTab === 'Paper 1'
+      ? p.c.paper === 'Paper 1' || p.place.topic.startsWith('p1-')
+      : p.c.paper !== 'Paper 1' && !p.place.topic.startsWith('p1-')
+  );
+  const kindFiltered = paperPlaced.filter((p) => matchesQuizKind(p.c, kind));
   const inTopic = (id) => kindFiltered.filter((p) => p.place.topic === id).map((p) => p.c);
   const inFolder = (t, f) => kindFiltered.filter((p) => p.place.topic === t && (t === 'other' || p.place.folder === f)).map((p) => p.c);
   const inFolderAllKinds = (t, f) => placed.filter((p) => p.place.topic === t && (t === 'other' || p.place.folder === f)).map((p) => p.c);
@@ -206,7 +211,7 @@ export default function QuizBrowser({
           {QUIZ_KINDS.map((k) => {
             const Icon = k.icon;
             const active = kind === k.id;
-            const n = placed.filter((p) => matchesQuizKind(p.c, k.id)).length;
+            const n = paperPlaced.filter((p) => matchesQuizKind(p.c, k.id)).length;
             return (
               <button
                 key={k.id}
