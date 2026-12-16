@@ -132,29 +132,34 @@ export default function FiftyMarkQuizModal({
             'radial-gradient(circle at 18% 15%, #f5e6ff 0%, #dfc2fa 45%, #cda6f5 100%)',
         }}
       >
-        {/* Animated Floating Question Mark Watermarks (matching video animation) */}
+        {/* Animated Floating Question Mark Watermarks + Soft Light Sweep */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 select-none overflow-hidden opacity-20"
+          className="pointer-events-none absolute inset-0 select-none overflow-hidden opacity-25"
         >
+          <motion.div
+            animate={{ x: ['-15%', '15%', '-15%'], opacity: [0.18, 0.35, 0.18] }}
+            transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute -inset-24 bg-gradient-to-tr from-transparent via-white/30 to-transparent"
+          />
           <motion.span
-            animate={{ y: [0, -14, 0], rotate: [-12, -6, -12] }}
+            animate={{ y: [0, -18, 0], rotate: [-14, -6, -14], scale: [1, 1.05, 1] }}
             transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute -left-6 top-6 text-[13rem] font-black text-white"
+            className="absolute -left-6 top-6 text-[16rem] font-black text-white"
           >
             ?
           </motion.span>
           <motion.span
-            animate={{ y: [0, 16, 0], rotate: [12, 18, 12] }}
+            animate={{ y: [0, 20, 0], rotate: [10, 18, 10], scale: [1, 1.06, 1] }}
             transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute right-10 top-1/4 text-[15rem] font-black text-white"
+            className="absolute right-8 top-1/4 text-[18rem] font-black text-white"
           >
             ?
           </motion.span>
           <motion.span
-            animate={{ y: [0, -10, 0], rotate: [-6, 2, -6] }}
+            animate={{ y: [0, -14, 0], rotate: [-8, 4, -8] }}
             transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute bottom-2 left-1/4 text-[11rem] font-black text-white"
+            className="absolute bottom-2 left-1/4 text-[14rem] font-black text-white"
           >
             ?
           </motion.span>
@@ -170,36 +175,36 @@ export default function FiftyMarkQuizModal({
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        {/* Top Header */}
+        {/* Top Header — Large Quiz Time! Ribbon */}
         <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center text-center">
           <div className="inline-flex flex-col items-center">
             <motion.div
-              initial={{ opacity: 0, y: -16, scale: 0.75, rotate: -6 }}
+              initial={{ opacity: 0, y: -24, scale: 0.55, rotate: -10 }}
               animate={{ opacity: 1, y: 0, scale: 1, rotate: -2 }}
               transition={POP}
-              className="rounded-lg bg-[#5b3256] px-7 py-1 shadow-lg"
+              className="rounded-xl bg-[#5b3256] px-10 py-2 shadow-xl"
             >
-              <span className="text-2xl font-black tracking-tight text-white sm:text-3xl">
+              <span className="text-4xl font-black tracking-tight text-white sm:text-5xl">
                 Quiz
               </span>
             </motion.div>
             <motion.div
-              initial={{ opacity: 0, y: 12, scale: 0.75, rotate: 4 }}
-              animate={{ opacity: 1, y: 0, scale: 1, rotate: 1 }}
-              transition={{ ...POP, delay: 0.12 }}
-              className="-mt-1.5 rounded-lg bg-[#4a2549] px-6 py-0.5 shadow-md"
+              initial={{ opacity: 0, y: 18, scale: 0.55, rotate: 8 }}
+              animate={{ opacity: 1, y: 0, scale: 1, rotate: 1.5 }}
+              transition={{ ...POP, delay: 0.14 }}
+              className="-mt-2 rounded-xl bg-[#4a2549] px-9 py-1.5 shadow-lg"
             >
-              <span className="text-xl font-black tracking-tight text-white sm:text-2xl">
+              <span className="text-3xl font-black tracking-tight text-white sm:text-4xl">
                 Time!
               </span>
             </motion.div>
           </div>
 
-          <h2 id="fifty-quiz-title" className="mt-2.5 text-xs font-extrabold uppercase tracking-wider text-[#4a2559] sm:text-sm">
+          <h2 id="fifty-quiz-title" className="mt-3 text-sm font-extrabold uppercase tracking-wider text-[#3b1d4a] sm:text-base">
             {item.title} • {item.quizMarks || 50} Marks
           </h2>
           {!done && questions.length > 0 && (
-            <p className="mt-1 rounded-full bg-white/65 px-3 py-0.5 font-mono text-[11px] font-extrabold text-[#4a2559]">
+            <p className="mt-1 rounded-full bg-white/75 px-4 py-1 font-mono text-xs font-extrabold text-[#3b1d4a] shadow-2xs">
               Question {index + 1} of {questions.length}
               {previousResult && ` • Best: ${previousResult.pct}%`}
             </p>
@@ -276,25 +281,30 @@ export default function FiftyMarkQuizModal({
           </div>
         ) : (
           <>
-            {/* Single-page 2-column grid: Question & Options left/center, Explanation in Right-Side Corner */}
-            <div className="relative z-10 mx-auto my-auto grid w-full max-w-6xl items-start gap-6 lg:grid-cols-[1fr_340px]">
+            {/* Single-page 2-column grid: Large Question & Options left/center, Legible Explanation in Right-Side Corner */}
+            <div className="relative z-10 mx-auto my-auto grid w-full max-w-6xl items-center gap-6 lg:grid-cols-[1fr_390px]">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={index}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.2 }}
-                  className="space-y-4"
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -14 }}
+                  transition={{ duration: 0.22 }}
+                  className="space-y-5"
                 >
-                  <div className="text-center">
-                    <p className="text-lg font-bold leading-snug text-[#2f153b] sm:text-2xl">
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={POP}
+                    className="text-center"
+                  >
+                    <p className="text-2xl font-extrabold leading-snug text-[#271033] sm:text-3xl">
                       {q.prompt}
                     </p>
                     <QuestionExtras q={q} />
-                  </div>
+                  </motion.div>
 
-                  <div className="mx-auto max-w-md space-y-2.5">
+                  <div className="mx-auto max-w-xl space-y-3">
                     {(q.options || []).map((opt, oIdx) => {
                       const isSelected = picked === oIdx;
                       const isRightOpt = oIdx === q.correctIndex;
@@ -311,22 +321,28 @@ export default function FiftyMarkQuizModal({
                           type="button"
                           disabled={hasPicked}
                           onClick={() => handlePick(oIdx)}
-                          initial={{ opacity: 0, x: -18 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ ...POP, delay: oIdx * 0.06 }}
+                          initial={{ opacity: 0, x: -36, scale: 0.95 }}
+                          animate={
+                            hasPicked && isSelected && !isRightOpt
+                              ? { opacity: 1, x: [0, -8, 8, -5, 5, 0], scale: 1 }
+                              : hasPicked && isRightOpt
+                                ? { opacity: 1, x: 0, scale: [1, 1.03, 1] }
+                                : { opacity: 1, x: 0, scale: 1 }
+                          }
+                          transition={{ ...POP, delay: hasPicked ? 0 : 0.08 + oIdx * 0.09 }}
                           whileHover={hasPicked ? undefined : { scale: 1.02 }}
                           whileTap={hasPicked ? undefined : { scale: 0.98 }}
-                          className="flex w-full items-center gap-3 rounded-full px-3 py-2 text-left text-white shadow-md cursor-pointer"
+                          className="flex w-full items-center gap-4 rounded-full px-4 py-3 text-left text-white shadow-lg cursor-pointer"
                           style={{ backgroundColor: pillBg }}
                         >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-sm font-black text-[#4a2559] shadow-xs">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-base font-black text-[#4a2559] shadow-xs">
                             {hasPicked && isRightOpt ? (
-                              <Check className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                              <Check className="h-5 w-5 text-emerald-700" aria-hidden="true" />
                             ) : (
                               `${LETTERS[oIdx]}.`
                             )}
                           </span>
-                          <span className="flex-1 text-sm font-bold">{opt}</span>
+                          <span className="flex-1 text-base font-extrabold sm:text-lg">{opt}</span>
                         </motion.button>
                       );
                     })}
@@ -335,32 +351,32 @@ export default function FiftyMarkQuizModal({
               </AnimatePresence>
 
               {/* Right-Side Corner Explanation Panel */}
-              <aside aria-live="polite" className="lg:pt-2">
+              <aside aria-live="polite" className="lg:self-center">
                 {hasPicked ? (
                   <motion.div
                     initial={{ opacity: 0, x: 24, scale: 0.96 }}
                     animate={{ opacity: 1, x: 0, scale: 1 }}
                     transition={POP}
-                    className={`rounded-2xl border p-4 text-xs shadow-xl backdrop-blur-md ${
+                    className={`rounded-3xl border-2 p-5 shadow-xl backdrop-blur-md ${
                       isCorrect
-                        ? 'border-emerald-300 bg-emerald-50/95 text-emerald-950'
-                        : 'border-rose-300 bg-rose-50/95 text-rose-950'
+                        ? 'border-emerald-400 bg-emerald-50/95 text-emerald-950'
+                        : 'border-rose-400 bg-rose-50/95 text-rose-950'
                     }`}
                   >
-                    <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider">
-                      {isCorrect ? 'Correct!' : `Incorrect — Answer is ${LETTERS[q.correctIndex]}`}
+                    <p className="font-mono text-xs font-black uppercase tracking-wider">
+                      {isCorrect ? 'Correct Answer!' : `Incorrect — Answer is ${LETTERS[q.correctIndex]}`}
                     </p>
-                    <p className="mt-2 text-xs leading-relaxed font-medium">
+                    <p className="mt-2.5 text-sm leading-relaxed font-semibold sm:text-base">
                       <span className="font-extrabold">Explanation: </span>
                       {q.explanation || 'Review the corresponding unit notes and theorist references.'}
                     </p>
                   </motion.div>
                 ) : (
-                  <div className="hidden rounded-2xl border border-white/60 bg-white/45 p-4 text-xs font-semibold text-[#4a2559] backdrop-blur-xs lg:block">
-                    <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#5b3256]">
+                  <div className="hidden rounded-3xl border border-white/70 bg-white/55 p-5 text-sm font-semibold text-[#3b1d4a] backdrop-blur-xs lg:block">
+                    <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#5b3256]">
                       Explanation Panel
                     </p>
-                    <p className="mt-1.5 text-xs text-[#4a2559]/80">
+                    <p className="mt-2 text-sm leading-relaxed text-[#3b1d4a]/85">
                       Select an option on the left to view the instant answer &amp; explanation here.
                     </p>
                   </div>
@@ -369,12 +385,12 @@ export default function FiftyMarkQuizModal({
             </div>
 
             {/* Bottom Navigation */}
-            <div className="relative z-10 mx-auto flex w-full max-w-md items-center justify-between pt-2">
+            <div className="relative z-10 mx-auto flex w-full max-w-xl items-center justify-between pt-2">
               <button
                 type="button"
                 disabled={index === 0}
                 onClick={() => setIndex(Math.max(0, index - 1))}
-                className="inline-flex items-center gap-1 rounded-full bg-white/85 px-4 py-2 text-xs font-extrabold text-[#4a2559] shadow disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-5 py-2.5 text-sm font-extrabold text-[#4a2559] shadow disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 <span>Back</span>
@@ -383,7 +399,7 @@ export default function FiftyMarkQuizModal({
                 type="button"
                 disabled={!hasPicked}
                 onClick={handleNext}
-                className="inline-flex items-center gap-1 rounded-full bg-[#4a2549] px-5 py-2 text-xs font-extrabold text-white shadow disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#4a2549] px-6 py-2.5 text-sm font-extrabold text-white shadow disabled:opacity-40 cursor-pointer"
               >
                 <span>{index < questions.length - 1 ? 'Next Question' : 'Finish & View Score'}</span>
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
