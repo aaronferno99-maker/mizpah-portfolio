@@ -7,24 +7,34 @@ import {
   ClipboardCheck,
   Edit3,
   FileText,
+  Layers,
   Plus,
   Save,
+  Sparkles,
   Trash2,
   Video,
   X,
 } from 'lucide-react';
 import { PAPERS } from './syllabus';
 
-const WEEKLY_TIERS = [
-  { id: '150', label: 'Weekly Quiz 150 Marks', marks: 150, tone: 'bg-violet-100 text-violet-900 border-violet-300' },
-  { id: '20', label: '20 Marks', marks: 20, tone: 'bg-rose-100 text-rose-900 border-rose-300' },
-  { id: '50', label: '50 Marks', marks: 50, tone: 'bg-amber-100 text-amber-900 border-amber-300' },
+const QUIZ_TYPES = [
+  { id: '20', label: '20 Marks', tone: 'bg-rose-100 text-rose-900 border-rose-300' },
+  { id: '50', label: '50 Marks', tone: 'bg-amber-100 text-amber-900 border-amber-300' },
+  { id: '100', label: '100 Marks', tone: 'bg-indigo-100 text-indigo-900 border-indigo-300' },
+  { id: '150', label: '150 Marks', tone: 'bg-violet-100 text-violet-900 border-violet-300' },
+  { id: 'pretest', label: 'Pre-Test', tone: 'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-300' },
+  { id: 'revision', label: 'Revision Test', tone: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
 ];
 
-function createEmptyRow() {
+function quizTypeLabel(val) {
+  return QUIZ_TYPES.find((t) => t.id === String(val || '20'))?.label || `${val || '20'} Marks`;
+}
+
+function createEmptyRow(defaultPaper = 'Paper 2') {
   return {
     id: `tt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     date: new Date().toISOString().slice(0, 10),
+    paper: defaultPaper,
     subject: '',
     quiz1Id: '',
     quiz1Label: '',
@@ -32,6 +42,7 @@ function createEmptyRow() {
     quiz2Label: '',
     resourceId: '',
     resourceLabel: '',
+    flashcardId: '',
     weeklyMarks: '20',
     updatedAt: new Date().toISOString(),
   };
@@ -40,35 +51,44 @@ function createEmptyRow() {
 export default function LmsTimetable({
   timetable = [],
   contents = [],
+  flashcards = [],
   isInstructor = false,
   currentStudent = null,
   onUpdateTimetable,
   onOpenContent,
+  onOpenFlashcard,
   onMarkTimetableSeen,
   onNavigateWeeklyTier,
 }) {
   const [editingRow, setEditingRow] = useState(null);
+  const [paperFilter, setPaperFilter] = useState('all'); // 'all' | 'Paper 1' | 'Paper 2'
   const [activeTier, setActiveTier] = useState('all');
 
   const quizzes = useMemo(() => contents.filter((c) => c.type === 'quiz'), [contents]);
-  const paper1Quizzes = useMemo(() => quizzes.filter((c) => c.paper === 'Paper 1'), [quizzes]);
-  const paper2Quizzes = useMemo(() => quizzes.filter((c) => c.paper !== 'Paper 1'), [quizzes]);
   const materialsAndVideos = useMemo(
     () => contents.filter((c) => c.type === 'material' || c.type === 'ppt' || c.type === 'video'),
     [contents]
   );
-  const paper1Resources = useMemo(() => materialsAndVideos.filter((c) => c.paper === 'Paper 1'), [materialsAndVideos]);
-  const paper2Resources = useMemo(() => materialsAndVideos.filter((c) => c.paper !== 'Paper 1'), [materialsAndVideos]);
 
-  const allPaperSubjects = useMemo(() => {
+  const paper1Subjects = useMemo(() => {
+    const p1 = PAPERS.find((p) => p.id === 'Paper 1');
     const out = [];
-    for (const p of PAPERS) {
-      for (const u of p.units) {
-        const unitLabel = `${p.label} • ${u.numeral ? `Unit ${u.numeral}: ` : ''}${u.name}`;
-        out.push(unitLabel);
-        for (const sub of u.subtopics || []) {
-          out.push(`${p.label} • ${u.name} — ${sub}`);
-        }
+    for (const u of p1?.units || []) {
+      out.push(`Paper 1 • ${u.numeral ? `Unit ${u.numeral}: ` : ''}${u.name}`);
+      for (const sub of u.subtopics || []) {
+        out.push(`Paper 1 • ${u.name} — ${sub}`);
+      }
+    }
+    return out;
+  }, []);
+
+  const paper2Subjects = useMemo(() => {
+    const p2 = PAPERS.find((p) => p.id === 'Paper 2');
+    const out = [];
+    for (const u of p2?.units || []) {
+      out.push(`Paper 2 • ${u.numeral ? `Unit ${u.numeral}: ` : ''}${u.name}`);
+      for (const sub of u.subtopics || []) {
+        out.push(`Paper 2 • ${u.name} — ${sub}`);
       }
     }
     return out;
@@ -78,16 +98,19 @@ export default function LmsTimetable({
   const seenMap = useMemo(() => currentStudent?.timetableSeenAt || {}, [currentStudent?.timetableSeenAt]);
   const quizResults = currentStudent?.quizResults || {};
 
-  // Merge explicit timetable rows with any newly uploaded items that have a timetableDate
   const rows = useMemo(() => {
     const list = Array.isArray(timetable) ? [...timetable] : [];
     return list.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   }, [timetable]);
 
   const filteredRows = useMemo(() => {
-    if (activeTier === 'all') return rows;
-    return rows.filter((r) => String(r.weeklyMarks || '20') === activeTier);
-  }, [rows, activeTier]);
+    return rows.filter((r) => {
+      const rowPaper = r.paper || (/paper\s*1/i.test(r.subject || '') ? 'Paper 1' : 'Paper 2');
+      if (paperFilter !== 'all' && rowPaper !== paperFilter) return false;
+      if (activeTier !== 'all' && String(r.weeklyMarks || '20') !== activeTier) return false;
+      return true;
+    });
+  }, [rows, paperFilter, activeTier]);
 
   const handleSaveRow = (e) => {
     e.preventDefault();
@@ -102,18 +125,53 @@ export default function LmsTimetable({
     setEditingRow(null);
   };
 
+  const handleAutoAddQuizzes = () => {
+    const scheduledIds = new Set();
+    rows.forEach((r) => {
+      if (r.quiz1Id) scheduledIds.add(r.quiz1Id);
+      if (r.quiz2Id) scheduledIds.add(r.quiz2Id);
+    });
+    const unscheduled = quizzes.filter((q) => !scheduledIds.has(q.id));
+    if (!unscheduled.length) {
+      window.alert('All published quizzes are already on the Timetable!');
+      return;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const newRows = unscheduled.map((q, idx) => {
+      const qType = q.isPreTest
+        ? 'pretest'
+        : String(q.quizMarks || (q.daily ? '20' : '50'));
+      return {
+        id: `tt-auto-${q.id}-${idx}`,
+        date: (q.publishedOn || '').slice(0, 10) || today,
+        paper: q.paper === 'Paper 1' ? 'Paper 1' : 'Paper 2',
+        subject: `${q.paper || 'Paper 2'} • ${q.subject || q.title}`,
+        quiz1Id: q.id,
+        quiz1Label: '',
+        quiz2Id: '',
+        quiz2Label: '',
+        resourceId: '',
+        resourceLabel: '',
+        flashcardId: '',
+        weeklyMarks: QUIZ_TYPES.some((t) => t.id === qType) ? qType : '20',
+        updatedAt: new Date().toISOString(),
+      };
+    });
+    onUpdateTimetable([...newRows, ...rows]);
+  };
+
   const handleDeleteRow = (rowId) => {
     if (!window.confirm('Remove this timetable entry?')) return;
     onUpdateTimetable(rows.filter((r) => r.id !== rowId));
   };
 
   const resolveItem = (itemId) => contents.find((c) => c.id === itemId) || null;
+  const resolveFlashcard = (fcId) => flashcards.find((f) => f.id === fcId) || null;
 
   const isRowBlinking = (row) => {
     if (isInstructor) return false;
     const itemsToCheck = [row.quiz1Id, row.quiz2Id, row.resourceId].filter(Boolean);
     if (!itemsToCheck.length) return false;
-    // Blink if any linked item hasn't been clicked/seen since row.updatedAt AND isn't completed yet
     return itemsToCheck.some((id) => {
       if (completedSet.has(id)) return false;
       const seenAt = seenMap[id];
@@ -122,7 +180,7 @@ export default function LmsTimetable({
     });
   };
 
-  const handleStudentClickItem = (row, item) => {
+  const handleStudentClickItem = (item) => {
     if (!item) return;
     if (!isInstructor && onMarkTimetableSeen) {
       onMarkTimetableSeen(item.id);
@@ -139,14 +197,19 @@ export default function LmsTimetable({
     const done = item ? completedSet.has(item.id) : false;
     const score = item ? quizResults[item.id]?.pct : null;
     const isIncomplete = !isInstructor && item && !done;
-    const blinking = !isInstructor && item && !done && (!seenMap[item.id] || (row.updatedAt && new Date(row.updatedAt).getTime() > new Date(seenMap[item.id]).getTime()));
+    const blinking =
+      !isInstructor &&
+      item &&
+      !done &&
+      (!seenMap[item.id] ||
+        (row.updatedAt && new Date(row.updatedAt).getTime() > new Date(seenMap[item.id]).getTime()));
 
     return (
       <div className="space-y-1">
         {item ? (
           <button
             type="button"
-            onClick={() => handleStudentClickItem(row, item)}
+            onClick={() => handleStudentClickItem(item)}
             className={`inline-flex w-full items-center justify-between gap-1.5 rounded-xl border px-3 py-2 text-left text-xs font-extrabold transition cursor-pointer ${
               done
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
@@ -190,6 +253,16 @@ export default function LmsTimetable({
     );
   };
 
+  // Filtered options inside the Add/Edit form based on selected Paper
+  const formPaper = editingRow?.paper || 'Paper 2';
+  const formQuizzes = quizzes.filter((q) => (formPaper === 'Paper 1' ? q.paper === 'Paper 1' : q.paper !== 'Paper 1'));
+  const formMaterials = materialsAndVideos.filter((m) =>
+    formPaper === 'Paper 1' ? m.paper === 'Paper 1' : m.paper !== 'Paper 1'
+  );
+  const formFlashcards = flashcards.filter((f) =>
+    formPaper === 'Paper 1' ? f.paper === 'Paper 1' : f.paper !== 'Paper 1'
+  );
+
   return (
     <section aria-labelledby="timetable-heading" className="clay-card p-5 sm:p-7 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -202,24 +275,67 @@ export default function LmsTimetable({
           </div>
           <p className="mt-0.5 text-xs text-slate-600">
             {isInstructor
-              ? 'Add or edit daily schedules, link Day/Evening quizzes & study materials, and organize Weekly Quizzes.'
-              : 'Click any quiz, material, or video on a date to jump straight to it. Blinking items are newly uploaded; red items are incomplete.'}
+              ? 'Manage Paper 1 & Paper 2 schedules manually or auto-sync published quizzes to reflect to students.'
+              : 'Click any quiz, material, video, or flashcard on a date to jump straight to it. Blinking items are newly uploaded; red items are incomplete.'}
           </p>
         </div>
 
         {isInstructor && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleAutoAddQuizzes}
+              className="inline-flex items-center gap-1.5 rounded-full border border-violet-300 bg-violet-50 px-4 py-2 text-xs font-extrabold text-indigo-950 hover:bg-violet-100 cursor-pointer"
+            >
+              <Sparkles className="h-4 w-4 text-violet-700" aria-hidden="true" />
+              <span>Auto-Add Quizzes to Timetable</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditingRow(createEmptyRow(paperFilter === 'Paper 1' ? 'Paper 1' : 'Paper 2'))}
+              className="clay-pill-purple inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold cursor-pointer"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Add Manually</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Paper 1 / Paper 2 Switcher + Quiz Type Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="tablist" aria-label="Filter timetable by Paper" className="inline-flex rounded-full border border-violet-200 bg-white p-1">
+          {[
+            { id: 'all', label: 'All Papers' },
+            { id: 'Paper 1', label: 'Paper 1' },
+            { id: 'Paper 2', label: 'Paper 2' },
+          ].map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              role="tab"
+              aria-selected={paperFilter === p.id}
+              onClick={() => setPaperFilter(p.id)}
+              className={`rounded-full px-3.5 py-1 text-xs font-extrabold cursor-pointer ${
+                paperFilter === p.id ? 'bg-indigo-950 text-white' : 'text-indigo-950 hover:bg-violet-50'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        {onNavigateWeeklyTier && (
           <button
             type="button"
-            onClick={() => setEditingRow(createEmptyRow())}
-            className="clay-pill-purple inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold cursor-pointer"
+            onClick={() => onNavigateWeeklyTier(activeTier === 'all' ? '20' : activeTier)}
+            className="text-xs font-extrabold text-violet-700 hover:underline cursor-pointer"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Add Timetable Row</span>
+            Open in Quizzes Section →
           </button>
         )}
       </div>
 
-      {/* Weekly Quiz Sections: 150 Marks | 20 Marks | 50 Marks */}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -230,21 +346,16 @@ export default function LmsTimetable({
               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
           }`}
         >
-          All Scheduled ({rows.length})
+          All Types ({rows.length})
         </button>
-        {WEEKLY_TIERS.map((tier) => {
+        {QUIZ_TYPES.map((tier) => {
           const count = rows.filter((r) => String(r.weeklyMarks || '20') === tier.id).length;
           const active = activeTier === tier.id;
           return (
             <button
               key={tier.id}
               type="button"
-              onClick={() => {
-                setActiveTier(tier.id);
-                if (onNavigateWeeklyTier && !isInstructor) {
-                  // Allow filtering right here without leaving overview
-                }
-              }}
+              onClick={() => setActiveTier(tier.id)}
               className={`rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
                 active ? 'border-indigo-950 bg-indigo-950 text-white' : tier.tone
               }`}
@@ -253,15 +364,6 @@ export default function LmsTimetable({
             </button>
           );
         })}
-        {onNavigateWeeklyTier && (
-          <button
-            type="button"
-            onClick={() => onNavigateWeeklyTier(activeTier === 'all' ? '20' : activeTier)}
-            className="ms-auto text-xs font-extrabold text-violet-700 hover:underline cursor-pointer"
-          >
-            Open in Quizzes Section →
-          </button>
-        )}
       </div>
 
       {/* Admin Add / Edit Timetable Row Form */}
@@ -295,73 +397,106 @@ export default function LmsTimetable({
                 className="clay-input min-h-10! py-1.5! text-xs!"
               />
             </div>
+
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
-                Subject (Paper 1 &amp; Paper 2) *
-              </label>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Select Paper *</label>
               <select
-                value={allPaperSubjects.includes(editingRow.subject) ? editingRow.subject : ''}
-                onChange={(e) => {
-                  if (e.target.value) setEditingRow((r) => ({ ...r, subject: e.target.value }));
-                }}
+                value={formPaper}
+                onChange={(e) =>
+                  setEditingRow((r) => ({
+                    ...r,
+                    paper: e.target.value,
+                    quiz1Id: '',
+                    quiz2Id: '',
+                    resourceId: '',
+                    flashcardId: '',
+                  }))
+                }
                 className="clay-input min-h-10! py-1.5! text-xs!"
               >
-                <option value="">— Pick Paper 1 / Paper 2 Subject —</option>
-                <optgroup label="Paper 1 Sources">
-                  {allPaperSubjects.filter((s) => s.startsWith('Paper 1')).map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </optgroup>
-                <optgroup label="Paper 2 Sources">
-                  {allPaperSubjects.filter((s) => s.startsWith('Paper 2')).map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </optgroup>
+                <option value="Paper 1">Paper 1</option>
+                <option value="Paper 2">Paper 2</option>
               </select>
-              <input
-                type="text"
-                required
-                value={editingRow.subject}
-                onChange={(e) => setEditingRow((r) => ({ ...r, subject: e.target.value }))}
-                placeholder="Or type custom subject..."
-                className="clay-input mt-1.5 min-h-9! py-1! text-xs!"
-              />
             </div>
+
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Weekly Quiz Section</label>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Quiz Type</label>
               <select
                 value={editingRow.weeklyMarks || '20'}
                 onChange={(e) => setEditingRow((r) => ({ ...r, weeklyMarks: e.target.value }))}
                 className="clay-input min-h-10! py-1.5! text-xs!"
               >
-                <option value="20">20 Marks</option>
-                <option value="50">50 Marks</option>
-                <option value="150">Weekly Quiz 150 Marks</option>
+                {QUIZ_TYPES.map((qt) => (
+                  <option key={qt.id} value={qt.id}>
+                    {qt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Quiz 1 (Day)</label>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                Paper 1 Subject
+              </label>
+              <select
+                value={paper1Subjects.includes(editingRow.subject) ? editingRow.subject : ''}
+                onChange={(e) => {
+                  if (e.target.value) setEditingRow((r) => ({ ...r, paper: 'Paper 1', subject: e.target.value }));
+                }}
+                className="clay-input min-h-10! py-1.5! text-xs!"
+              >
+                <option value="">— Pick Paper 1 Subject —</option>
+                {paper1Subjects.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                Paper 2 Subject
+              </label>
+              <select
+                value={paper2Subjects.includes(editingRow.subject) ? editingRow.subject : ''}
+                onChange={(e) => {
+                  if (e.target.value) setEditingRow((r) => ({ ...r, paper: 'Paper 2', subject: e.target.value }));
+                }}
+                className="clay-input min-h-10! py-1.5! text-xs!"
+              >
+                <option value="">— Pick Paper 2 Subject —</option>
+                {paper2Subjects.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                Subject Title *
+              </label>
+              <input
+                type="text"
+                required
+                value={editingRow.subject}
+                onChange={(e) => setEditingRow((r) => ({ ...r, subject: e.target.value }))}
+                placeholder="Selected subject or custom title..."
+                className="clay-input min-h-10! py-1.5! text-xs!"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                Quiz 1 (Day — {formPaper})
+              </label>
               <select
                 value={editingRow.quiz1Id || ''}
                 onChange={(e) => setEditingRow((r) => ({ ...r, quiz1Id: e.target.value }))}
                 className="clay-input min-h-10! py-1.5! text-xs!"
               >
-                <option value="">— Select Paper 1 / Paper 2 Quiz —</option>
-                {paper1Quizzes.length > 0 && (
-                  <optgroup label="Paper 1 Quizzes">
-                    {paper1Quizzes.map((q) => (
-                      <option key={q.id} value={q.id}>{q.title}</option>
-                    ))}
-                  </optgroup>
-                )}
-                {paper2Quizzes.length > 0 && (
-                  <optgroup label="Paper 2 Quizzes">
-                    {paper2Quizzes.map((q) => (
-                      <option key={q.id} value={q.id}>{q.title}</option>
-                    ))}
-                  </optgroup>
-                )}
+                <option value="">— Select {formPaper} Quiz —</option>
+                {formQuizzes.map((q) => (
+                  <option key={q.id} value={q.id}>{q.title}</option>
+                ))}
               </select>
               <input
                 type="text"
@@ -373,27 +508,18 @@ export default function LmsTimetable({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Quiz 2 (Evening)</label>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                Quiz 2 (Evening — {formPaper})
+              </label>
               <select
                 value={editingRow.quiz2Id || ''}
                 onChange={(e) => setEditingRow((r) => ({ ...r, quiz2Id: e.target.value }))}
                 className="clay-input min-h-10! py-1.5! text-xs!"
               >
-                <option value="">— Select Paper 1 / Paper 2 Quiz —</option>
-                {paper1Quizzes.length > 0 && (
-                  <optgroup label="Paper 1 Quizzes">
-                    {paper1Quizzes.map((q) => (
-                      <option key={q.id} value={q.id}>{q.title}</option>
-                    ))}
-                  </optgroup>
-                )}
-                {paper2Quizzes.length > 0 && (
-                  <optgroup label="Paper 2 Quizzes">
-                    {paper2Quizzes.map((q) => (
-                      <option key={q.id} value={q.id}>{q.title}</option>
-                    ))}
-                  </optgroup>
-                )}
+                <option value="">— Select {formPaper} Quiz —</option>
+                {formQuizzes.map((q) => (
+                  <option key={q.id} value={q.id}>{q.title}</option>
+                ))}
               </select>
               <input
                 type="text"
@@ -404,35 +530,41 @@ export default function LmsTimetable({
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
-                Material / Video Source (Paper 1 &amp; 2)
-              </label>
-              <select
-                value={editingRow.resourceId || ''}
-                onChange={(e) => setEditingRow((r) => ({ ...r, resourceId: e.target.value }))}
-                className="clay-input min-h-10! py-1.5! text-xs!"
-              >
-                <option value="">— Select Paper 1 / Paper 2 Source —</option>
-                {paper1Resources.length > 0 && (
-                  <optgroup label="Paper 1 Materials & Videos">
-                    {paper1Resources.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        [{m.type.toUpperCase()}] {m.title}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {paper2Resources.length > 0 && (
-                  <optgroup label="Paper 2 Materials & Videos">
-                    {paper2Resources.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        [{m.type.toUpperCase()}] {m.title}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </select>
+            <div className="space-y-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                  Material / Video ({formPaper})
+                </label>
+                <select
+                  value={editingRow.resourceId || ''}
+                  onChange={(e) => setEditingRow((r) => ({ ...r, resourceId: e.target.value }))}
+                  className="clay-input min-h-10! py-1.5! text-xs!"
+                >
+                  <option value="">— Select {formPaper} Material / Video —</option>
+                  {formMaterials.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      [{m.type.toUpperCase()}] {m.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                  Flashcard ({formPaper})
+                </label>
+                <select
+                  value={editingRow.flashcardId || ''}
+                  onChange={(e) => setEditingRow((r) => ({ ...r, flashcardId: e.target.value }))}
+                  className="clay-input min-h-10! py-1.5! text-xs!"
+                >
+                  <option value="">— Select {formPaper} Flashcard —</option>
+                  {formFlashcards.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.keyword || f.subject || 'Untitled Card'}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
@@ -457,14 +589,14 @@ export default function LmsTimetable({
 
       {/* Timetable Table */}
       <div className="overflow-x-auto rounded-2xl border border-violet-200 bg-white">
-        <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+        <table className="w-full min-w-[740px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-violet-200 bg-violet-50/80 font-mono text-[11px] font-extrabold uppercase tracking-wider text-indigo-950">
               <th className="px-4 py-3">Date</th>
               <th className="px-4 py-3">Subject</th>
               <th className="px-4 py-3">Quiz 1 (Day)</th>
               <th className="px-4 py-3">Quiz 2 (Evening)</th>
-              <th className="px-4 py-3">Source Material / Video</th>
+              <th className="px-4 py-3">Material / Flashcard</th>
               {isInstructor && <th className="px-4 py-3 text-right">Actions</th>}
             </tr>
           </thead>
@@ -473,7 +605,7 @@ export default function LmsTimetable({
               <tr>
                 <td colSpan={isInstructor ? 6 : 5} className="px-4 py-8 text-center text-sm text-slate-500">
                   {isInstructor
-                    ? 'No timetable entries yet. Click "Add Timetable Row" above to schedule Date, Subject, Quiz 1 (Day), and Quiz 2 (Evening).'
+                    ? 'No timetable entries yet. Click "Auto-Add Quizzes to Timetable" or "Add Manually" above.'
                     : 'Your professor has not published a timetable schedule for this section yet.'}
                 </td>
               </tr>
@@ -481,6 +613,7 @@ export default function LmsTimetable({
               filteredRows.map((row) => {
                 const blinking = isRowBlinking(row);
                 const resItem = row.resourceId ? resolveItem(row.resourceId) : null;
+                const fcItem = row.flashcardId ? resolveFlashcard(row.flashcardId) : null;
                 const resDone = resItem ? completedSet.has(resItem.id) : false;
                 const resBlinking =
                   !isInstructor &&
@@ -492,9 +625,7 @@ export default function LmsTimetable({
                 return (
                   <tr
                     key={row.id}
-                    className={`transition ${
-                      blinking ? 'bg-amber-50/70' : 'hover:bg-violet-50/30'
-                    }`}
+                    className={`transition ${blinking ? 'bg-amber-50/70' : 'hover:bg-violet-50/30'}`}
                   >
                     <td className="whitespace-nowrap px-4 py-3.5 align-top font-mono font-bold text-indigo-950">
                       <div className="flex items-center gap-1.5">
@@ -504,7 +635,7 @@ export default function LmsTimetable({
                         <span>{row.date}</span>
                       </div>
                       <span className="mt-1 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-extrabold text-violet-800">
-                        {row.weeklyMarks === '150' ? 'Weekly 150M' : `${row.weeklyMarks || '20'} Marks`}
+                        {quizTypeLabel(row.weeklyMarks)}
                       </span>
                     </td>
 
@@ -520,11 +651,11 @@ export default function LmsTimetable({
                       {renderQuizCell(row, row.quiz2Id, row.quiz2Label, 'Quiz 2 (Evening)')}
                     </td>
 
-                    <td className="px-4 py-3.5 align-top">
-                      {resItem ? (
+                    <td className="px-4 py-3.5 align-top space-y-1.5">
+                      {resItem && (
                         <button
                           type="button"
-                          onClick={() => handleStudentClickItem(row, resItem)}
+                          onClick={() => handleStudentClickItem(resItem)}
                           className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold cursor-pointer ${
                             resDone
                               ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
@@ -538,14 +669,25 @@ export default function LmsTimetable({
                           ) : (
                             <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           )}
-                          <span className="max-w-[160px] truncate">{resItem.title}</span>
+                          <span className="max-w-[150px] truncate">{resItem.title}</span>
                           {resBlinking && (
                             <span className="rounded-full bg-amber-600 px-1.5 py-0.5 text-[9px] font-black text-white">
                               New
                             </span>
                           )}
                         </button>
-                      ) : (
+                      )}
+                      {fcItem && onOpenFlashcard && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenFlashcard(fcItem)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-extrabold text-indigo-950 hover:bg-violet-100 cursor-pointer"
+                        >
+                          <Layers className="h-3.5 w-3.5 shrink-0 text-violet-700" aria-hidden="true" />
+                          <span className="max-w-[150px] truncate">{fcItem.keyword || 'Flashcard'}</span>
+                        </button>
+                      )}
+                      {!resItem && !fcItem && (
                         <span className="text-slate-400">{row.resourceLabel || '—'}</span>
                       )}
                     </td>

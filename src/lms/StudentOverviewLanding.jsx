@@ -9,8 +9,10 @@ export default function StudentOverviewLanding({
   pendingCount,
   timetable,
   contents,
+  flashcards = [],
   onUpdateTimetable,
   onOpenContent,
+  onOpenFlashcard,
   onMarkTimetableSeen,
   onNavigateWeeklyTier,
 }) {
@@ -87,10 +89,12 @@ export default function StudentOverviewLanding({
       <LmsTimetable
         timetable={timetable}
         contents={contents}
+        flashcards={flashcards}
         isInstructor={isInstructor}
         currentStudent={currentStudent}
         onUpdateTimetable={onUpdateTimetable}
         onOpenContent={onOpenContent}
+        onOpenFlashcard={onOpenFlashcard}
         onMarkTimetableSeen={onMarkTimetableSeen}
         onNavigateWeeklyTier={onNavigateWeeklyTier}
       />

@@ -857,13 +857,25 @@ export default function LmsDashboard({
                   pendingCount={pendingCount}
                   timetable={lmsState.timetable || []}
                   contents={cleanContents}
+                  flashcards={cleanFlashcards}
                   onUpdateTimetable={handleUpdateTimetable}
                   onOpenContent={handleOpenContent}
+                  onOpenFlashcard={(card) => {
+                    const p = placeItem(card);
+                    goTo({
+                      nav: 'flashcards',
+                      paper: p.paper,
+                      unitId: p.unitId,
+                      subtopic: p.subtopic || '',
+                      section: 'flashcards',
+                      open: null,
+                    });
+                  }}
                   onMarkTimetableSeen={handleMarkTimetableSeen}
                   onNavigateWeeklyTier={(tier) =>
                     goTo({
                       nav: 'quizzes',
-                      qKind: tier === '20' ? 'twenty' : tier === '150' ? '150' : '50',
+                      qKind: tier === '20' ? 'twenty' : tier === '150' ? '150' : tier === '100' ? '100' : tier === '50' ? '50' : 'quizzes',
                     })
                   }
                 />
