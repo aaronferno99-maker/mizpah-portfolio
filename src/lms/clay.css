@@ -207,7 +207,31 @@ dialog.clay-dialog {
   background: #fdf9f6;
   color: #1e1b4b;
   box-shadow: 0 28px 70px rgb(30 27 75 / 0.35);
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+  scrollbar-color: #8b5cf6 #f3effa;
+}
+
+dialog.clay-dialog::-webkit-scrollbar {
+  width: 12px;
+}
+
+dialog.clay-dialog::-webkit-scrollbar-track {
+  background: #f3effa;
+  border-radius: 9999px;
+}
+
+dialog.clay-dialog::-webkit-scrollbar-thumb {
+  background: #8b5cf6;
+  border-radius: 9999px;
+  border: 3px solid #f3effa;
+}
+
+dialog.clay-dialog::-webkit-scrollbar-thumb:hover {
+  background: #6d28d9;
 }
 
 dialog.clay-dialog::backdrop {
@@ -219,12 +243,14 @@ dialog.clay-dialog::backdrop {
    Full-page dialogs (quiz player, flipbook, PPT, upload)
    ============================================================ */
 dialog.clay-dialog.clay-dialog-full {
-  max-inline-size: 100dvw !important;
+  max-inline-size: 100% !important;
   max-block-size: 100dvh;
-  inline-size: 100dvw;
+  inline-size: 100%;
   block-size: 100dvh;
   border-radius: 0;
   margin: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 /* ============================================================
