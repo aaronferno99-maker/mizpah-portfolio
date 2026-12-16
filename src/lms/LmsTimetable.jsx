@@ -13,6 +13,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { PAPERS } from './syllabus';
 
 const WEEKLY_TIERS = [
   { id: '150', label: 'Weekly Quiz 150 Marks', marks: 150, tone: 'bg-violet-100 text-violet-900 border-violet-300' },
@@ -50,10 +51,28 @@ export default function LmsTimetable({
   const [activeTier, setActiveTier] = useState('all');
 
   const quizzes = useMemo(() => contents.filter((c) => c.type === 'quiz'), [contents]);
+  const paper1Quizzes = useMemo(() => quizzes.filter((c) => c.paper === 'Paper 1'), [quizzes]);
+  const paper2Quizzes = useMemo(() => quizzes.filter((c) => c.paper !== 'Paper 1'), [quizzes]);
   const materialsAndVideos = useMemo(
     () => contents.filter((c) => c.type === 'material' || c.type === 'ppt' || c.type === 'video'),
     [contents]
   );
+  const paper1Resources = useMemo(() => materialsAndVideos.filter((c) => c.paper === 'Paper 1'), [materialsAndVideos]);
+  const paper2Resources = useMemo(() => materialsAndVideos.filter((c) => c.paper !== 'Paper 1'), [materialsAndVideos]);
+
+  const allPaperSubjects = useMemo(() => {
+    const out = [];
+    for (const p of PAPERS) {
+      for (const u of p.units) {
+        const unitLabel = `${p.label} • ${u.numeral ? `Unit ${u.numeral}: ` : ''}${u.name}`;
+        out.push(unitLabel);
+        for (const sub of u.subtopics || []) {
+          out.push(`${p.label} • ${u.name} — ${sub}`);
+        }
+      }
+    }
+    return out;
+  }, []);
 
   const completedSet = useMemo(() => new Set(currentStudent?.completedIds || []), [currentStudent?.completedIds]);
   const seenMap = useMemo(() => currentStudent?.timetableSeenAt || {}, [currentStudent?.timetableSeenAt]);
@@ -277,14 +296,35 @@ export default function LmsTimetable({
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Subject *</label>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                Subject (Paper 1 &amp; Paper 2) *
+              </label>
+              <select
+                value={allPaperSubjects.includes(editingRow.subject) ? editingRow.subject : ''}
+                onChange={(e) => {
+                  if (e.target.value) setEditingRow((r) => ({ ...r, subject: e.target.value }));
+                }}
+                className="clay-input min-h-10! py-1.5! text-xs!"
+              >
+                <option value="">— Pick Paper 1 / Paper 2 Subject —</option>
+                <optgroup label="Paper 1 Sources">
+                  {allPaperSubjects.filter((s) => s.startsWith('Paper 1')).map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="Paper 2 Sources">
+                  {allPaperSubjects.filter((s) => s.startsWith('Paper 2')).map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </optgroup>
+              </select>
               <input
                 type="text"
                 required
                 value={editingRow.subject}
                 onChange={(e) => setEditingRow((r) => ({ ...r, subject: e.target.value }))}
-                placeholder="e.g., Paper 2 • Literary Theory"
-                className="clay-input min-h-10! py-1.5! text-xs!"
+                placeholder="Or type custom subject..."
+                className="clay-input mt-1.5 min-h-9! py-1! text-xs!"
               />
             </div>
             <div>
@@ -307,12 +347,21 @@ export default function LmsTimetable({
                 onChange={(e) => setEditingRow((r) => ({ ...r, quiz1Id: e.target.value }))}
                 className="clay-input min-h-10! py-1.5! text-xs!"
               >
-                <option value="">— Select Published Quiz —</option>
-                {quizzes.map((q) => (
-                  <option key={q.id} value={q.id}>
-                    {q.title} ({q.paper})
-                  </option>
-                ))}
+                <option value="">— Select Paper 1 / Paper 2 Quiz —</option>
+                {paper1Quizzes.length > 0 && (
+                  <optgroup label="Paper 1 Quizzes">
+                    {paper1Quizzes.map((q) => (
+                      <option key={q.id} value={q.id}>{q.title}</option>
+                    ))}
+                  </optgroup>
+                )}
+                {paper2Quizzes.length > 0 && (
+                  <optgroup label="Paper 2 Quizzes">
+                    {paper2Quizzes.map((q) => (
+                      <option key={q.id} value={q.id}>{q.title}</option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
               <input
                 type="text"
@@ -330,12 +379,21 @@ export default function LmsTimetable({
                 onChange={(e) => setEditingRow((r) => ({ ...r, quiz2Id: e.target.value }))}
                 className="clay-input min-h-10! py-1.5! text-xs!"
               >
-                <option value="">— Select Published Quiz —</option>
-                {quizzes.map((q) => (
-                  <option key={q.id} value={q.id}>
-                    {q.title} ({q.paper})
-                  </option>
-                ))}
+                <option value="">— Select Paper 1 / Paper 2 Quiz —</option>
+                {paper1Quizzes.length > 0 && (
+                  <optgroup label="Paper 1 Quizzes">
+                    {paper1Quizzes.map((q) => (
+                      <option key={q.id} value={q.id}>{q.title}</option>
+                    ))}
+                  </optgroup>
+                )}
+                {paper2Quizzes.length > 0 && (
+                  <optgroup label="Paper 2 Quizzes">
+                    {paper2Quizzes.map((q) => (
+                      <option key={q.id} value={q.id}>{q.title}</option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
               <input
                 type="text"
@@ -348,19 +406,32 @@ export default function LmsTimetable({
 
             <div>
               <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
-                Material / Video Source (Optional)
+                Material / Video Source (Paper 1 &amp; 2)
               </label>
               <select
                 value={editingRow.resourceId || ''}
                 onChange={(e) => setEditingRow((r) => ({ ...r, resourceId: e.target.value }))}
                 className="clay-input min-h-10! py-1.5! text-xs!"
               >
-                <option value="">— Select Material / PPT / Video —</option>
-                {materialsAndVideos.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    [{m.type.toUpperCase()}] {m.title}
-                  </option>
-                ))}
+                <option value="">— Select Paper 1 / Paper 2 Source —</option>
+                {paper1Resources.length > 0 && (
+                  <optgroup label="Paper 1 Materials & Videos">
+                    {paper1Resources.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        [{m.type.toUpperCase()}] {m.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {paper2Resources.length > 0 && (
+                  <optgroup label="Paper 2 Materials & Videos">
+                    {paper2Resources.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        [{m.type.toUpperCase()}] {m.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </div>
           </div>

@@ -119,7 +119,7 @@ export default function ContentCard({
           <div className="grid grid-cols-2 gap-1.5">
             <div>
               <label htmlFor={`qtopic-${item.id}`} className="mb-1 block text-[10px] font-bold text-slate-500">
-                Move Topic
+                Subject
               </label>
               <select
                 id={`qtopic-${item.id}`}
@@ -133,14 +133,14 @@ export default function ContentCard({
               >
                 {allQuizTopics.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.short || t.label}
+                    {t.label}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label htmlFor={`qfolder-${item.id}`} className="mb-1 block text-[10px] font-bold text-slate-500">
-                Move Folder
+                Move Sub-topic
               </label>
               <select
                 id={`qfolder-${item.id}`}
