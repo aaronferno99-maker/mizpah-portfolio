@@ -4,9 +4,12 @@ import { Check, ChevronLeft, ChevronRight, RotateCcw, Sparkles, X } from 'lucide
 import { playBuzz, playDing } from './soundEffects';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const POP = { type: 'spring', stiffness: 360, damping: 18 };
 
 export function isFiftyMarkQuiz(item) {
-  return item?.type === 'quiz' && Number(item.quizMarks) === 50 && !item.daily;
+  if (item?.type !== 'quiz') return false;
+  if (item.quizLayout) return item.quizLayout === 'fifty';
+  return Number(item.quizMarks) === 50 && !item.daily;
 }
 
 function QuestionExtras({ q }) {
@@ -23,7 +26,7 @@ function QuestionExtras({ q }) {
 
   if (!lines.length && !hasMatch) return null;
   return (
-    <div className="mx-auto mt-3 max-w-xl space-y-2 rounded-2xl bg-white/65 p-3.5 text-left text-xs font-semibold text-[#3b1d4a] backdrop-blur-xs border border-[#5b3256]/15">
+    <div className="mx-auto mt-2 max-w-xl space-y-1 rounded-2xl bg-white/70 p-3 text-left text-xs font-semibold text-[#3b1d4a] backdrop-blur-xs border border-[#5b3256]/15">
       {lines.map((l) => (
         <p key={l}>{l}</p>
       ))}
@@ -121,20 +124,40 @@ export default function FiftyMarkQuizModal({
       className="clay-dialog clay-dialog-full"
     >
       <div
-        className="relative min-h-full w-full overflow-hidden px-4 py-7 sm:px-8 sm:py-10"
+        className={`relative w-full px-4 py-5 sm:px-8 sm:py-6 ${
+          done ? 'min-h-full overflow-y-auto' : 'h-dvh overflow-hidden flex flex-col justify-between'
+        }`}
         style={{
           background:
             'radial-gradient(circle at 18% 15%, #f5e6ff 0%, #dfc2fa 45%, #cda6f5 100%)',
         }}
       >
-        {/* Subtle Question Mark Watermarks */}
+        {/* Animated Floating Question Mark Watermarks (matching video animation) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 select-none overflow-hidden opacity-15"
+          className="pointer-events-none absolute inset-0 select-none overflow-hidden opacity-20"
         >
-          <span className="absolute -left-6 top-6 -rotate-12 text-[14rem] font-black text-white">?</span>
-          <span className="absolute right-8 top-1/3 rotate-12 text-[16rem] font-black text-white">?</span>
-          <span className="absolute bottom-4 left-1/4 -rotate-6 text-[12rem] font-black text-white">?</span>
+          <motion.span
+            animate={{ y: [0, -14, 0], rotate: [-12, -6, -12] }}
+            transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute -left-6 top-6 text-[13rem] font-black text-white"
+          >
+            ?
+          </motion.span>
+          <motion.span
+            animate={{ y: [0, 16, 0], rotate: [12, 18, 12] }}
+            transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute right-10 top-1/4 text-[15rem] font-black text-white"
+          >
+            ?
+          </motion.span>
+          <motion.span
+            animate={{ y: [0, -10, 0], rotate: [-6, 2, -6] }}
+            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute bottom-2 left-1/4 text-[11rem] font-black text-white"
+          >
+            ?
+          </motion.span>
         </div>
 
         {/* Close Button */}
@@ -142,204 +165,232 @@ export default function FiftyMarkQuizModal({
           type="button"
           onClick={onClose}
           aria-label="Close 50-mark quiz"
-          className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-[#4a2559] shadow-md hover:bg-white cursor-pointer"
+          className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/85 text-[#4a2559] shadow-md hover:bg-white cursor-pointer"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        <div className="relative z-10 mx-auto max-w-2xl">
-          {/* Quiz Time! Tilted Ribbon Header (from reference style) */}
-          <div className="flex flex-col items-center text-center">
-            <div className="inline-flex flex-col items-center">
-              <div className="-rotate-2 rounded-lg bg-[#5b3256] px-8 py-1.5 shadow-lg">
-                <span className="text-3xl font-black tracking-tight text-white sm:text-4xl">
-                  Quiz
-                </span>
-              </div>
-              <div className="-mt-1.5 rotate-1 rounded-lg bg-[#4a2549] px-7 py-1 shadow-md">
-                <span className="text-2xl font-black tracking-tight text-white sm:text-3xl">
-                  Time!
-                </span>
-              </div>
-            </div>
-
-            <h2 id="fifty-quiz-title" className="mt-4 text-sm font-extrabold uppercase tracking-wider text-[#4a2559]">
-              {item.title} • 50 Marks
-            </h2>
-            {!done && questions.length > 0 && (
-              <p className="mt-1 rounded-full bg-white/60 px-3 py-0.5 font-mono text-xs font-extrabold text-[#4a2559]">
-                Question {index + 1} of {questions.length}
-                {previousResult && ` • Previous Best: ${previousResult.pct}%`}
-              </p>
-            )}
+        {/* Top Header */}
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center text-center">
+          <div className="inline-flex flex-col items-center">
+            <motion.div
+              initial={{ opacity: 0, y: -16, scale: 0.75, rotate: -6 }}
+              animate={{ opacity: 1, y: 0, scale: 1, rotate: -2 }}
+              transition={POP}
+              className="rounded-lg bg-[#5b3256] px-7 py-1 shadow-lg"
+            >
+              <span className="text-2xl font-black tracking-tight text-white sm:text-3xl">
+                Quiz
+              </span>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.75, rotate: 4 }}
+              animate={{ opacity: 1, y: 0, scale: 1, rotate: 1 }}
+              transition={{ ...POP, delay: 0.12 }}
+              className="-mt-1.5 rounded-lg bg-[#4a2549] px-6 py-0.5 shadow-md"
+            >
+              <span className="text-xl font-black tracking-tight text-white sm:text-2xl">
+                Time!
+              </span>
+            </motion.div>
           </div>
 
-          {!questions.length ? (
-            <div className="mt-10 rounded-3xl bg-white/80 p-8 text-center font-bold text-[#4a2559]">
-              This 50-mark quiz has no questions yet.
-            </div>
-          ) : done ? (
-            <div className="mt-7 space-y-5">
-              <div className="rounded-3xl border border-white/70 bg-white/85 p-6 text-center shadow-xl backdrop-blur-md">
-                <Sparkles className="mx-auto h-9 w-9 text-[#5b3256]" aria-hidden="true" />
-                <p className="mt-2 font-mono text-xs font-extrabold uppercase tracking-wider text-[#5b3256]">
-                  50-Mark Quiz Completed
-                </p>
-                <p className="mt-1 text-4xl font-black text-[#3b1d4a]">
-                  {correctCount} / {questions.length} ({pctScore}%)
-                </p>
-                <div className="mt-4 flex flex-wrap justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAnswers({});
-                      setIndex(0);
-                      setDone(false);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#5b3256] px-5 py-2.5 text-xs font-extrabold text-white shadow cursor-pointer"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Retake Quiz</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-[#4a2559] shadow cursor-pointer"
-                  >
-                    Done
-                  </button>
-                </div>
-              </div>
+          <h2 id="fifty-quiz-title" className="mt-2.5 text-xs font-extrabold uppercase tracking-wider text-[#4a2559] sm:text-sm">
+            {item.title} • {item.quizMarks || 50} Marks
+          </h2>
+          {!done && questions.length > 0 && (
+            <p className="mt-1 rounded-full bg-white/65 px-3 py-0.5 font-mono text-[11px] font-extrabold text-[#4a2559]">
+              Question {index + 1} of {questions.length}
+              {previousResult && ` • Best: ${previousResult.pct}%`}
+            </p>
+          )}
+        </div>
 
-              {/* Full Explanation Review */}
-              <div className="space-y-3">
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#4a2559]">
-                  Answer Key &amp; Explanations
-                </h3>
-                {questions.map((qq, idx) => {
-                  const chosen = answers[idx];
-                  const ok = chosen === qq.correctIndex;
-                  return (
-                    <div
-                      key={qq.id || idx}
-                      className={`rounded-2xl border p-4 text-xs shadow-xs ${
-                        ok ? 'border-emerald-300 bg-white/90' : 'border-rose-300 bg-white/90'
-                      }`}
-                    >
-                      <p className="font-extrabold text-[#3b1d4a]">
-                        Q{idx + 1}. {qq.prompt}
-                      </p>
-                      <p className={`mt-1 font-bold ${ok ? 'text-emerald-700' : 'text-rose-700'}`}>
-                        Your answer: {chosen != null ? `${LETTERS[chosen]}. ${qq.options?.[chosen]}` : 'Skipped'} • Correct:{' '}
-                        {LETTERS[qq.correctIndex]}. {qq.options?.[qq.correctIndex]}
-                      </p>
-                      <p className="mt-1.5 rounded-xl bg-[#f7efff] p-2.5 text-[#4a2559]">
-                        <span className="font-extrabold">Explanation: </span>
-                        {qq.explanation || 'Review the corresponding Paper 1 / Paper 2 unit notes.'}
-                      </p>
-                    </div>
-                  );
-                })}
+        {/* Main Single-Page Area */}
+        {!questions.length ? (
+          <div className="relative z-10 mx-auto my-auto max-w-lg rounded-3xl bg-white/85 p-8 text-center font-bold text-[#4a2559]">
+            This quiz has no questions yet.
+          </div>
+        ) : done ? (
+          <div className="relative z-10 mx-auto mt-6 w-full max-w-3xl space-y-5 pb-8">
+            <div className="rounded-3xl border border-white/70 bg-white/90 p-6 text-center shadow-xl backdrop-blur-md">
+              <Sparkles className="mx-auto h-9 w-9 text-[#5b3256]" aria-hidden="true" />
+              <p className="mt-2 font-mono text-xs font-extrabold uppercase tracking-wider text-[#5b3256]">
+                Quiz Completed
+              </p>
+              <p className="mt-1 text-4xl font-black text-[#3b1d4a]">
+                {correctCount} / {questions.length} ({pctScore}%)
+              </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAnswers({});
+                    setIndex(0);
+                    setDone(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#5b3256] px-5 py-2.5 text-xs font-extrabold text-white shadow cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Retake Quiz</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-[#4a2559] shadow cursor-pointer"
+                >
+                  Done
+                </button>
               </div>
             </div>
-          ) : (
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.2 }}
-                className="mt-7 space-y-6"
-              >
-                {/* Centered Prompt */}
-                <div className="text-center">
-                  <p className="text-xl font-bold leading-snug text-[#2f153b] sm:text-2xl">
-                    {q.prompt}
-                  </p>
-                  <QuestionExtras q={q} />
-                </div>
 
-                {/* Plum Pill Option Buttons */}
-                <div className="mx-auto max-w-md space-y-3">
-                  {(q.options || []).map((opt, oIdx) => {
-                    const isSelected = picked === oIdx;
-                    const isRightOpt = oIdx === q.correctIndex;
-                    let pillBg = '#5b3256';
-                    if (hasPicked) {
-                      if (isRightOpt) pillBg = '#15803d';
-                      else if (isSelected) pillBg = '#be123c';
-                      else pillBg = '#7b5a78';
-                    }
+            <div className="space-y-3">
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#4a2559]">
+                Answer Key &amp; Explanations
+              </h3>
+              {questions.map((qq, idx) => {
+                const chosen = answers[idx];
+                const ok = chosen === qq.correctIndex;
+                return (
+                  <div
+                    key={qq.id || idx}
+                    className={`rounded-2xl border p-4 text-xs shadow-xs ${
+                      ok ? 'border-emerald-300 bg-white/90' : 'border-rose-300 bg-white/90'
+                    }`}
+                  >
+                    <p className="font-extrabold text-[#3b1d4a]">
+                      Q{idx + 1}. {qq.prompt}
+                    </p>
+                    <p className={`mt-1 font-bold ${ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+                      Your answer: {chosen != null ? `${LETTERS[chosen]}. ${qq.options?.[chosen]}` : 'Skipped'} • Correct:{' '}
+                      {LETTERS[qq.correctIndex]}. {qq.options?.[qq.correctIndex]}
+                    </p>
+                    <p className="mt-1.5 rounded-xl bg-[#f7efff] p-2.5 text-[#4a2559]">
+                      <span className="font-extrabold">Explanation: </span>
+                      {qq.explanation || 'Review the corresponding Paper 1 / Paper 2 unit notes.'}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Single-page 2-column grid: Question & Options left/center, Explanation in Right-Side Corner */}
+            <div className="relative z-10 mx-auto my-auto grid w-full max-w-6xl items-start gap-6 lg:grid-cols-[1fr_340px]">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-4"
+                >
+                  <div className="text-center">
+                    <p className="text-lg font-bold leading-snug text-[#2f153b] sm:text-2xl">
+                      {q.prompt}
+                    </p>
+                    <QuestionExtras q={q} />
+                  </div>
 
-                    return (
-                      <button
-                        key={oIdx}
-                        type="button"
-                        disabled={hasPicked}
-                        onClick={() => handlePick(oIdx)}
-                        className="flex w-full items-center gap-3.5 rounded-full px-3 py-2.5 text-left text-white shadow-md transition hover:scale-[1.01] disabled:hover:scale-100 cursor-pointer"
-                        style={{ backgroundColor: pillBg }}
-                      >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-sm font-black text-[#4a2559] shadow-xs">
-                          {hasPicked && isRightOpt ? (
-                            <Check className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                          ) : (
-                            `${LETTERS[oIdx]}.`
-                          )}
-                        </span>
-                        <span className="flex-1 text-sm font-bold sm:text-base">{opt}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                  <div className="mx-auto max-w-md space-y-2.5">
+                    {(q.options || []).map((opt, oIdx) => {
+                      const isSelected = picked === oIdx;
+                      const isRightOpt = oIdx === q.correctIndex;
+                      let pillBg = '#5b3256';
+                      if (hasPicked) {
+                        if (isRightOpt) pillBg = '#15803d';
+                        else if (isSelected) pillBg = '#be123c';
+                        else pillBg = '#7b5a78';
+                      }
 
-                {/* Immediate Explanation Box after selecting */}
-                {hasPicked && (
+                      return (
+                        <motion.button
+                          key={oIdx}
+                          type="button"
+                          disabled={hasPicked}
+                          onClick={() => handlePick(oIdx)}
+                          initial={{ opacity: 0, x: -18 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ ...POP, delay: oIdx * 0.06 }}
+                          whileHover={hasPicked ? undefined : { scale: 1.02 }}
+                          whileTap={hasPicked ? undefined : { scale: 0.98 }}
+                          className="flex w-full items-center gap-3 rounded-full px-3 py-2 text-left text-white shadow-md cursor-pointer"
+                          style={{ backgroundColor: pillBg }}
+                        >
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-sm font-black text-[#4a2559] shadow-xs">
+                            {hasPicked && isRightOpt ? (
+                              <Check className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                            ) : (
+                              `${LETTERS[oIdx]}.`
+                            )}
+                          </span>
+                          <span className="flex-1 text-sm font-bold">{opt}</span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Right-Side Corner Explanation Panel */}
+              <aside aria-live="polite" className="lg:pt-2">
+                {hasPicked ? (
                   <motion.div
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={`mx-auto max-w-md rounded-2xl border p-4 text-xs shadow-md ${
+                    initial={{ opacity: 0, x: 24, scale: 0.96 }}
+                    animate={{ opacity: 1, x: 0, scale: 1 }}
+                    transition={POP}
+                    className={`rounded-2xl border p-4 text-xs shadow-xl backdrop-blur-md ${
                       isCorrect
                         ? 'border-emerald-300 bg-emerald-50/95 text-emerald-950'
                         : 'border-rose-300 bg-rose-50/95 text-rose-950'
                     }`}
                   >
-                    <p className="font-extrabold uppercase tracking-wider">
+                    <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider">
                       {isCorrect ? 'Correct!' : `Incorrect — Answer is ${LETTERS[q.correctIndex]}`}
                     </p>
-                    <p className="mt-1 leading-relaxed font-medium">
+                    <p className="mt-2 text-xs leading-relaxed font-medium">
                       <span className="font-extrabold">Explanation: </span>
                       {q.explanation || 'Review the corresponding unit notes and theorist references.'}
                     </p>
                   </motion.div>
+                ) : (
+                  <div className="hidden rounded-2xl border border-white/60 bg-white/45 p-4 text-xs font-semibold text-[#4a2559] backdrop-blur-xs lg:block">
+                    <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#5b3256]">
+                      Explanation Panel
+                    </p>
+                    <p className="mt-1.5 text-xs text-[#4a2559]/80">
+                      Select an option on the left to view the instant answer &amp; explanation here.
+                    </p>
+                  </div>
                 )}
+              </aside>
+            </div>
 
-                {/* Navigation */}
-                <div className="mx-auto flex max-w-md items-center justify-between pt-1">
-                  <button
-                    type="button"
-                    disabled={index === 0}
-                    onClick={() => setIndex(Math.max(0, index - 1))}
-                    className="inline-flex items-center gap-1 rounded-full bg-white/80 px-4 py-2 text-xs font-extrabold text-[#4a2559] shadow disabled:opacity-40 cursor-pointer"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    <span>Back</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!hasPicked}
-                    onClick={handleNext}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#4a2549] px-5 py-2 text-xs font-extrabold text-white shadow disabled:opacity-40 cursor-pointer"
-                  >
-                    <span>{index < questions.length - 1 ? 'Next Question' : 'Finish & View Score'}</span>
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-          )}
-        </div>
+            {/* Bottom Navigation */}
+            <div className="relative z-10 mx-auto flex w-full max-w-md items-center justify-between pt-2">
+              <button
+                type="button"
+                disabled={index === 0}
+                onClick={() => setIndex(Math.max(0, index - 1))}
+                className="inline-flex items-center gap-1 rounded-full bg-white/85 px-4 py-2 text-xs font-extrabold text-[#4a2559] shadow disabled:opacity-40 cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Back</span>
+              </button>
+              <button
+                type="button"
+                disabled={!hasPicked}
+                onClick={handleNext}
+                className="inline-flex items-center gap-1 rounded-full bg-[#4a2549] px-5 py-2 text-xs font-extrabold text-white shadow disabled:opacity-40 cursor-pointer"
+              >
+                <span>{index < questions.length - 1 ? 'Next Question' : 'Finish & View Score'}</span>
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </dialog>
   );

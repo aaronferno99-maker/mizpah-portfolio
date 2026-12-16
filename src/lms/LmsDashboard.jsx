@@ -325,10 +325,20 @@ export default function LmsDashboard({
     goTo({ open: item.id });
   };
 
-  const handleSetQuizLayout = (quizId, examLayout) => {
+  const handleSetQuizLayout = (quizId, nextLayout) => {
+    const layout = typeof nextLayout === 'boolean' ? (nextLayout ? 'exam' : 'simple') : nextLayout;
     onUpdateState((prev) => ({
       ...prev,
-      contents: prev.contents.map((c) => (c.id === quizId ? { ...c, examLayout } : c)),
+      contents: prev.contents.map((c) =>
+        c.id === quizId
+          ? {
+              ...c,
+              quizLayout: layout,
+              examLayout: layout === 'exam' || layout === 'hundred',
+              daily: layout === 'twenty',
+            }
+          : c
+      ),
     }));
   };
 
@@ -791,17 +801,6 @@ export default function LmsDashboard({
               </search>
 
               <div className="relative order-2 flex items-center gap-2.5 sm:order-3">
-                {isInstructor && onOpenPortfolioEditor && (
-                  <button
-                    type="button"
-                    onClick={onOpenPortfolioEditor}
-                    className="clay-pill-purple inline-flex h-11 items-center gap-1.5 px-3.5 text-xs font-extrabold cursor-pointer"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Edit Portfolio</span>
-                  </button>
-                )}
-
                 <button
                   type="button"
                   onClick={() => setNotifOpen((o) => !o)}
@@ -869,17 +868,30 @@ export default function LmsDashboard({
                   }
                 />
 
-                {/* Admin-Only Full Quiz Access Control & 3-Hour Temporary PDF Converter */}
+                {/* Admin-Only Portfolio Shortcut, Student Scores & Full Quiz Access Control & 3-Hour Temporary PDF Converter */}
                 {isInstructor && (
                   <>
+                    {onOpenPortfolioEditor && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={onOpenPortfolioEditor}
+                          className="clay-pill-purple inline-flex h-11 items-center gap-2 px-5 text-xs font-extrabold shadow-sm cursor-pointer"
+                        >
+                          <Edit3 className="h-4 w-4" aria-hidden="true" />
+                          <span>Edit Portfolio</span>
+                        </button>
+                      </div>
+                    )}
+
                     <section aria-labelledby="full-quiz-access-heading" className="clay-card p-5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h3 id="full-quiz-access-heading" className="text-base font-extrabold text-indigo-950">
-                            Full Quiz Access Control (100 / 150 Marks)
+                            Student Scores &amp; Full Quiz Access Control (100 / 150 Marks)
                           </h3>
                           <p className="text-xs text-slate-600">
-                            Students unlock Full Quizzes after completing a Weekly Quiz, or you can manually Allow / Block each student below.
+                            View scores secured by each student and manage Full Quiz access.
                           </p>
                         </div>
                       </div>
@@ -890,14 +902,28 @@ export default function LmsDashboard({
                           {lmsState.students.map((s) => {
                             const emailKey = (s.email || '').toLowerCase();
                             const mode = (lmsState.fullQuizAccessMap || {})[emailKey] || 'auto';
+                            const takenCount = Object.keys(s.quizResults || {}).length;
                             return (
                               <li
                                 key={s.id || emailKey}
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-100 bg-white p-3 text-xs"
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-100 bg-white p-3.5 text-xs shadow-2xs"
                               >
-                                <div className="min-w-0">
+                                <div className="min-w-0 space-y-1">
                                   <p className="truncate font-extrabold text-indigo-950">{s.name}</p>
                                   <p className="truncate text-[11px] text-slate-500">{s.email}</p>
+                                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                                      Avg Score: {s.avgScore ?? 0}%
+                                    </span>
+                                    <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-extrabold text-violet-800">
+                                      Quizzes Taken: {takenCount}
+                                    </span>
+                                    {s.preTestBaseline && (
+                                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                                        Pre-Test: {s.preTestBaseline.scoreOutOf150}/150
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                                 <select
                                   aria-label={`Full quiz access for ${s.name}`}

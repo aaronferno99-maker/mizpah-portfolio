@@ -1,8 +1,8 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { Check, Lightbulb, RotateCw, Sparkles, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
-const POP = { type: 'spring', stiffness: 420, damping: 18 };
+const POP = { type: 'spring', stiffness: 420, damping: 16 };
 
 /** Pick up to three other keywords from the deck as wrong answers, stable for a card. */
 export function buildChoices(card, cards) {
@@ -24,195 +24,164 @@ export function buildChoices(card, cards) {
   return picks;
 }
 
+function Sticker({ className, children, delay, from }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      aria-hidden="true"
+      className={className}
+      initial={reduce ? false : { opacity: 0, scale: 0.2, rotate: from }}
+      animate={{ opacity: 1, scale: 1, rotate: 0 }}
+      transition={{ ...POP, delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 /**
- * Landscape "It's Flashcard" card with 3D flip-back explanation & Exam Tip on wrong answer.
+ * A retro "It's Flashcard" card: yellow grid paper, pink title banner,
+ * a white question panel and chunky answer buttons with hard shadows.
+ * Each card builds itself in, like an animated story slide.
  */
-export default function QuizTimeCard({
-  card,
-  choices,
-  picked,
-  flipped = false,
-  onToggleFlip,
-  onPick,
-  points,
-  footer,
-}) {
+export default function QuizTimeCard({ card, choices, picked, onPick, points, footer }) {
   const reduce = useReducedMotion();
   const answered = picked != null;
   const hasChoices = choices.length >= 2;
-  const isWrong = answered && picked !== card.keyword;
-  const examTip =
-    card.examTip && card.examTip.trim()
-      ? card.examTip.trim()
-      : `Link "${card.keyword}" with its primary theorist, publication year, and key UGC-NET passage clues.`;
+  const from = (props) => (reduce ? false : props);
 
   return (
-    <div className="w-full" style={{ perspective: '1600px' }}>
+    <div className="qt-card">
+      <div className="qt-grid" aria-hidden="true" />
+
+      <Sticker className="qt-star" delay={0.15} from={-120}>
+        <svg viewBox="0 0 100 100">
+          <path d="M50 2l9 26 24-14-8 27 25 9-25 9 8 27-24-14-9 26-9-26-24 14 8-27-25-9 25-9-8-27 24 14z" />
+        </svg>
+      </Sticker>
+      <Sticker className="qt-splat" delay={0.35} from={90}>
+        <svg viewBox="0 0 100 100">
+          <path d="M50 8c6 14 14 4 18 18s16 2 14 18-4 14 8 22-12 12-16 22-14-4-22 4-12-10-24-6 0-16-12-22 10-12 2-24 14-6 14-18 12 0 18-14z" />
+        </svg>
+      </Sticker>
+      <Sticker className="qt-squiggle" delay={0.45} from={-60}>
+        <svg viewBox="0 0 60 100" fill="none">
+          <path d="M30 4c-22 10 22 18 0 30s22 18 0 30 22 18 0 32" />
+        </svg>
+      </Sticker>
+
+      <div className="qt-head">
+        <motion.span
+          className="qt-tag"
+          initial={from({ opacity: 0, y: -14, scale: 0.6 })}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ ...POP, delay: 0.5 }}
+        >
+          It&rsquo;s
+        </motion.span>
+        <motion.h3
+          className="qt-banner"
+          initial={from({ opacity: 0, scaleX: 0.3, scaleY: 0.6 })}
+          animate={{ opacity: 1, scaleX: 1, scaleY: 1 }}
+          transition={POP}
+        >
+          Flashcard
+        </motion.h3>
+      </div>
+
       <motion.div
-        animate={{ rotateY: flipped ? 180 : 0 }}
-        transition={reduce ? { duration: 0 } : { duration: 0.55, type: 'spring', stiffness: 220, damping: 22 }}
-        style={{ transformStyle: 'preserve-3d' }}
-        className="relative w-full"
+        className="qt-panel"
+        initial={from({ opacity: 0, y: 24 })}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, delay: 0.1, ease: 'easeOut' }}
       >
-        {/* FRONT FACE (Landscape 2-column layout: Question on left, Options on right) */}
-        <div
-          className="qt-card w-full"
-          style={{
-            backfaceVisibility: 'hidden',
-            WebkitBackfaceVisibility: 'hidden',
-            padding: '1.5rem 1.75rem',
-          }}
+        <motion.div
+          className="qt-record"
+          aria-hidden="true"
+          initial={from({ x: 80, rotate: -360, opacity: 0 })}
+          animate={{ x: 0, rotate: 0, opacity: 1 }}
+          transition={{ duration: 0.7, delay: 0.3, ease: 'easeOut' }}
         >
-          <div className="qt-grid" aria-hidden="true" />
+          <span />
+        </motion.div>
 
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-3">
-            <div className="flex items-center gap-2">
-              <span className="qt-tag">It&rsquo;s</span>
-              <h3 className="qt-banner text-lg! sm:text-xl!">Flashcard</h3>
-            </div>
-            <span className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-extrabold text-indigo-950 border border-indigo-950/20">
-              {footer}
-            </span>
-          </div>
-
-          <div className="qt-panel relative z-10 grid gap-5 md:grid-cols-12 md:items-center">
-            {/* Left: Question */}
-            <div className="md:col-span-6 space-y-3">
-              <p className="qt-question text-base! sm:text-lg! leading-relaxed!">
-                {hasChoices ? (
-                  <>
-                    Which term means:{' '}
-                    <span className="qt-def">&ldquo;{card.definition || 'No meaning added yet.'}&rdquo;</span>
-                  </>
-                ) : (
-                  <>
-                    What does <strong>{card.keyword}</strong> mean?
-                  </>
-                )}
-              </p>
-
-              {answered && !isWrong && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.92 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={POP}
-                  className="rounded-2xl border-2 border-emerald-600 bg-emerald-50 p-3 text-xs font-extrabold text-emerald-900"
-                >
-                  Correct! &ldquo;{card.keyword}&rdquo; — {examTip}
-                </motion.div>
-              )}
-
-              {onToggleFlip && (
-                <button
-                  type="button"
-                  onClick={onToggleFlip}
-                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1a1a1a] bg-amber-100 px-3.5 py-1.5 text-xs font-extrabold text-[#1a1a1a] hover:bg-amber-200 cursor-pointer"
-                >
-                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Flip for Explanation &amp; Exam Tip</span>
-                </button>
-              )}
-            </div>
-
-            {/* Right: Options */}
-            <div className="md:col-span-6">
-              {hasChoices ? (
-                <ul className="qt-options">
-                  {choices.map((choice, idx) => {
-                    const isRight = choice === card.keyword;
-                    const state = !answered ? '' : isRight ? 'is-right' : choice === picked ? 'is-wrong' : 'is-dim';
-                    return (
-                      <li key={choice}>
-                        <motion.button
-                          type="button"
-                          className={`qt-option ${state}`}
-                          disabled={answered}
-                          onClick={() => onPick(choice)}
-                          whileTap={answered ? undefined : { x: 2, y: 2 }}
-                          animate={state === 'is-wrong' && !reduce ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
-                          transition={{ duration: 0.35 }}
-                        >
-                          <span>
-                            {LETTERS[idx]}) {choice}
-                          </span>
-                          {state === 'is-right' && <Check className="h-4 w-4 shrink-0" aria-label="Correct" />}
-                          {state === 'is-wrong' && <X className="h-4 w-4 shrink-0" aria-label="Incorrect" />}
-                        </motion.button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <div className="rounded-2xl border-2 border-[#1a1a1a] bg-amber-50 p-4 text-sm font-bold text-[#1a1a1a]">
-                  {card.definition || 'No meaning added yet.'}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* BACK FACE (Flipped Explanation + Exam Tip on Wrong Answer) */}
-        <div
-          className="qt-card absolute inset-0 w-full overflow-y-auto"
-          style={{
-            backfaceVisibility: 'hidden',
-            WebkitBackfaceVisibility: 'hidden',
-            transform: 'rotateY(180deg)',
-            padding: '1.5rem 1.75rem',
-          }}
+        <motion.p
+          className="qt-question"
+          initial={from({ opacity: 0, y: 8 })}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.2 }}
         >
-          <div className="qt-grid" aria-hidden="true" />
+          {hasChoices ? (
+            <>
+              Which term means: <span className="qt-def">&ldquo;{card.definition || 'No meaning added yet.'}&rdquo;</span>
+            </>
+          ) : (
+            <>What does <strong>{card.keyword}</strong> mean?</>
+          )}
+        </motion.p>
 
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-3">
-            <div className="flex items-center gap-2">
-              <span className="qt-tag bg-rose-600! text-white!">Review</span>
-              <h3 className="qt-banner text-lg! sm:text-xl!">Explanation &amp; Exam Tip</h3>
-            </div>
-            {onToggleFlip && (
-              <button
-                type="button"
-                onClick={onToggleFlip}
-                className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1a1a1a] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#1a1a1a] hover:bg-amber-100 cursor-pointer"
-              >
-                <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Flip Back to Question</span>
-              </button>
+        {hasChoices && (
+          <ul className="qt-options">
+            {choices.map((choice, idx) => {
+              const isRight = choice === card.keyword;
+              const state = !answered ? '' : isRight ? 'is-right' : choice === picked ? 'is-wrong' : 'is-dim';
+              return (
+                <motion.li
+                  key={choice}
+                  initial={from({ clipPath: 'inset(-4px 100% -12px -4px)', opacity: 0.4 })}
+                  animate={{ clipPath: 'inset(-4px -12px -12px -4px)', opacity: 1 }}
+                  transition={{ duration: 0.35, delay: 0.3 + idx * 0.12, ease: 'easeOut' }}
+                >
+                  <motion.button
+                    type="button"
+                    className={`qt-option ${state}`}
+                    disabled={answered}
+                    onClick={() => onPick(choice)}
+                    whileTap={answered ? undefined : { x: 3, y: 3, boxShadow: '0 0 0 #1a1a1a' }}
+                    animate={state === 'is-wrong' && !reduce ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
+                    transition={{ duration: 0.4 }}
+                  >
+                    <span>
+                      {LETTERS[idx]}) {choice}
+                    </span>
+                    {state === 'is-right' && <Check className="h-4 w-4 shrink-0" aria-label="Correct" />}
+                    {state === 'is-wrong' && <X className="h-4 w-4 shrink-0" aria-label="Not this one" />}
+                  </motion.button>
+                </motion.li>
+              );
+            })}
+          </ul>
+        )}
+
+        {answered && (
+          <motion.div
+            className="qt-answer"
+            initial={from({ opacity: 0, scale: 0.9, y: 8 })}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={POP}
+            aria-live="polite"
+          >
+            {hasChoices ? (
+              <p className="qt-verdict">{picked === card.keyword ? 'Correct!' : `Answer: ${card.keyword}`}</p>
+            ) : (
+              <p className="qt-meaning">{card.definition || 'No meaning added yet.'}</p>
             )}
-          </div>
-
-          <div className="qt-panel relative z-10 grid gap-4 md:grid-cols-12">
-            <div className="md:col-span-7 space-y-2.5">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-rose-700">
-                {isWrong ? `You picked "${picked}" — Correct Answer:` : 'Correct Answer:'}
-              </p>
-              <p className="text-xl font-black text-indigo-950">{card.keyword}</p>
-              <p className="text-sm leading-relaxed text-slate-700">
-                {card.definition || 'Review the primary text and theorist notes.'}
-              </p>
-              {points.length > 0 && (
-                <ul className="qt-points pt-1">
+            {points.length > 0 && (
+              <div className="mt-2">
+                <p className="text-[11px] font-black uppercase tracking-wider text-[#1a1a1a]/80">
+                  Points to be Remembered
+                </p>
+                <ul className="qt-points mt-1">
                   {points.map((p) => (
                     <li key={p}>{p}</li>
                   ))}
                 </ul>
-              )}
-            </div>
-
-            <div className="md:col-span-5 flex flex-col justify-between rounded-2xl border-2 border-[#1a1a1a] bg-amber-100 p-4">
-              <div className="space-y-2">
-                <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-950">
-                  <Lightbulb className="h-4 w-4 text-amber-700" aria-hidden="true" />
-                  Exam Tip
-                </p>
-                <p className="text-xs font-bold leading-relaxed text-indigo-950">{examTip}</p>
               </div>
-              <p className="mt-3 inline-flex items-center gap-1 text-[11px] font-extrabold text-violet-900">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{footer}</span>
-              </p>
-            </div>
-          </div>
-        </div>
+            )}
+          </motion.div>
+        )}
+
+        <p className="qt-footer">{footer}</p>
       </motion.div>
     </div>
   );

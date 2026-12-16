@@ -28,6 +28,11 @@ function buildFlashcard(fields = {}, idx = 0, defaults = {}) {
     work: String(fields.work || fields.book || 'Primary Text').trim(),
     year: String(fields.year || '—').trim(),
     examTip: String(fields.examTip || fields.tip || 'Revise term alongside PYQ applications.').trim(),
+    points: Array.isArray(fields.points)
+      ? fields.points
+      : fields.pointsText
+        ? String(fields.pointsText).split(/[;\n|]/).map((p) => p.trim()).filter(Boolean)
+        : undefined,
     termImage: '',
     definitionImage: '',
   };
@@ -56,6 +61,7 @@ export function parseFlashcardRows(rows, defaults = {}) {
         else if (k === 'work' || k === 'book' || k === 'text' || k === 'title') mapped.work = val;
         else if (k === 'year' || k === 'date') mapped.year = val;
         else if (k === 'tip' || k === 'examtip' || k === 'application') mapped.examTip = val;
+        else if (k === 'points' || k === 'pointstoberemembered' || k === 'remember') mapped.pointsText = val;
       });
       const built = buildFlashcard(mapped, idx, defaults);
       if (built) cards.push(built);
@@ -324,6 +330,44 @@ export function downloadFlashcardSheetsTemplate() {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Flashcards');
   XLSX.writeFile(wb, 'Google_Sheets_Flashcards_Template.xlsx');
+}
+
+export function downloadFlashcardWordTemplate() {
+  const html = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>Flashcards Word Template</title></head>
+<body style="font-family: Calibri, sans-serif; line-height: 1.5;">
+<h1>UGC-NET Flashcards Word Template</h1>
+<p>Fill in cards below using the labels, then save as <strong>.docx</strong> or <strong>.txt</strong> and click <strong>Import Sheets / Docs</strong>.</p>
+<hr />
+<p><strong>Paper:</strong> Paper 2<br/>
+<strong>Topic:</strong> Literary Theory &amp; Postcolonialism<br/>
+<strong>Term:</strong> Strategic Essentialism<br/>
+<strong>Cue:</strong> Provisional political solidarity<br/>
+<strong>Definition:</strong> A tactical solidarity adopted temporarily by marginalized groups while acknowledging internal diversity.<br/>
+<strong>Author:</strong> Gayatri Chakravorty Spivak<br/>
+<strong>Work:</strong> In Other Worlds<br/>
+<strong>Year:</strong> 1987<br/>
+<strong>Tip:</strong> Points to be Remembered — Commonly tested in Assertion-Reason and Postcolonial theory matching.</p>
+<hr />
+<p><strong>Paper:</strong> Paper 1<br/>
+<strong>Topic:</strong> Teaching Aptitude<br/>
+<strong>Term:</strong> Formative Assessment<br/>
+<strong>Cue:</strong> Assessment FOR learning<br/>
+<strong>Definition:</strong> Ongoing feedback during instruction used to diagnose gaps and adapt teaching before final grading.<br/>
+<strong>Author:</strong> Paul Black &amp; Dylan Wiliam<br/>
+<strong>Work:</strong> Inside the Black Box<br/>
+<strong>Year:</strong> 1998<br/>
+<strong>Tip:</strong> Points to be Remembered — Contrast with Summative Evaluation (assessment OF learning).</p>
+</body></html>`;
+  const blob = new Blob([html], { type: 'application/msword;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'Flashcards_Template.doc';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(link.href);
 }
 
 export function downloadFlashcardDocsTemplate() {

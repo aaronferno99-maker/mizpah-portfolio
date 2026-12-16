@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import { Eye, EyeOff, FileSpreadsheet, Plus, Send, Trash2 } from 'lucide-react';
+import { Download, Eye, EyeOff, FileSpreadsheet, Plus, Send, Trash2 } from 'lucide-react';
 import PlacementSelect from './PlacementSelect';
 import { cardPoints } from './FlashcardDeck';
-import { parseFlashcardsFromFile } from './flashcardImportParser';
+import {
+  downloadFlashcardSheetsTemplate,
+  downloadFlashcardWordTemplate,
+  parseFlashcardsFromFile,
+} from './flashcardImportParser';
 import { isPublished, placementFields } from './syllabus';
 
 /** A text box that saves when you leave it, so typing stays smooth. */
@@ -79,10 +83,26 @@ export default function FlashcardManager({ cards, placement, canAdd = true, onAd
         <div className="flex flex-wrap items-center gap-2">
           {canAdd ? (
             <>
+          <button
+            type="button"
+            onClick={downloadFlashcardSheetsTemplate}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-extrabold text-emerald-800 shadow-sm hover:bg-emerald-50 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Excel Template
+          </button>
+          <button
+            type="button"
+            onClick={downloadFlashcardWordTemplate}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-extrabold text-sky-800 shadow-sm hover:bg-sky-50 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Word Template
+          </button>
           <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 text-xs font-extrabold text-indigo-950 shadow-sm hover:bg-violet-50">
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" aria-hidden="true" />
             {busy ? 'Importing…' : 'Import Sheets / Docs'}
-            <input type="file" accept=".xlsx,.xls,.csv,.docx,.txt" onChange={handleImport} className="visually-hidden" />
+            <input type="file" accept=".xlsx,.xls,.csv,.docx,.doc,.txt" onChange={handleImport} className="visually-hidden" />
           </label>
           <button
             type="button"
@@ -177,7 +197,7 @@ export default function FlashcardManager({ cards, placement, canAdd = true, onAd
                 />
                 <SavedField
                   id={`fc-pts-${card.id}`}
-                  label="Bullet points (one per line)"
+                  label="Points to be Remembered (one per line)"
                   value={cardPoints(card).join('\n')}
                   multiline
                   placeholder={'Provides a sense of stability\nShows cause and effect'}
