@@ -40,28 +40,43 @@ export const PAPER1_TOPICS = PAPER1.units.map((u) => ({
 
 export const OTHER_TOPIC = { id: 'other', label: 'Other quizzes', short: 'Other' };
 
-/** The folders inside a topic: subtopics for Paper 1 & Paper 2 Units V–X, genres for literatures. */
-export function foldersOf(topicId) {
+export function customTopicsForPaper(paper, customFolders = []) {
+  return (customFolders || [])
+    .filter((cf) => cf.isMainTopic && cf.paper === paper)
+    .map((cf) => ({ id: cf.id, label: cf.name, short: cf.name, paper: cf.paper }));
+}
+
+/** The folders inside a topic: subtopics for Paper 1 & Paper 2 Units V–X, genres for literatures, plus custom folders. */
+export function foldersOf(topicId, customFolders = []) {
+  const customSubs = (customFolders || [])
+    .filter((cf) => !cf.isMainTopic && cf.topicId === topicId)
+    .map((cf) => ({ id: cf.name, label: cf.name }));
+  const customMain = (customFolders || []).find((cf) => cf.isMainTopic && cf.id === topicId);
+  if (customMain) {
+    return customSubs.length ? customSubs : [{ id: 'General', label: 'General' }];
+  }
   const p1 = PAPER1_TOPICS.find((p) => p.id === topicId);
   if (p1) {
     const unit = getUnit(p1.unitId);
-    return (unit?.subtopics || []).map((sub) => ({ id: sub, label: sub }));
+    return [...(unit?.subtopics || []).map((sub) => ({ id: sub, label: sub })), ...customSubs];
   }
   const core = CORE_TOPICS.find((c) => c.id === topicId);
   if (core) {
     const unit = getUnit(core.unitId);
-    return (unit?.subtopics || []).map((sub) => ({ id: sub, label: sub }));
+    return [...(unit?.subtopics || []).map((sub) => ({ id: sub, label: sub })), ...customSubs];
   }
-  if (topicId === 'other') return [];
-  return GENRES;
+  if (topicId === 'other') return customSubs;
+  return [...GENRES, ...customSubs];
 }
 
-export function topicInfo(topicId) {
+export function topicInfo(topicId, customFolders = []) {
+  const customMain = (customFolders || []).find((cf) => cf.isMainTopic && cf.id === topicId);
+  if (customMain) return { id: customMain.id, label: customMain.name, short: customMain.name };
   return [...LIT_TOPICS, ...CORE_TOPICS, ...PAPER1_TOPICS, OTHER_TOPIC].find((t) => t.id === topicId);
 }
 
-export function folderInfo(topicId, folderId) {
-  return foldersOf(topicId).find((f) => f.id === folderId);
+export function folderInfo(topicId, folderId, customFolders = []) {
+  return foldersOf(topicId, customFolders).find((f) => f.id === folderId);
 }
 
 /** Where a quiz lives on the Quizzes page. */

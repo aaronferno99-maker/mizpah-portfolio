@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { PAPERS, getPaper, getUnit, placementFields } from './syllabus';
 import FlipbookViewer, { PAGE_EFFECTS } from './FlipbookViewer';
-import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizFields } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, customTopicsForPaper, foldersOf, quizFields } from './quizTopics';
 import { usePdfPages } from './pdfPages';
 import {
   QUESTION_TYPES,
@@ -83,7 +83,7 @@ function createEmptyQuestion(questionType = 'Direct') {
 
 export const DAILY_QUIZ_SIZE = 20;
 
-export default function LmsUploadModal({ open, initialType = 'quiz', allowedTypes, initialPlacement, initialDaily = false, initialQuizPlace, initialEditQuiz = null, onClose, onPublish }) {
+export default function LmsUploadModal({ open, initialType = 'quiz', allowedTypes, initialPlacement, initialDaily = false, initialQuizPlace, initialEditQuiz = null, customFolders = [], onClose, onPublish }) {
   const dialogRef = useRef(null);
   const [type, setType] = useState(initialType);
   const [paper, setPaper] = useState('Paper 2');
@@ -539,11 +539,14 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                   value={qTopic}
                   onChange={(e) => {
                     setQTopic(e.target.value);
-                    setQFolder(foldersOf(e.target.value)[0]?.id || '');
+                    setQFolder(foldersOf(e.target.value, customFolders)[0]?.id || '');
                   }}
                   className="clay-input"
                 >
-                  {(qTopic.startsWith('p1-') ? PAPER1_TOPICS : [...LIT_TOPICS, ...CORE_TOPICS]).map((t) => (
+                  {(qTopic.startsWith('p1-') || customTopicsForPaper('Paper 1', customFolders).some((c) => c.id === qTopic)
+                    ? [...PAPER1_TOPICS, ...customTopicsForPaper('Paper 1', customFolders)]
+                    : [...LIT_TOPICS, ...CORE_TOPICS, ...customTopicsForPaper('Paper 2', customFolders)]
+                  ).map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.label}
                     </option>
@@ -555,7 +558,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                   {qTopic.startsWith('p1-') || qTopic.startsWith('p2-') ? 'Sub-topic' : 'Genre'}
                 </label>
                 <select id="upload-qfolder" value={qFolder} onChange={(e) => setQFolder(e.target.value)} className="clay-input">
-                  {foldersOf(qTopic).map((f) => (
+                  {foldersOf(qTopic, customFolders).map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.label}
                     </option>

@@ -28,7 +28,7 @@ import QuizPlayerModal from './QuizPlayerModal';
 import { DailyQuizModal, isDailyQuiz } from './DailyQuiz';
 import FiftyMarkQuizModal, { isFiftyMarkQuiz } from './FiftyMarkQuizModal';
 import QuizBrowser from './QuizBrowser';
-import { quizFields, quizPlace } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, quizFields, quizPlace } from './quizTopics';
 import StudyBrowser from './StudyBrowser';
 import { isPublished, placeItem, placementFields } from './syllabus';
 import { compressImage } from '../utils/imageUpload';
@@ -104,6 +104,9 @@ export default function LmsDashboard({
   const [searchQuery, setSearchQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
   const [preTestOpen, setPreTestOpen] = useState(false);
+  const [folderPaper, setFolderPaper] = useState('Paper 2');
+  const [folderTarget, setFolderTarget] = useState('new');
+  const [folderName, setFolderName] = useState('');
   const [uploadModal, setUploadModal] = useState({ open: false, type: 'quiz', placement: null, allowedTypes: null, editQuiz: null });
   const [photo, setPhoto] = useState(() => {
     try {
@@ -235,6 +238,32 @@ export default function LmsDashboard({
     onUpdateState((prev) => ({
       ...prev,
       contents: prev.contents.map((c) => (c.id === itemId ? { ...c, ...placementFields(place) } : c)),
+    }));
+  };
+
+  const handleCreateCustomFolder = (e) => {
+    e.preventDefault();
+    const trimmed = folderName.trim();
+    if (!trimmed) return;
+    const isMainTopic = folderTarget === 'new';
+    const newFolder = {
+      id: `cf-${Date.now().toString(36)}`,
+      paper: folderPaper,
+      isMainTopic,
+      topicId: isMainTopic ? '' : folderTarget,
+      name: trimmed,
+    };
+    onUpdateState((prev) => ({
+      ...prev,
+      customFolders: [...(prev.customFolders || []), newFolder],
+    }));
+    setFolderName('');
+  };
+
+  const handleDeleteCustomFolder = (folderId) => {
+    onUpdateState((prev) => ({
+      ...prev,
+      customFolders: (prev.customFolders || []).filter((f) => f.id !== folderId),
     }));
   };
 
@@ -917,6 +946,86 @@ export default function LmsDashboard({
                     </section>
 
                     <AdminPdfConverter />
+
+                    {/* Admin Create Folder (Auto-Synced to Quiz Dropdowns) */}
+                    <section aria-labelledby="create-folder-heading" className="clay-card p-5 space-y-3">
+                      <div>
+                        <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-violet-700">
+                          Admin Overview • Auto-Added to Dropdowns
+                        </p>
+                        <h3 id="create-folder-heading" className="text-base font-extrabold text-indigo-950">
+                          Create Folder / Sub-topic
+                        </h3>
+                        <p className="text-xs text-slate-600">
+                          Any folder created here is automatically added to the Paper 1 / Paper 2 quiz dropdowns and Quizzes browser.
+                        </p>
+                      </div>
+
+                      <form onSubmit={handleCreateCustomFolder} className="grid gap-2.5 sm:grid-cols-4">
+                        <select
+                          aria-label="Folder Paper"
+                          value={folderPaper}
+                          onChange={(e) => {
+                            setFolderPaper(e.target.value);
+                            setFolderTarget('new');
+                          }}
+                          className="clay-input min-h-10! py-1.5! text-xs!"
+                        >
+                          <option value="Paper 1">Paper 1</option>
+                          <option value="Paper 2">Paper 2</option>
+                        </select>
+
+                        <select
+                          aria-label="Parent Topic"
+                          value={folderTarget}
+                          onChange={(e) => setFolderTarget(e.target.value)}
+                          className="clay-input min-h-10! py-1.5! text-xs!"
+                        >
+                          <option value="new">Create as New Main Topic</option>
+                          {(folderPaper === 'Paper 1' ? PAPER1_TOPICS : [...LIT_TOPICS, ...CORE_TOPICS]).map((t) => (
+                            <option key={t.id} value={t.id}>
+                              Inside: {t.short || t.label}
+                            </option>
+                          ))}
+                        </select>
+
+                        <input
+                          type="text"
+                          required
+                          value={folderName}
+                          onChange={(e) => setFolderName(e.target.value)}
+                          placeholder="Folder or sub-topic name..."
+                          className="clay-input min-h-10! py-1.5! text-xs!"
+                        />
+
+                        <button type="submit" className="clay-pill-purple px-4 py-2 text-xs font-extrabold cursor-pointer">
+                          + Create Folder
+                        </button>
+                      </form>
+
+                      {(lmsState.customFolders || []).length > 0 && (
+                        <ul className="flex flex-wrap gap-2 pt-1" role="list">
+                          {(lmsState.customFolders || []).map((cf) => (
+                            <li
+                              key={cf.id}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-bold text-indigo-950"
+                            >
+                              <span>
+                                {cf.paper} • {cf.isMainTopic ? 'Topic' : 'Sub-topic'}: {cf.name}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCustomFolder(cf.id)}
+                                aria-label={`Remove folder ${cf.name}`}
+                                className="rounded-full p-0.5 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                              >
+                                <X className="h-3 w-3" aria-hidden="true" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
                   </>
                 )}
 
@@ -1013,6 +1122,7 @@ export default function LmsDashboard({
                 view={view}
                 onChange={(patch) => goTo(patch)}
                 contents={cleanContents}
+                customFolders={lmsState.customFolders || []}
                 isInstructor={isInstructor}
                 currentStudent={currentStudent}
                 canTakeFullQuiz={canTakeFullQuiz}
@@ -1126,6 +1236,7 @@ export default function LmsDashboard({
         initialDaily={Boolean(uploadModal.daily)}
         initialQuizPlace={uploadModal.quizPlace}
         initialEditQuiz={uploadModal.editQuiz}
+        customFolders={lmsState.customFolders || []}
         onClose={() => setUploadModal({ open: false, type: 'quiz', placement: null, allowedTypes: null, daily: false, editQuiz: null })}
         onPublish={handlePublishContent}
       />

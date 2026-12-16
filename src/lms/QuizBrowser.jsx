@@ -1,7 +1,7 @@
 import { ChevronRight, ClipboardCheck, Plus, Trophy } from 'lucide-react';
 import ContentCard from './ContentCard';
 import { isDailyQuiz } from './DailyQuiz';
-import { CORE_TOPICS, LIT_TOPICS, OTHER_TOPIC, PAPER1_TOPICS, folderInfo, foldersOf, quizPlace, topicInfo } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, OTHER_TOPIC, PAPER1_TOPICS, customTopicsForPaper, folderInfo, foldersOf, quizPlace, topicInfo } from './quizTopics';
 
 const TONES = [
   'from-violet-100 to-white border-violet-200',
@@ -56,6 +56,7 @@ export default function QuizBrowser({
   view,
   onChange,
   contents,
+  customFolders = [],
   isInstructor,
   currentStudent,
   canTakeFullQuiz = true,
@@ -80,16 +81,9 @@ export default function QuizBrowser({
   const folder = view.qFolder || '';
   const paperTab = view.qPaper === 'Paper 1' ? 'Paper 1' : 'Paper 2';
   const kind = QUIZ_KINDS.some((k) => k.id === view.qKind) ? view.qKind : 'quizzes';
-  const folders = topic ? foldersOf(topic) : [];
-  const atLeaf = topic && (folder || topic === 'other');
-  const q = searchQuery.trim().toLowerCase();
-
-  const kindFiltered = placed.filter((p) => matchesQuizKind(p.c, kind));
-  const inTopic = (id) => kindFiltered.filter((p) => p.place.topic === id).map((p) => p.c);
-  const inFolder = (t, f) => kindFiltered.filter((p) => p.place.topic === t && (t === 'other' || p.place.folder === f)).map((p) => p.c);
-  const inFolderAllKinds = (t, f) => placed.filter((p) => p.place.topic === t && (t === 'other' || p.place.folder === f)).map((p) => p.c);
-
-  const paper2Topics = [...LIT_TOPICS, ...CORE_TOPICS];
+  const paper1Topics = [...PAPER1_TOPICS, ...customTopicsForPaper('Paper 1', customFolders)];
+  const paper2Topics = [...LIT_TOPICS, ...CORE_TOPICS, ...customTopicsForPaper('Paper 2', customFolders)];
+  const folders = topic ? foldersOf(topic, customFolders) : [];
   const showPaper1 = paperTab === 'Paper 1';
   const showPaper2 = paperTab === 'Paper 2';
 
@@ -98,8 +92,8 @@ export default function QuizBrowser({
     .filter((c) => matchesQuizKind(c, kind))
     .filter((c) => !q || `${c.title} ${c.description || ''}`.toLowerCase().includes(q));
   const kindInfo = QUIZ_KINDS.find((k) => k.id === kind);
-  const tInfo = topicInfo(topic);
-  const fInfo = folderInfo(topic, folder);
+  const tInfo = topicInfo(topic, customFolders);
+  const fInfo = folderInfo(topic, folder, customFolders);
 
   return (
     <section aria-labelledby="quiz-browser-heading" className="min-w-0">
@@ -240,7 +234,7 @@ export default function QuizBrowser({
                 </h3>
               </div>
               <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                {PAPER1_TOPICS.map((t, i) => (
+                {paper1Topics.map((t, i) => (
                   <li key={t.id}>
                     <button
                       type="button"
@@ -366,6 +360,7 @@ export default function QuizBrowser({
                   <ContentCard
                     key={item.id}
                     item={item}
+                    customFolders={customFolders}
                     isInstructor={isInstructor}
                     prevQuiz={currentStudent?.quizResults?.[item.id]}
                     isCompleted={currentStudent?.completedIds?.includes(item.id)}

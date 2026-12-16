@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react';
 import { ClipboardCheck, Edit3, FileText, Lock, Play, Presentation, Trash2, Unlock, Video } from 'lucide-react';
 import PlacementSelect from './PlacementSelect';
-import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizPlace } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, customTopicsForPaper, foldersOf, quizPlace } from './quizTopics';
 
 function badgeFor(type) {
   if (type === 'quiz') return { bg: 'linear-gradient(135deg, #f472b6, #db2777)', icon: ClipboardCheck };
   if (type === 'video') return { bg: 'linear-gradient(135deg, #60a5fa, #2563eb)', icon: Video };
   if (type === 'ppt') return { bg: 'linear-gradient(135deg, #fb923c, #ea580c)', icon: Presentation };
   return { bg: 'linear-gradient(135deg, #a78bfa, #7c3aed)', icon: FileText };
+}
+
+function getPositiveComment(pct) {
+  const n = Number(pct) || 0;
+  if (n >= 85) return 'Best';
+  if (n >= 70) return 'Great';
+  if (n >= 50) return 'Good';
+  return 'Promising';
 }
 
 function openLabel(item, prevQuiz) {
@@ -20,6 +28,7 @@ function openLabel(item, prevQuiz) {
 /** One quiz, material or video in a topic's list. */
 export default function ContentCard({
   item,
+  customFolders = [],
   isInstructor,
   prevQuiz,
   isCompleted,
@@ -37,7 +46,13 @@ export default function ContentCard({
   const Icon = badge.icon;
   const quizMarks = item.quizMarks || (item.daily ? 20 : null);
   const qPlace = item.type === 'quiz' ? quizPlace(item) : null;
-  const allQuizTopics = [...LIT_TOPICS, ...CORE_TOPICS, ...PAPER1_TOPICS];
+  const allQuizTopics = [
+    ...LIT_TOPICS,
+    ...CORE_TOPICS,
+    ...customTopicsForPaper('Paper 2', customFolders),
+    ...PAPER1_TOPICS,
+    ...customTopicsForPaper('Paper 1', customFolders),
+  ];
   const [draftTopic, setDraftTopic] = useState(qPlace?.topic || 'british');
   const [draftFolder, setDraftFolder] = useState(qPlace?.folder || '');
 
@@ -97,8 +112,8 @@ export default function ContentCard({
             </span>
           ) : null}
           {prevQuiz && (
-            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-              Scored {prevQuiz.pct}%
+            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
+              Scored {prevQuiz.pct}% • {getPositiveComment(prevQuiz.pct)}
             </span>
           )}
           {!prevQuiz && isCompleted && (
@@ -138,7 +153,7 @@ export default function ContentCard({
                   value={draftTopic}
                   onChange={(e) => {
                     const nextT = e.target.value;
-                    const nextF = foldersOf(nextT)[0]?.id || '';
+                    const nextF = foldersOf(nextT, customFolders)[0]?.id || '';
                     setDraftTopic(nextT);
                     setDraftFolder(nextF);
                   }}
@@ -161,7 +176,7 @@ export default function ContentCard({
                   onChange={(e) => setDraftFolder(e.target.value)}
                   className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
                 >
-                  {foldersOf(draftTopic).map((f) => (
+                  {foldersOf(draftTopic, customFolders).map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.label}
                     </option>

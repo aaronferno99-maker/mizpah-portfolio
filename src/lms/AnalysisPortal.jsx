@@ -495,6 +495,61 @@ export default function AnalysisPortal({
           </div>
         </div>
       </section>
+
+      {/* D. All Test Result Scores */}
+      <section aria-label="All Test Result Scores" className="clay-card p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-base font-extrabold text-indigo-950">
+              D. All Test Result Scores ({quizResultsList.length})
+            </h4>
+            <p className="text-xs text-slate-600">
+              Complete record of every quiz and test taken with score and positive remark.
+            </p>
+          </div>
+        </div>
+
+        {quizResultsList.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-violet-200 bg-violet-50/40 p-4 text-xs text-slate-600">
+            No tests completed yet. Once you finish a quiz, your score and remark will appear here.
+          </p>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border border-violet-200 bg-white">
+            <table className="w-full min-w-[540px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-violet-200 bg-violet-50/80 font-mono text-[11px] font-extrabold uppercase tracking-wider text-indigo-950">
+                  <th className="px-4 py-2.5">Test Title</th>
+                  <th className="px-4 py-2.5">Subject</th>
+                  <th className="px-4 py-2.5">Date</th>
+                  <th className="px-4 py-2.5">Score</th>
+                  <th className="px-4 py-2.5">Comment</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-violet-100">
+                {quizResultsList.map((r, idx) => {
+                  const pct = Number(r.pct) || 0;
+                  const comment = pct >= 85 ? 'Best' : pct >= 70 ? 'Great' : pct >= 50 ? 'Good' : 'Promising';
+                  return (
+                    <tr key={`${r.itemId || r.title}-${idx}`} className="hover:bg-violet-50/30">
+                      <td className="px-4 py-2.5 font-extrabold text-indigo-950">{r.title}</td>
+                      <td className="px-4 py-2.5 text-slate-600">{r.subject || 'Paper 2'}</td>
+                      <td className="px-4 py-2.5 font-mono text-slate-500">{r.dateIso || '—'}</td>
+                      <td className="px-4 py-2.5 font-mono font-bold text-indigo-950">
+                        {pct}% ({r.correctCount ?? 0}/{r.totalQuestions ?? 20})
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                          {comment}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
