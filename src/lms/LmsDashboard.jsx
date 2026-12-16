@@ -27,7 +27,7 @@ import LmsUploadModal from './LmsUploadModal';
 import QuizPlayerModal from './QuizPlayerModal';
 import { DailyQuizModal, isDailyQuiz } from './DailyQuiz';
 import QuizBrowser from './QuizBrowser';
-import { quizPlace } from './quizTopics';
+import { quizFields, quizPlace } from './quizTopics';
 import StudyBrowser from './StudyBrowser';
 import { isPublished, placeItem, placementFields } from './syllabus';
 import { compressImage } from '../utils/imageUpload';
@@ -35,6 +35,8 @@ import InteractivePptModal from './InteractivePptModal';
 import InteractiveFlipbookModal from './InteractiveFlipbookModal';
 import StudentOverviewLanding from './StudentOverviewLanding';
 import AnalysisPortal from './AnalysisPortal';
+import AdminPdfConverter from './AdminPdfConverter';
+import DiagnosticPreTestModal from './DiagnosticPreTestModal';
 import { computeLevelFromScore, diagnoseStudentSubjects } from './lmsData';
 
 const SAMPLE_IDS = new Set([
@@ -100,7 +102,8 @@ export default function LmsDashboard({
   const activeNav = view.nav;
   const [searchQuery, setSearchQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
-  const [uploadModal, setUploadModal] = useState({ open: false, type: 'quiz', placement: null, allowedTypes: null });
+  const [preTestOpen, setPreTestOpen] = useState(false);
+  const [uploadModal, setUploadModal] = useState({ open: false, type: 'quiz', placement: null, allowedTypes: null, editQuiz: null });
   const [photo, setPhoto] = useState(() => {
     try {
       return localStorage.getItem(PHOTO_KEY(user.email)) || '';
@@ -228,7 +231,92 @@ export default function LmsDashboard({
     }));
   };
 
-  const handleOpenContent = (item) => goTo({ open: item.id });
+  const handleMoveQuizFolder = (quizId, { topic, folder }) => {
+    onUpdateState((prev) => ({
+      ...prev,
+      contents: prev.contents.map((c) =>
+        c.id === quizId ? { ...c, ...quizFields({ topic, folder }) } : c
+      ),
+    }));
+  };
+
+  const handleUpdateTimetable = (nextTimetable) => {
+    onUpdateState((prev) => ({
+      ...prev,
+      timetable: nextTimetable,
+    }));
+  };
+
+  const handleMarkTimetableSeen = (itemId) => {
+    if (isInstructor || !itemId) return;
+    onUpdateState((prev) => {
+      const targetEmail = (currentStudent?.email || user.email).toLowerCase();
+      const existing = prev.students.find((s) => s.email.toLowerCase() === targetEmail);
+      const baseStudent = existing || currentStudent || user;
+      const nextSeen = { ...(baseStudent.timetableSeenAt || {}), [itemId]: new Date().toISOString() };
+      const updated = { ...baseStudent, timetableSeenAt: nextSeen };
+      const nextStudents = existing
+        ? prev.students.map((s) => (s.email.toLowerCase() === targetEmail ? updated : s))
+        : [updated, ...prev.students];
+      return { ...prev, students: nextStudents };
+    });
+  };
+
+  const canTakeFullQuiz = useMemo(() => {
+    if (isInstructor) return true;
+    const emailKey = (currentStudent?.email || user?.email || '').toLowerCase();
+    const override = (lmsState.fullQuizAccessMap || {})[emailKey];
+    if (override === 'allowed') return true;
+    if (override === 'blocked') return false;
+    const completed = new Set(currentStudent?.completedIds || []);
+    return (lmsState.contents || []).some(
+      (c) => c.type === 'quiz' && c.isWeeklyQuiz && completed.has(c.id)
+    );
+  }, [isInstructor, currentStudent, user?.email, lmsState.fullQuizAccessMap, lmsState.contents]);
+
+  const handleSetFullQuizAccess = (studentEmail, mode) => {
+    const key = (studentEmail || '').toLowerCase();
+    if (!key) return;
+    onUpdateState((prev) => ({
+      ...prev,
+      fullQuizAccessMap: {
+        ...(prev.fullQuizAccessMap || {}),
+        [key]: mode,
+      },
+    }));
+  };
+
+  const handleCompletePreTest = (result) => {
+    if (isInstructor) return;
+    const monthKey = new Date().toISOString().slice(0, 7);
+    onUpdateState((prev) => {
+      const targetEmail = (currentStudent?.email || user.email).toLowerCase();
+      const existing = prev.students.find((s) => s.email.toLowerCase() === targetEmail);
+      const baseStudent = existing || currentStudent || user;
+      const updatedStudent = {
+        ...baseStudent,
+        preTestBaseline: result,
+        subjectScores: { ...(baseStudent.subjectScores || {}), ...result.subjectScores },
+        avgScore: baseStudent.avgScore || result.pct,
+        monthlyProgress: {
+          ...(baseStudent.monthlyProgress || {}),
+          [monthKey]: result.pct,
+        },
+      };
+      const nextStudents = existing
+        ? prev.students.map((s) => (s.email.toLowerCase() === targetEmail ? updatedStudent : s))
+        : [updatedStudent, ...prev.students];
+      return { ...prev, students: nextStudents };
+    });
+  };
+
+  const handleOpenContent = (item) => {
+    if (!isInstructor && item?.type === 'quiz' && (item.isFullQuiz || Number(item.quizMarks) >= 100) && !canTakeFullQuiz) {
+      window.alert('Full Quiz Locked: Complete a Weekly Quiz first, or ask your Professor/Admin to grant Full Quiz access.');
+      return;
+    }
+    goTo({ open: item.id });
+  };
 
   const handleSetQuizLayout = (quizId, examLayout) => {
     onUpdateState((prev) => ({
@@ -281,20 +369,29 @@ export default function LmsDashboard({
   };
 
   const handlePublishContent = (newItem) => {
-    const newNotif = {
-      id: `notif-${Date.now()}`,
-      title: `New ${newItem.paper} ${newItem.type.toUpperCase()}`,
-      message: `${user.name} published "${newItem.title}" to Student Portal.`,
-      time: 'Just now',
-      kind: newItem.type,
-      target: { type: 'content', id: newItem.id },
-      unread: true,
-    };
-    onUpdateState((prev) => ({
-      ...prev,
-      contents: [newItem, ...prev.contents],
-      notifications: [newNotif, ...prev.notifications],
-    }));
+    onUpdateState((prev) => {
+      const exists = (prev.contents || []).some((c) => c.id === newItem.id);
+      if (exists) {
+        return {
+          ...prev,
+          contents: prev.contents.map((c) => (c.id === newItem.id ? newItem : c)),
+        };
+      }
+      const newNotif = {
+        id: `notif-${Date.now()}`,
+        title: `New ${newItem.paper} ${newItem.type.toUpperCase()}`,
+        message: `${user.name} published "${newItem.title}" to Student Portal.`,
+        time: 'Just now',
+        kind: newItem.type,
+        target: { type: 'content', id: newItem.id },
+        unread: true,
+      };
+      return {
+        ...prev,
+        contents: [newItem, ...prev.contents],
+        notifications: [newNotif, ...prev.notifications],
+      };
+    });
   };
 
   const handleDeleteContent = (itemId) => {
@@ -371,6 +468,7 @@ export default function LmsDashboard({
             ].slice(0, 100)
           : baseStudent.quizHistory || [];
 
+      const monthKey = new Date().toISOString().slice(0, 7);
       const updatedStudent = {
         ...baseStudent,
         progress: newProgress,
@@ -379,6 +477,10 @@ export default function LmsDashboard({
         levelNumber,
         completedIds: Array.from(completedSet),
         subjectScores: nextSubjectScores,
+        monthlyProgress:
+          quizPct !== null && quizPct !== undefined
+            ? { ...(baseStudent.monthlyProgress || {}), [monthKey]: newAvgScore }
+            : baseStudent.monthlyProgress || {},
         quizHistory: newHistoryEntry,
         quizResults:
           quizPct !== null && quizPct !== undefined
@@ -747,7 +849,69 @@ export default function LmsDashboard({
                   isInstructor={isInstructor}
                   currentStudent={currentStudent}
                   pendingCount={pendingCount}
+                  timetable={lmsState.timetable || []}
+                  contents={cleanContents}
+                  onUpdateTimetable={handleUpdateTimetable}
+                  onOpenContent={handleOpenContent}
+                  onMarkTimetableSeen={handleMarkTimetableSeen}
+                  onNavigateWeeklyTier={(tier) =>
+                    goTo({
+                      nav: 'quizzes',
+                      qKind: tier === '20' ? 'twenty' : tier === '150' ? '150' : '50',
+                    })
+                  }
                 />
+
+                {/* Admin-Only Full Quiz Access Control & 3-Hour Temporary PDF Converter */}
+                {isInstructor && (
+                  <>
+                    <section aria-labelledby="full-quiz-access-heading" className="clay-card p-5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 id="full-quiz-access-heading" className="text-base font-extrabold text-indigo-950">
+                            Full Quiz Access Control (100 / 150 Marks)
+                          </h3>
+                          <p className="text-xs text-slate-600">
+                            Students unlock Full Quizzes after completing a Weekly Quiz, or you can manually Allow / Block each student below.
+                          </p>
+                        </div>
+                      </div>
+                      {lmsState.students.length === 0 ? (
+                        <p className="text-xs text-slate-500">No active students in the roster yet.</p>
+                      ) : (
+                        <ul className="grid gap-2.5 sm:grid-cols-2" role="list">
+                          {lmsState.students.map((s) => {
+                            const emailKey = (s.email || '').toLowerCase();
+                            const mode = (lmsState.fullQuizAccessMap || {})[emailKey] || 'auto';
+                            return (
+                              <li
+                                key={s.id || emailKey}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-100 bg-white p-3 text-xs"
+                              >
+                                <div className="min-w-0">
+                                  <p className="truncate font-extrabold text-indigo-950">{s.name}</p>
+                                  <p className="truncate text-[11px] text-slate-500">{s.email}</p>
+                                </div>
+                                <select
+                                  aria-label={`Full quiz access for ${s.name}`}
+                                  value={mode}
+                                  onChange={(e) => handleSetFullQuizAccess(s.email, e.target.value)}
+                                  className="clay-input min-h-9! w-auto! rounded-full! py-1! text-xs!"
+                                >
+                                  <option value="auto">Auto (After Weekly Quiz)</option>
+                                  <option value="allowed">Allow Full Quiz</option>
+                                  <option value="blocked">Block Full Quiz</option>
+                                </select>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </section>
+
+                    <AdminPdfConverter />
+                  </>
+                )}
 
                 {/* Professor Pending Student Login Approvals Panel */}
                 {isInstructor && (
@@ -830,6 +994,7 @@ export default function LmsDashboard({
                 isInstructor={isInstructor}
                 onSelectStudentId={setSelectedStudentId}
                 onJumpToPractice={(paper) => handleSelectNav('flashcards', paper)}
+                onStartPreTest={() => setPreTestOpen(true)}
               />
             )}
 
@@ -843,9 +1008,22 @@ export default function LmsDashboard({
                 contents={cleanContents}
                 isInstructor={isInstructor}
                 currentStudent={currentStudent}
+                canTakeFullQuiz={canTakeFullQuiz}
                 searchQuery={searchQuery}
                 onOpenContent={handleOpenContent}
                 onDeleteContent={handleDeleteContent}
+                onEditQuiz={(quizItem) =>
+                  setUploadModal({
+                    open: true,
+                    type: 'quiz',
+                    placement: null,
+                    allowedTypes: UPLOAD_TYPES_FOR.quizzes,
+                    daily: Boolean(quizItem.daily),
+                    quizPlace: quizPlace(quizItem),
+                    editQuiz: quizItem,
+                  })
+                }
+                onMoveQuizFolder={handleMoveQuizFolder}
                 onToggleQuizLock={handleToggleQuizLock}
                 onUpdateQuizTimer={handleUpdateQuizTimer}
                 onSetQuizLayout={handleSetQuizLayout}
@@ -857,6 +1035,7 @@ export default function LmsDashboard({
                     allowedTypes: UPLOAD_TYPES_FOR.quizzes,
                     daily: twenty,
                     quizPlace: { topic, folder },
+                    editQuiz: null,
                   })
                 }
               />
@@ -939,8 +1118,15 @@ export default function LmsDashboard({
         allowedTypes={uploadModal.allowedTypes}
         initialDaily={Boolean(uploadModal.daily)}
         initialQuizPlace={uploadModal.quizPlace}
-        onClose={() => setUploadModal({ open: false, type: 'quiz', placement: null, allowedTypes: null, daily: false })}
+        initialEditQuiz={uploadModal.editQuiz}
+        onClose={() => setUploadModal({ open: false, type: 'quiz', placement: null, allowedTypes: null, daily: false, editQuiz: null })}
         onPublish={handlePublishContent}
+      />
+
+      <DiagnosticPreTestModal
+        open={preTestOpen}
+        onClose={() => setPreTestOpen(false)}
+        onCompletePreTest={handleCompletePreTest}
       />
 
       <DailyQuizModal

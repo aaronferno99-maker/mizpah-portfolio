@@ -83,7 +83,7 @@ function createEmptyQuestion(questionType = 'Direct') {
 
 export const DAILY_QUIZ_SIZE = 20;
 
-export default function LmsUploadModal({ open, initialType = 'quiz', allowedTypes, initialPlacement, initialDaily = false, initialQuizPlace, onClose, onPublish }) {
+export default function LmsUploadModal({ open, initialType = 'quiz', allowedTypes, initialPlacement, initialDaily = false, initialQuizPlace, initialEditQuiz = null, onClose, onPublish }) {
   const dialogRef = useRef(null);
   const [type, setType] = useState(initialType);
   const [paper, setPaper] = useState('Paper 2');
@@ -97,6 +97,9 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
   const [timerMinutes, setTimerMinutes] = useState(10);
   const [examLayout, setExamLayout] = useState(true);
   const [daily, setDaily] = useState(false);
+  const [quizMarks, setQuizMarks] = useState('20');
+  const [isWeeklyQuiz, setIsWeeklyQuiz] = useState(false);
+  const [isPreTest, setIsPreTest] = useState(false);
   const [qTopic, setQTopic] = useState('british');
   const [qFolder, setQFolder] = useState('drama');
   const [pageEffect, setPageEffect] = useState('magazine');
@@ -139,11 +142,48 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
 
   useEffect(() => {
     if (!open) return;
+    if (initialEditQuiz) {
+      setType('quiz');
+      setTitle(initialEditQuiz.title || '');
+      setDescription(initialEditQuiz.description || '');
+      setTimerMinutes(initialEditQuiz.timerMinutes || 10);
+      setExamLayout(initialEditQuiz.examLayout !== false);
+      setDaily(Boolean(initialEditQuiz.daily));
+      setQuizMarks(String(initialEditQuiz.quizMarks || (initialEditQuiz.daily ? '20' : '50')));
+      setIsWeeklyQuiz(Boolean(initialEditQuiz.isWeeklyQuiz));
+      setIsPreTest(Boolean(initialEditQuiz.isPreTest));
+      setQTopic(initialEditQuiz.quizTopic || 'british');
+      setQFolder(initialEditQuiz.quizFolder || 'drama');
+      if (Array.isArray(initialEditQuiz.questions) && initialEditQuiz.questions.length > 0) {
+        setQuestions(
+          initialEditQuiz.questions.map((q) => ({
+            ...createEmptyQuestion(q.questionType || 'Direct'),
+            prompt: q.prompt || '',
+            assertion: q.assertion || '',
+            reason: q.reason || '',
+            statement1: q.statement1 || '',
+            statement2: q.statement2 || '',
+            listIText: Array.isArray(q.listI) ? q.listI.join(' | ') : '',
+            listIIText: Array.isArray(q.listII) ? q.listII.join(' | ') : '',
+            itemsText: Array.isArray(q.sequenceItems) ? q.sequenceItems.join(' | ') : '',
+            orderDirection: q.orderDirection || 'Ascending Order',
+            options: Array.isArray(q.options) ? [...q.options] : ['', '', '', ''],
+            correctIndex: q.correctIndex ?? 0,
+            explanation: q.explanation || '',
+            keywords: Array.isArray(q.keywords) ? q.keywords.join(', ') : '',
+          }))
+        );
+      }
+      return;
+    }
     setDaily(Boolean(initialDaily));
+    setQuizMarks(initialDaily ? '20' : '50');
+    setIsWeeklyQuiz(false);
+    setIsPreTest(false);
     if (initialDaily) {
       setTitle((t) => t || `20-Mark Quiz — ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`);
     }
-  }, [open, initialDaily]);
+  }, [open, initialDaily, initialEditQuiz]);
 
   const fillToDailySize = () =>
     setQuestions((prev) =>
@@ -304,7 +344,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
           });
 
     const newItem = {
-      id: `${finalType}-${Date.now()}`,
+      id: initialEditQuiz?.id || `${finalType}-${Date.now()}`,
       type: finalType,
       ...(isQuiz ? quizFields({ topic: qTopic, folder: qFolder }) : placementFields({ paper, unitId, subtopic })),
       title: title.trim(),
@@ -320,15 +360,19 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
           : finalType === 'video'
           ? '20:00'
           : 'Interactive Flipbook'),
-      uploadedBy: 'Mizpah R',
-      createdAt: 'Just now',
+      uploadedBy: initialEditQuiz?.uploadedBy || 'Mizpah R',
+      createdAt: initialEditQuiz?.createdAt || 'Just now',
       ...(isQuiz
         ? {
             timerMinutes: Number(timerMinutes) || 10,
             examLayout: daily ? false : examLayout,
-            ...(daily ? { daily: true, publishedOn: new Date().toISOString() } : {}),
+            quizMarks: Number(quizMarks) || (daily ? 20 : 50),
+            isWeeklyQuiz: Boolean(isWeeklyQuiz),
+            isFullQuiz: Number(quizMarks) >= 100,
+            isPreTest: Boolean(isPreTest),
+            ...(daily ? { daily: true, publishedOn: initialEditQuiz?.publishedOn || new Date().toISOString() } : { daily: false }),
             releaseAt: releaseMode === 'scheduled' && releaseAt ? releaseAt : null,
-            isLocked: false,
+            isLocked: initialEditQuiz?.isLocked || false,
             questions: finalQuestions,
           }
         : {}),
@@ -590,6 +634,27 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
           {(type === 'quiz' || type === 'import') && (
             <div className="clay-card-lavender grid gap-4 p-4 sm:grid-cols-4">
               <div>
+                <label htmlFor="quiz-marks-type" className="mb-1 block text-xs font-extrabold text-indigo-950">
+                  Quiz Marks Type
+                </label>
+                <select
+                  id="quiz-marks-type"
+                  value={quizMarks}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setQuizMarks(val);
+                    if (val === '20') setDaily(true);
+                    else if (daily) setDaily(false);
+                  }}
+                  className="clay-input min-h-10! py-1.5! text-xs!"
+                >
+                  <option value="20">20 Marks</option>
+                  <option value="50">50 Marks</option>
+                  <option value="100">100 Marks (Full Quiz)</option>
+                  <option value="150">150 Marks (Full / Pre-Test)</option>
+                </select>
+              </div>
+              <div>
                 <label htmlFor="quiz-layout" className="mb-1 block text-xs font-extrabold text-indigo-950">
                   Test layout for students
                 </label>
@@ -598,6 +663,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                   value={daily ? 'daily' : examLayout ? 'exam' : 'simple'}
                   onChange={(e) => {
                     setDaily(e.target.value === 'daily');
+                    if (e.target.value === 'daily') setQuizMarks('20');
                     if (e.target.value !== 'daily') setExamLayout(e.target.value === 'exam');
                   }}
                   className="clay-input min-h-10! py-1.5! text-xs!"
@@ -606,6 +672,29 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                   <option value="simple">Simple layout</option>
                   <option value="daily">20-mark quiz (chalkboard, {DAILY_QUIZ_SIZE} questions)</option>
                 </select>
+              </div>
+              <div className="sm:col-span-2 flex flex-wrap items-center gap-4 pt-4">
+                <label className="inline-flex items-center gap-2 text-xs font-extrabold text-indigo-950 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isWeeklyQuiz}
+                    onChange={(e) => setIsWeeklyQuiz(e.target.checked)}
+                    className="h-4 w-4 rounded border-violet-300 text-violet-700"
+                  />
+                  <span>Weekly Quiz (Unlocks Full Quiz)</span>
+                </label>
+                <label className="inline-flex items-center gap-2 text-xs font-extrabold text-indigo-950 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isPreTest}
+                    onChange={(e) => {
+                      setIsPreTest(e.target.checked);
+                      if (e.target.checked) setQuizMarks('150');
+                    }}
+                    className="h-4 w-4 rounded border-violet-300 text-violet-700"
+                  />
+                  <span>150-Mark Diagnostic Pre-Test</span>
+                </label>
               </div>
               {!daily && (
               <div>
@@ -1239,7 +1328,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
               disabled={uploading}
               className="clay-pill-purple px-6 py-2.5 text-sm font-extrabold cursor-pointer"
             >
-              {uploading ? 'Uploading…' : 'Publish to Student Portal'}
+              {uploading ? 'Saving…' : initialEditQuiz ? 'Save Quiz Changes' : 'Publish to Student Portal'}
             </button>
           </div>
           {uploadError && (

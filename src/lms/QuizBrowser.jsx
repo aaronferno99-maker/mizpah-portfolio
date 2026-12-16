@@ -13,9 +13,23 @@ const TONES = [
 ];
 
 export const QUIZ_KINDS = [
-  { id: 'quizzes', label: 'Quizzes', icon: ClipboardCheck, addLabel: 'Add quiz here' },
-  { id: 'twenty', label: '20-mark quizzes', short: '20-mark', icon: Trophy, addLabel: 'Add 20-mark quiz here' },
+  { id: 'quizzes', label: 'All Quizzes', icon: ClipboardCheck, addLabel: 'Add quiz here' },
+  { id: 'twenty', label: '20-mark quizzes', short: '20M', icon: Trophy, addLabel: 'Add 20-mark quiz here' },
+  { id: '50', label: '50 Marks', short: '50M', icon: ClipboardCheck, addLabel: 'Add 50-mark quiz here' },
+  { id: '100', label: '100 Marks', short: '100M', icon: ClipboardCheck, addLabel: 'Add 100-mark quiz here' },
+  { id: '150', label: '150 Marks', short: '150M', icon: Trophy, addLabel: 'Add 150-mark quiz here' },
+  { id: 'weekly', label: 'Weekly Quiz', short: 'Weekly', icon: Trophy, addLabel: 'Add weekly quiz here' },
 ];
+
+function matchesQuizKind(item, kindId) {
+  if (kindId === 'quizzes') return true;
+  if (kindId === 'twenty') return isDailyQuiz(item) || Number(item.quizMarks) === 20;
+  if (kindId === '50') return Number(item.quizMarks) === 50;
+  if (kindId === '100') return Number(item.quizMarks) === 100;
+  if (kindId === '150') return Number(item.quizMarks) === 150;
+  if (kindId === 'weekly') return Boolean(item.isWeeklyQuiz);
+  return true;
+}
 
 function countLine(list) {
   const twenty = list.filter(isDailyQuiz).length;
@@ -34,9 +48,12 @@ export default function QuizBrowser({
   contents,
   isInstructor,
   currentStudent,
+  canTakeFullQuiz = true,
   searchQuery = '',
   onOpenContent,
   onDeleteContent,
+  onEditQuiz,
+  onMoveQuizFolder,
   onToggleQuizLock,
   onUpdateQuizTimer,
   onSetQuizLayout,
@@ -51,7 +68,7 @@ export default function QuizBrowser({
   const placed = quizzes.map((c) => ({ c, place: quizPlace(c) }));
   const topic = view.qTopic || '';
   const folder = view.qFolder || '';
-  const kind = view.qKind === 'twenty' ? 'twenty' : 'quizzes';
+  const kind = QUIZ_KINDS.some((k) => k.id === view.qKind) ? view.qKind : 'quizzes';
   const folders = topic ? foldersOf(topic) : [];
   const atLeaf = topic && (folder || topic === 'other');
   const q = searchQuery.trim().toLowerCase();
@@ -63,7 +80,7 @@ export default function QuizBrowser({
 
   const leafAll = atLeaf ? inFolder(topic, folder) : [];
   const leafItems = leafAll
-    .filter((c) => (kind === 'twenty' ? isDailyQuiz(c) : !isDailyQuiz(c)))
+    .filter((c) => matchesQuizKind(c, kind))
     .filter((c) => !q || `${c.title} ${c.description || ''}`.toLowerCase().includes(q));
   const kindInfo = QUIZ_KINDS.find((k) => k.id === kind);
   const tInfo = topicInfo(topic);
@@ -146,11 +163,11 @@ export default function QuizBrowser({
       {/* The two folders in a genre: Quizzes and 20-mark quizzes */}
       {atLeaf && (
         <div className="mt-4">
-          <div role="tablist" aria-label="Quiz folders" className="grid grid-cols-2 gap-2 sm:inline-grid sm:w-auto">
+          <div role="tablist" aria-label="Quiz folders" className="flex flex-wrap gap-2">
             {QUIZ_KINDS.map((k) => {
               const Icon = k.icon;
               const active = kind === k.id;
-              const n = leafAll.filter((c) => (k.id === 'twenty' ? isDailyQuiz(c) : !isDailyQuiz(c))).length;
+              const n = leafAll.filter((c) => matchesQuizKind(c, k.id)).length;
               return (
                 <button
                   key={k.id}
@@ -192,20 +209,26 @@ export default function QuizBrowser({
 
           {leafItems.length ? (
             <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {leafItems.map((item) => (
-                <ContentCard
-                  key={item.id}
-                  item={item}
-                  isInstructor={isInstructor}
-                  prevQuiz={currentStudent?.quizResults?.[item.id]}
-                  isCompleted={currentStudent?.completedIds?.includes(item.id)}
-                  onOpen={onOpenContent}
-                  onDelete={onDeleteContent}
-                  onToggleLock={onToggleQuizLock}
-                  onUpdateTimer={isDailyQuiz(item) ? undefined : onUpdateQuizTimer}
-                  onSetLayout={isDailyQuiz(item) ? undefined : onSetQuizLayout}
-                />
-              ))}
+              {leafItems.map((item) => {
+                const isFull = Boolean(item.isFullQuiz || Number(item.quizMarks) >= 100);
+                return (
+                  <ContentCard
+                    key={item.id}
+                    item={item}
+                    isInstructor={isInstructor}
+                    prevQuiz={currentStudent?.quizResults?.[item.id]}
+                    isCompleted={currentStudent?.completedIds?.includes(item.id)}
+                    fullQuizLocked={!isInstructor && isFull && !canTakeFullQuiz}
+                    onOpen={onOpenContent}
+                    onDelete={onDeleteContent}
+                    onEdit={onEditQuiz}
+                    onMoveQuizFolder={onMoveQuizFolder}
+                    onToggleLock={onToggleQuizLock}
+                    onUpdateTimer={isDailyQuiz(item) ? undefined : onUpdateQuizTimer}
+                    onSetLayout={isDailyQuiz(item) ? undefined : onSetQuizLayout}
+                  />
+                );
+              })}
             </ul>
           ) : (
             <div className="fc-empty mt-4">

@@ -41,6 +41,15 @@ function getPerformanceTier(avgPct, progressPct) {
   return 'struggling';
 }
 
+const SIX_MONTH_WINDOW = [
+  { key: '2027-01', label: 'Jan 2027' },
+  { key: '2027-02', label: 'Feb 2027' },
+  { key: '2027-03', label: 'Mar 2027' },
+  { key: '2027-04', label: 'Apr 2027' },
+  { key: '2027-05', label: 'May 2027' },
+  { key: '2027-06', label: 'Jun 2027' },
+];
+
 export default function AnalysisPortal({
   currentStudent,
   students = [],
@@ -49,6 +58,7 @@ export default function AnalysisPortal({
   isInstructor,
   onSelectStudentId,
   onJumpToPractice,
+  onStartPreTest,
 }) {
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [lastQuoteText, setLastQuoteText] = useState('');
@@ -176,6 +186,108 @@ export default function AnalysisPortal({
           </div>
         )}
       </div>
+
+      {/* 150-Mark Diagnostic Pre-Test & 6-Month Record (through June 2027) */}
+      <section aria-label="Diagnostic Pre-Test and 6-Month Tracker" className="clay-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-violet-700">
+              150-Mark Diagnostic Baseline &amp; 6-Month Progress (Through June 2027)
+            </p>
+            <h4 className="text-base font-extrabold text-indigo-950">
+              Pre-Test Comparison &amp; Subject Strength Diagnosis
+            </h4>
+          </div>
+          {!isInstructor && onStartPreTest && (
+            <button
+              type="button"
+              onClick={onStartPreTest}
+              className="clay-pill-purple px-4 py-2 text-xs font-extrabold cursor-pointer"
+            >
+              {currentStudent?.preTestBaseline ? 'Retake 150-Mark Pre-Test' : 'Take 150-Mark Pre-Test'}
+            </button>
+          )}
+        </div>
+
+        {currentStudent?.preTestBaseline ? (
+          (() => {
+            const base = currentStudent.preTestBaseline;
+            const currentPct = currentStudent.avgScore || base.pct;
+            const projectedOutOf150 = Math.round((currentPct / 100) * 150);
+            const deltaMarks = projectedOutOf150 - base.scoreOutOf150;
+            const monthlyMap = currentStudent.monthlyProgress || {};
+            const currentMonthKey = new Date().toISOString().slice(0, 7);
+
+            return (
+              <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-2xl border border-violet-200 bg-violet-50/70 p-3.5">
+                    <p className="text-[11px] font-bold uppercase text-violet-800">Pre-Test Baseline</p>
+                    <p className="mt-1 text-2xl font-black text-indigo-950">
+                      {base.scoreOutOf150} / 150
+                    </p>
+                    <p className="text-[11px] text-slate-600">{base.pct}% on {base.dateIso}</p>
+                  </div>
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+                    <p className="text-[11px] font-bold uppercase text-emerald-800">Current Standing</p>
+                    <p className="mt-1 text-2xl font-black text-indigo-950">
+                      {projectedOutOf150} / 150
+                    </p>
+                    <p className={`text-[11px] font-extrabold ${deltaMarks >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                      {deltaMarks >= 0 ? `+${deltaMarks}` : deltaMarks} marks vs Pre-Test
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
+                    <p className="text-[11px] font-bold uppercase text-amber-800">Upper-Hand / Weak</p>
+                    <p className="mt-1 text-xs font-extrabold text-emerald-800">
+                      Upper-hand: {base.strongSubjects?.[0]?.name || 'Building'}
+                    </p>
+                    <p className="mt-0.5 text-xs font-extrabold text-rose-800">
+                      Weak: {base.weakSubjects?.[0]?.name || 'None below 65%'}
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-2 text-xs font-extrabold text-indigo-950">
+                    6-Month Comparison Record (Jan 2027 – June 2027)
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                    {SIX_MONTH_WINDOW.map((m) => {
+                      const val =
+                        monthlyMap[m.key] ??
+                        (m.key <= currentMonthKey ? currentPct : null);
+                      const diff = val !== null ? val - base.pct : null;
+                      return (
+                        <div
+                          key={m.key}
+                          className="rounded-xl border border-violet-100 bg-[#fdf9f6] p-2.5 text-center"
+                        >
+                          <p className="font-mono text-[10px] font-bold text-slate-500">{m.label}</p>
+                          <p className="mt-1 text-base font-black text-indigo-950">
+                            {val !== null ? `${val}%` : '—'}
+                          </p>
+                          {diff !== null && (
+                            <p className={`text-[10px] font-extrabold ${diff >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                              {diff >= 0 ? `+${diff}%` : `${diff}%`} vs Pre
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })()
+        ) : (
+          <p className="rounded-2xl border border-dashed border-violet-300 bg-violet-50/50 p-4 text-xs font-medium text-slate-700">
+            {isInstructor
+              ? 'This student has not completed the 150-mark Diagnostic Pre-Test yet.'
+              : 'Take the 150-mark Diagnostic Pre-Test to identify your weak and upper-hand subjects and start your 6-month progress record through June 2027.'}
+          </p>
+        )}
+      </section>
 
       {/* D. Motivational Quotes */}
       <section aria-label="Motivational Quote" className="clay-card-butter flex flex-wrap items-center justify-between gap-4 p-5">
