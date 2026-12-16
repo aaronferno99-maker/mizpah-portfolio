@@ -138,6 +138,8 @@ export function parseQuestionsFromText(rawText) {
 }
 
 export async function parseQuizFile(file) {
+  // A real question sheet is far smaller; a huge file is a mistake or a trap that freezes the page
+  if (file.size > 5 * 1024 * 1024) throw new Error('This file is larger than 5 MB. Please split it into smaller files.');
   const lower = file.name.toLowerCase();
 
   if (lower.endsWith('.xlsx') || lower.endsWith('.xls') || lower.endsWith('.csv')) {
