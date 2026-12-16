@@ -767,6 +767,8 @@ export default function App() {
       {isProfessor && (view === 'portfolio' || saveStatus !== 'idle' || offerEarlierEdits) && (
         <ClientEditBar
           status={saveStatus}
+          canUndo={sources.some((c) => c.canUndo)}
+          onUndo={() => sources.forEach((c) => { if (c.canUndo) c.undo(); })}
           onRetry={() =>
             sources.forEach((c) => (c.status === 'load-error' ? c.refresh() : c.save()))
           }

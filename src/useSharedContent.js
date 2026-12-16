@@ -25,8 +25,11 @@ export function useSharedContent(key, { defaults, enabled = true, canSave = fals
   const [loaded, setLoaded] = useState(false);
   const [isSavedOnce, setIsSavedOnce] = useState(false);
   const [status, setStatus] = useState('idle'); // idle | saving | saved | error | load-error
+  const [canUndo, setCanUndo] = useState(false);
   const dataRef = useRef(data);
   const savedRef = useRef(null);
+  const undoRef = useRef(null);
+  const undoTimerRef = useRef(null);
   const queueRef = useRef(Promise.resolve(true));
 
   useEffect(() => {
@@ -80,6 +83,7 @@ export function useSharedContent(key, { defaults, enabled = true, canSave = fals
   const save = useCallback(() => {
     queueRef.current = queueRef.current.then(async () => {
       if (!isDirty()) return true;
+      const previousSaved = savedRef.current;
       const json = JSON.stringify(dataRef.current);
       setStatus('saving');
       try {
@@ -87,6 +91,15 @@ export function useSharedContent(key, { defaults, enabled = true, canSave = fals
         savedRef.current = json;
         setIsSavedOnce(true);
         setStatus(isDirty() ? 'saving' : 'saved');
+        if (previousSaved && previousSaved !== json) {
+          undoRef.current = previousSaved;
+          setCanUndo(true);
+          if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+          undoTimerRef.current = setTimeout(() => {
+            setCanUndo(false);
+            undoRef.current = null;
+          }, 6000);
+        }
         return true;
       } catch {
         setStatus('error');
@@ -95,6 +108,16 @@ export function useSharedContent(key, { defaults, enabled = true, canSave = fals
     });
     return queueRef.current;
   }, [isDirty, key]);
+
+  const undo = useCallback(() => {
+    if (!undoRef.current) return;
+    const prev = JSON.parse(undoRef.current);
+    undoRef.current = null;
+    setCanUndo(false);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    dataRef.current = prev;
+    setData(prev);
+  }, []);
 
   useEffect(() => {
     if (!canSave || !loaded) return undefined;
@@ -117,5 +140,5 @@ export function useSharedContent(key, { defaults, enabled = true, canSave = fals
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [canSave, isDirty]);
 
-  return { data, setData, loaded, isSavedOnce, status, save, refresh };
+  return { data, setData, loaded, isSavedOnce, status, save, refresh, canUndo, undo };
 }

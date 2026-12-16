@@ -1,4 +1,4 @@
-import { Check, CircleAlert, LoaderCircle, LogOut, Smartphone } from 'lucide-react';
+import { Check, CircleAlert, LoaderCircle, LogOut, RotateCcw, Smartphone } from 'lucide-react';
 
 const MESSAGES = {
   idle: 'Edit mode is on',
@@ -9,7 +9,7 @@ const MESSAGES = {
 };
 
 /** Shown only to the signed-in client. */
-export default function ClientEditBar({ status, onRetry, onSignOut, onAddDevice, earlierEdits, onUseEarlier, onSkipEarlier }) {
+export default function ClientEditBar({ status, onRetry, onUndo, canUndo = false, onSignOut, onAddDevice, earlierEdits, onUseEarlier, onSkipEarlier }) {
   const failed = status === 'error' || status === 'load-error';
   const Icon = failed ? CircleAlert : status === 'saving' ? LoaderCircle : Check;
   const button = 'min-h-9 rounded-full px-3.5 text-xs font-bold cursor-pointer';
@@ -44,6 +44,17 @@ export default function ClientEditBar({ status, onRetry, onSignOut, onAddDevice,
           {failed && (
             <button type="button" onClick={onRetry} className={button} style={{ backgroundColor: '#2f74dc', color: '#1a0d00' }}>
               Try again
+            </button>
+          )}
+          {canUndo && onUndo && (
+            <button
+              type="button"
+              onClick={onUndo}
+              className={`${button} inline-flex items-center gap-1.5`}
+              style={{ backgroundColor: '#fbbf24', color: '#1e1b4b' }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Undo
             </button>
           )}
           {onAddDevice && (
