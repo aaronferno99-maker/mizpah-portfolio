@@ -699,6 +699,14 @@ export default function LmsDashboard({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex min-h-11 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-bold text-purple-100 transition-all hover:bg-white/15 hover:text-white cursor-pointer"
+          >
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Sign Out</span>
+          </button>
         </nav>
       </div>
 
@@ -818,16 +826,6 @@ export default function LmsDashboard({
                       {unreadCount}
                     </motion.span>
                   )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="clay-card inline-flex h-11 items-center gap-2 rounded-full! px-3.5 text-xs font-bold text-indigo-950 hover:bg-violet-50 cursor-pointer"
-                >
-                  <LogOut className="h-4 w-4 text-violet-700" aria-hidden="true" />
-                  <span className="sm:hidden">Sign out</span>
-                  <span className="hidden sm:inline">Switch / Sign Out</span>
                 </button>
 
                 <AnimatePresence>
