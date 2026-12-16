@@ -84,6 +84,14 @@ export default function QuizBrowser({
   const paper1Topics = [...PAPER1_TOPICS, ...customTopicsForPaper('Paper 1', customFolders)];
   const paper2Topics = [...LIT_TOPICS, ...CORE_TOPICS, ...customTopicsForPaper('Paper 2', customFolders)];
   const folders = topic ? foldersOf(topic, customFolders) : [];
+  const atLeaf = topic && (folder || topic === 'other');
+  const q = searchQuery.trim().toLowerCase();
+
+  const kindFiltered = placed.filter((p) => matchesQuizKind(p.c, kind));
+  const inTopic = (id) => kindFiltered.filter((p) => p.place.topic === id).map((p) => p.c);
+  const inFolderAllKinds = (t, f) =>
+    placed.filter((p) => p.place.topic === t && (t === 'other' || p.place.folder === f)).map((p) => p.c);
+
   const showPaper1 = paperTab === 'Paper 1';
   const showPaper2 = paperTab === 'Paper 2';
 
