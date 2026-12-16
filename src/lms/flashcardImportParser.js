@@ -235,6 +235,8 @@ export function parseFlashcardsFromText(rawText = '', defaults = {}) {
  */
 export async function parseFlashcardsFromFile(file, defaults = {}) {
   if (!file) throw new Error('Please choose a file first.');
+  // A real question sheet is far smaller; a huge file is a mistake or a trap that freezes the page
+  if (file.size > 5 * 1024 * 1024) throw new Error('This file is larger than 5 MB. Please split it into smaller files.');
   const name = file.name.toLowerCase();
 
   if (name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv') || name.endsWith('.tsv')) {

@@ -186,8 +186,12 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
       if (!title) {
         setTitle(file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' '));
       }
-    } catch {
-      setImportStatus('Could not parse this file. Please try .xlsx, .csv, .docx, or .txt.');
+    } catch (err) {
+      setImportStatus(
+        err?.message?.includes('5 MB')
+          ? err.message
+          : 'Could not parse this file. Please try .xlsx, .csv, .docx, or .txt.'
+      );
     }
   };
 
