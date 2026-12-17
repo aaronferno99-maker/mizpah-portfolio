@@ -44,7 +44,7 @@ export function QuizFlashcardLink({ quiz, flashcards = [], onChange }) {
               onChange(quiz.id, { flashcardLink: next });
             }
           }}
-          className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+          className="clay-input min-h-9! w-full! py-1! text-xs!"
         >
           {LINK_MODES.map((m) => (
             <option key={m.id} value={m.id}>
@@ -169,7 +169,7 @@ function FlashcardLinkPicker({ quiz, initialIds, flashcards, onClose, onSave }) 
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search cards"
-              className="clay-input min-h-9! w-full! rounded-full! py-1! ps-8! text-xs!"
+              className="clay-input min-h-9! w-full! py-1! ps-8! text-xs!"
             />
           </label>
         </div>

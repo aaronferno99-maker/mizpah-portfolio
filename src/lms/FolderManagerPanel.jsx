@@ -23,7 +23,7 @@ function InlineName({ initial = '', placeholder, submitLabel, onSubmit, onCancel
         onKeyDown={(e) => e.key === 'Escape' && onCancel?.()}
         placeholder={placeholder}
         maxLength={80}
-        className="clay-input min-h-10! w-60! rounded-full! py-1.5! text-sm!"
+        className="clay-input min-h-10! w-60! py-1.5! text-sm!"
       />
       <button
         type="submit"
@@ -216,7 +216,7 @@ export default function FolderManagerPanel({ folders, onCreate, onRename, onDele
               id="folder-paper"
               value={paperChoice}
               onChange={(e) => setPaperChoice(e.target.value)}
-              className="clay-input min-h-10! w-full! rounded-full! py-1.5! text-sm!"
+              className="clay-input min-h-10! w-full! py-1.5! text-sm!"
             >
               <option>Paper 1</option>
               <option>Paper 2</option>
@@ -231,7 +231,7 @@ export default function FolderManagerPanel({ folders, onCreate, onRename, onDele
             id="folder-topic"
             value={topic}
             onChange={(e) => setTopicByPaper((prev) => ({ ...prev, [paper]: e.target.value }))}
-            className="clay-input min-h-10! w-full! rounded-full! py-1.5! text-sm!"
+            className="clay-input min-h-10! w-full! py-1.5! text-sm!"
           >
             {topics.map((t) => (
               <option key={t.id} value={t.id}>
@@ -248,7 +248,7 @@ export default function FolderManagerPanel({ folders, onCreate, onRename, onDele
             id="folder-sub"
             value={sub}
             onChange={(e) => setSubByTopic((prev) => ({ ...prev, [topic]: e.target.value }))}
-            className="clay-input min-h-10! w-full! rounded-full! py-1.5! text-sm!"
+            className="clay-input min-h-10! w-full! py-1.5! text-sm!"
           >
             {subs.map((s) => (
               <option key={s.id} value={s.id}>

@@ -6,12 +6,12 @@ import { isDailyQuiz } from './DailyQuiz';
 import { CORE_TOPICS, LIT_TOPICS, MIXED_FOLDERS, MIXED_TOPIC, OTHER_TOPIC, PAPER1_TOPICS, folderInfo, foldersOf, quizPlace, topicInfo } from './quizTopics';
 
 const TONES = [
-  'from-violet-100 to-white border-violet-200',
-  'from-rose-100 to-white border-rose-200',
-  'from-amber-100 to-white border-amber-200',
-  'from-sky-100 to-white border-sky-200',
-  'from-emerald-100 to-white border-emerald-200',
-  'from-fuchsia-100 to-white border-fuchsia-200',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
 ];
 
 export const QUIZ_KINDS = [
@@ -173,7 +173,7 @@ export default function QuizBrowser({
       )}
 
       <div className={`${topic ? 'mt-2' : ''} space-y-4`}>
-        <h2 id="quiz-browser-heading" className="text-2xl font-extrabold text-indigo-950 sm:text-3xl">
+        <h2 id="quiz-browser-heading" className="lms-title text-3xl sm:text-4xl">
           {!topic ? 'Quizzes' : fid ? openFolder.name : atLeaf && fInfo ? `${tInfo?.short} · ${fInfo.label}` : tInfo?.label}
         </h2>
 
@@ -275,7 +275,7 @@ export default function QuizBrowser({
           {showPaper1 && (
             <div>
               <div className="mb-2.5 flex items-center justify-between">
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-violet-800">
+                <h3 className="text-sm font-extrabold text-violet-800">
                   Paper 1 — 10 Units (Teaching &amp; Research Aptitude)
                 </h3>
               </div>
@@ -285,7 +285,7 @@ export default function QuizBrowser({
                     <button
                       type="button"
                       onClick={() => onChange({ qTopic: t.id, qFolder: '' })}
-                      className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[i % TONES.length]}`}
+                      className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-colors cursor-pointer ${TONES[i % TONES.length]}`}
                     >
                       <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">
                         {t.label}
@@ -303,7 +303,7 @@ export default function QuizBrowser({
           {showPaper2 && (
             <div>
               <div className="mb-2.5 flex items-center justify-between">
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-rose-800">
+                <h3 className="text-sm font-extrabold text-rose-800">
                   Paper 2 — English Literature, Theory &amp; Pedagogy
                 </h3>
               </div>
@@ -313,7 +313,7 @@ export default function QuizBrowser({
                     <button
                       type="button"
                       onClick={() => onChange({ qTopic: t.id, qFolder: '' })}
-                      className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[(i + 1) % TONES.length]}`}
+                      className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-colors cursor-pointer ${TONES[(i + 1) % TONES.length]}`}
                     >
                       <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">{t.label}</span>
                       <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inTopic(t.id))}</span>
@@ -327,7 +327,7 @@ export default function QuizBrowser({
           {showMixed && (
             <div>
               <div className="mb-2.5 flex items-center justify-between">
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-emerald-800">
+                <h3 className="text-sm font-extrabold text-emerald-800">
                   Mixed Quiz — Paper 1 &amp; Paper 2 together
                 </h3>
               </div>
@@ -337,7 +337,7 @@ export default function QuizBrowser({
                     <button
                       type="button"
                       onClick={() => onChange({ qTopic: MIXED_TOPIC.id, qFolder: f.id })}
-                      className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[(i + 4) % TONES.length]}`}
+                      className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-colors cursor-pointer ${TONES[(i + 4) % TONES.length]}`}
                     >
                       <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">{f.label}</span>
                       <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inFolder(MIXED_TOPIC.id, f.id))}</span>
@@ -350,7 +350,7 @@ export default function QuizBrowser({
 
           {!showMixed && inTopic('other').length > 0 && (
             <div>
-              <h3 className="mb-2.5 text-sm font-extrabold uppercase tracking-wider text-slate-600">
+              <h3 className="mb-2.5 text-sm font-extrabold text-slate-600">
                 Other Quizzes
               </h3>
               <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -358,7 +358,7 @@ export default function QuizBrowser({
                   <button
                     type="button"
                     onClick={() => onChange({ qTopic: OTHER_TOPIC.id, qFolder: '' })}
-                    className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[1]}`}
+                    className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-colors cursor-pointer ${TONES[1]}`}
                   >
                     <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">{OTHER_TOPIC.label}</span>
                     <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inTopic(OTHER_TOPIC.id))}</span>
@@ -378,7 +378,7 @@ export default function QuizBrowser({
               <button
                 type="button"
                 onClick={() => onChange({ qFolder: f.id, qKind: kind })}
-                className={`flex h-full min-h-20 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[i % TONES.length]}`}
+                className={`flex h-full min-h-20 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-colors cursor-pointer ${TONES[i % TONES.length]}`}
               >
                 <span className="text-base font-extrabold leading-snug text-indigo-950">{f.label}</span>
                 <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inFolderAllKinds(topic, f.id))}</span>

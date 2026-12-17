@@ -14,7 +14,7 @@ export default function PlacementSelect({ item, onChange, id, filterPaper = null
         const paper = unitId.startsWith('p1') ? 'Paper 1' : 'Paper 2';
         onChange({ paper, unitId, subtopic });
       }}
-      className={`clay-input min-h-9! rounded-full! py-1! text-xs! ${className}`}
+      className={`clay-input min-h-9! py-1! text-xs! ${className}`}
     >
       {place.unitId === 'other' && <option value="other|">Not sorted yet</option>}
       {visiblePapers.map((paper) =>

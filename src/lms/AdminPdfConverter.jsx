@@ -361,7 +361,7 @@ ${sections
     <section aria-labelledby="pdf-converter-heading" className="clay-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-violet-700">
+          <p className="font-mono text-[11px] font-extrabold text-violet-700">
             Admin Utility • Temporary (Auto-Deletes After 3 Hours, Not Saved to DB)
           </p>
           <h3 id="pdf-converter-heading" className="mt-0.5 text-base font-extrabold text-indigo-950">

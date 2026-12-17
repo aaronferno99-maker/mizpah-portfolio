@@ -3,11 +3,11 @@ import { ChevronRight, Folder, FolderPlus, Pencil, Trash2 } from 'lucide-react';
 import { childFolders, folderPath } from './customFolders';
 
 const TONES = [
-  'from-violet-50 to-white border-violet-200',
-  'from-rose-50 to-white border-rose-200',
-  'from-amber-50 to-white border-amber-200',
-  'from-sky-50 to-white border-sky-200',
-  'from-emerald-50 to-white border-emerald-200',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
 ];
 
 /** The folder trail after the built-in path: › Romantic Poets › Odes */
@@ -48,7 +48,7 @@ function NameForm({ initial = '', label, submitLabel, onSubmit, onCancel }) {
         onKeyDown={(e) => e.key === 'Escape' && onCancel()}
         placeholder="e.g. Romantic Poets"
         maxLength={80}
-        className="clay-input min-h-10! w-56! rounded-full! py-1.5! text-sm!"
+        className="clay-input min-h-10! w-56! py-1.5! text-sm!"
       />
       <button
         type="submit"
@@ -90,7 +90,7 @@ export default function FolderShelf({
   return (
     <section aria-label={title} className="mb-5">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-extrabold uppercase tracking-wider text-violet-800">{title}</h3>
+        <h3 className="text-sm font-extrabold text-violet-800">{title}</h3>
         {canEdit && !adding && (
           <button
             type="button"
@@ -139,7 +139,7 @@ export default function FolderShelf({
                   <button
                     type="button"
                     onClick={() => onOpen(f.id)}
-                    className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-linear-to-br p-3.5 text-start transition-shadow hover:shadow-md cursor-pointer sm:p-5 ${TONES[idx % TONES.length]}`}
+                    className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-linear-to-br p-3.5 text-start transition-colors cursor-pointer sm:p-5 ${TONES[idx % TONES.length]}`}
                   >
                     <span className="flex items-start gap-2 pe-14">
                       <Folder className="mt-0.5 h-4 w-4 shrink-0 text-violet-700" aria-hidden="true" />

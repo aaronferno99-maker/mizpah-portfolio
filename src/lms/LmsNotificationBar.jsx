@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, CheckCheck, Pause, Play, Send, Sparkles, Star, X } from 'lucide-react';
+import { Bell, CheckCheck, Pause, Play, Send, X } from 'lucide-react';
 
 export function LmsNotificationDrawer({
   open,
@@ -27,10 +27,10 @@ export function LmsNotificationDrawer({
     <motion.div
       role="region"
       aria-label="Notifications panel"
-      initial={{ opacity: 0, y: -12, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.97 }}
-      transition={{ duration: 0.22 }}
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
       className="clay-card fixed inset-x-3 top-32 z-50 max-h-[calc(100dvh-9rem)] overflow-y-auto p-4 sm:absolute sm:inset-x-auto sm:right-0 sm:top-14 sm:z-40 sm:max-h-none sm:w-[24rem] sm:overflow-visible sm:p-5"
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-violet-100">
@@ -68,7 +68,7 @@ export function LmsNotificationDrawer({
             type="text"
             value={broadcastText}
             onChange={(e) => setBroadcastText(e.target.value)}
-            placeholder="Post live student alert..."
+            placeholder="Post a notice to students"
             className="clay-input min-h-10! py-1.5! text-xs!"
           />
           <button
@@ -84,15 +84,15 @@ export function LmsNotificationDrawer({
       <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto" role="list">
         <AnimatePresence initial={false}>
           {notifications.length === 0 ? (
-            <li className="py-6 text-center text-xs text-slate-500">All caught up!</li>
+            <li className="py-6 text-center text-xs text-slate-500">You are up to date</li>
           ) : (
             notifications.map((n) => (
               <motion.li
                 key={n.id}
                 layout
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 14 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
                 className={`flex items-start justify-between gap-2 rounded-2xl p-3 text-xs ${
                   n.unread ? 'bg-violet-50 border border-violet-200' : 'bg-slate-50'
                 }`}
@@ -153,67 +153,52 @@ export default function LmsNotificationBar({ notifications, onOpenDrawer, onOpen
 
   return (
     <section
-      aria-label="Live LMS notification bar"
-      className="clay-banner relative flex flex-col gap-3 overflow-hidden px-5 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between"
+      aria-label="Latest notice"
+      className="clay-card relative flex flex-col gap-3 px-5 py-3 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3.5">
-        <motion.div
-          aria-hidden="true"
-          animate={paused ? undefined : { rotate: [-6, 6, -6], scale: [1, 1.07, 1] }}
-          transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-300 shadow-lg"
-        >
-          <Star className="h-6 w-6 fill-amber-500 text-amber-600" />
-        </motion.div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-purple-100">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Live Notification Bar</span>
-            <span>•</span>
-            <span>{current.time}</span>
-          </div>
-
-          <div className="relative mt-0.5 min-h-6 overflow-hidden">
-            <AnimatePresence mode="wait">
-              <motion.button
-                type="button"
-                key={current.id}
-                onClick={() => onOpenItem?.(current)}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28 }}
-                className="block w-full truncate text-start text-sm font-bold text-white hover:underline cursor-pointer"
-              >
-                {current.title}: <span className="font-medium text-purple-50">{current.message}</span>
-              </motion.button>
-            </AnimatePresence>
-          </div>
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--lms-margin)]" aria-hidden="true" />
+        <div className="relative min-h-6 min-w-0 flex-1 overflow-hidden">
+          <AnimatePresence mode="wait">
+            <motion.button
+              type="button"
+              key={current.id}
+              onClick={() => onOpenItem?.(current)}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+              className="block w-full truncate text-start text-sm text-[var(--lms-ink)] hover:underline cursor-pointer"
+            >
+              <span className="font-medium">{current.title}</span>
+              <span className="text-[var(--lms-ink-2)]"> · {current.message}</span>
+              <span className="ms-2 font-mono text-xs text-[var(--lms-ink-3)]">{current.time}</span>
+            </motion.button>
+          </AnimatePresence>
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1">
         {/* WCAG 2.2.2 Pause/Play control for auto-advancing banner */}
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
           aria-label={paused ? 'Play notification ticker' : 'Pause notification ticker'}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30 cursor-pointer"
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--lms-ink-3)] transition-colors hover:bg-[var(--lms-sunken)] cursor-pointer"
         >
           {paused ? (
-            <Play className="h-4 w-4" aria-hidden="true" />
+            <Play className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           ) : (
-            <Pause className="h-4 w-4" aria-hidden="true" />
+            <Pause className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           )}
         </button>
 
         <button
           type="button"
           onClick={onOpenDrawer}
-          className="rounded-full bg-white px-4 py-2 text-xs font-extrabold text-violet-800 shadow-md transition-transform hover:scale-[1.03] cursor-pointer"
+          className="h-8 rounded-lg px-3 text-sm text-[var(--lms-accent)] transition-colors hover:bg-[var(--lms-accent-soft)] cursor-pointer"
         >
-          View All ({notifications.length})
+          All notices <span className="font-mono text-xs tabular-nums">{notifications.length}</span>
         </button>
       </div>
     </section>

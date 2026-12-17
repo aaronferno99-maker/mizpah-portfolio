@@ -254,7 +254,7 @@ export default function FlashcardManager({
                         const nextF = foldersOf(nextT)[0]?.id || '';
                         onUpdate(card.id, { ...quizFields({ topic: nextT, folder: nextF }), folderId: '' });
                       }}
-                      className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+                      className="clay-input min-h-9! w-full! py-1! text-xs!"
                     >
                       {!subjectList.some((s) => s.id === quizPlace(card).topic) && (
                         <option value={quizPlace(card).topic}>Select Subject</option>
@@ -276,7 +276,7 @@ export default function FlashcardManager({
                       onChange={(e) =>
                         onUpdate(card.id, { ...quizFields({ topic: quizPlace(card).topic, folder: e.target.value }), folderId: '' })
                       }
-                      className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+                      className="clay-input min-h-9! w-full! py-1! text-xs!"
                     >
                       {foldersOf(quizPlace(card).topic).map((f) => (
                         <option key={f.id} value={f.id}>

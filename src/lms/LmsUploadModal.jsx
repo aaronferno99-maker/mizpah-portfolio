@@ -473,7 +473,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
       <div className="mx-auto w-full max-w-6xl p-6 sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-violet-700">
+            <p className="text-xs font-extrabold text-violet-700">
               Professor Upload Studio
             </p>
             <h2 id="upload-dialog-title" className="mt-1 text-2xl font-extrabold text-indigo-950">
@@ -972,7 +972,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                         aria-label={`Question ${qIdx + 1} format`}
                         value={q.questionType}
                         onChange={(e) => handleChangeQuestionType(qIdx, e.target.value)}
-                        className="clay-input min-h-8! w-auto! rounded-full! py-1! px-3! text-xs! font-bold!"
+                        className="clay-input min-h-8! w-auto! py-1! px-3! text-xs! font-bold!"
                       >
                         {QUESTION_TYPES.map((qt) => (
                           <option key={qt} value={qt}>
