@@ -151,8 +151,9 @@ export async function parseQuizFile(file) {
         const questionType = normalizeQuestionType(
           row.Format || row.Type || row.format || row.type || 'Direct'
         );
-        const prompt =
-          row.Question || row.question || row.Prompt || row.prompt || Object.values(row)[0];
+        // Only fall back to the first column when the sheet has no Question column, so empty template rows are skipped
+        const promptKey = ['Question', 'question', 'Prompt', 'prompt'].find((k) => k in row);
+        const prompt = promptKey ? row[promptKey] : Object.values(row)[0];
         const partA =
           row['Part A / Assertion / List I / Statement I'] ||
           row.Assertion ||
@@ -183,7 +184,7 @@ export async function parseQuizFile(file) {
           .map((s) => s.trim())
           .filter(Boolean);
 
-        if (!String(prompt).trim()) return null;
+        if (!String(prompt ?? '').trim()) return null;
 
         const extra = {};
         if (questionType === 'Assertion & Reason') {
@@ -230,7 +231,12 @@ export async function parseQuizFile(file) {
   if (lower.endsWith('.docx')) {
     const buffer = await file.arrayBuffer();
     const result = await mammoth.extractRawText({ arrayBuffer: buffer });
-    const questions = parseQuestionsFromText(result.value || '');
+    // Word gives one paragraph per line (blank line between each), so start a new block at every "Q1." / "1." line instead
+    const text = (result.value || '')
+      .split(/\r?\n+/)
+      .map((l) => (/^\s*(Q\s*\d+|\d+)\s*[.):]/i.test(l) ? `\n${l}` : l))
+      .join('\n');
+    const questions = parseQuestionsFromText(text);
     return {
       format: 'Word (.docx)',
       questions,
@@ -245,178 +251,26 @@ export async function parseQuizFile(file) {
   };
 }
 
-export function downloadSampleExcelTemplate() {
-  const sampleRows = [
-    {
-      Format: 'Direct',
-      Question: 'Who coined the term "Ecocriticism" in the 1978 essay "Literature and Ecology"?',
-      'Part A / Assertion / List I / Statement I': '',
-      'Part B / Reason / List II / Statement II': '',
-      'Option A': 'Cheryll Glotfelty',
-      'Option B': 'William Rueckert',
-      'Option C': 'Lawrence Buell',
-      'Option D': 'Greg Garrard',
-      Correct: 'B',
-      Explanation:
-        'William Rueckert coined "ecocriticism" in his 1978 essay "Literature and Ecology: An Experiment in Ecocriticism".',
-      Keywords: 'Ecocriticism, William Rueckert, 1978',
-    },
-    {
-      Format: 'Assertion & Reason',
-      Question: 'Given below are two statements, one labelled as Assertion (A) and the other as Reason (R):',
-      'Part A / Assertion / List I / Statement I':
-        'Spivak cautions against permanent essentialist identity politics while advocating strategic essentialism.',
-      'Part B / Reason / List II / Statement II':
-        'Temporary strategic solidarity allows subaltern collectives to act politically without freezing social categories.',
-      'Option A': 'Both (A) and (R) are true and (R) is the correct explanation of (A).',
-      'Option B': 'Both (A) and (R) are true, but (R) is not the correct explanation of (A).',
-      'Option C': '(A) is true, but (R) is false.',
-      'Option D': '(A) is false, but (R) is true.',
-      Correct: 'A',
-      Explanation:
-        'Both statements accurately capture Gayatri Spivak’s argument: strategic essentialism is strictly tactical solidarity.',
-      Keywords: 'Assertion & Reason, Spivak, Strategic Essentialism',
-    },
-    {
-      Format: 'Match the Following',
-      Question: 'Match List I (Author) with List II (Literary Work):',
-      'Part A / Assertion / List I / Statement I':
-        '(a) Ponneelan | (b) Joe D’Cruz | (c) David Davidar | (d) A. Madhaviah',
-      'Part B / Reason / List II / Statement II':
-        '(i) Clarinda | (ii) Black Soil | (iii) The House of Blue Mangoes | (iv) Ocean Rimmed World',
-      'Option A': '(a)-(ii), (b)-(iv), (c)-(iii), (d)-(i)',
-      'Option B': '(a)-(iv), (b)-(ii), (c)-(i), (d)-(iii)',
-      'Option C': '(a)-(i), (b)-(iii), (c)-(ii), (d)-(iv)',
-      'Option D': '(a)-(iii), (b)-(i), (c)-(iv), (d)-(ii)',
-      Correct: 'A',
-      Explanation:
-        'Ponneelan wrote Black Soil, Joe D’Cruz wrote Ocean Rimmed World, David Davidar wrote The House of Blue Mangoes, and A. Madhaviah wrote Clarinda.',
-      Keywords: 'Match the Following, South Tamil Nadu Fiction',
-    },
-    {
-      Format: 'Chronological Order',
-      Question: 'Arrange the following works in chronological order of publication:',
-      'Part A / Assertion / List I / Statement I':
-        '(i) Clarinda | (ii) Black Soil | (iii) The Location of Culture | (iv) The House of Blue Mangoes',
-      'Part B / Reason / List II / Statement II': 'Earliest to Latest',
-      'Option A': '(i), (ii), (iii), (iv)',
-      'Option B': '(ii), (i), (iv), (iii)',
-      'Option C': '(i), (iii), (ii), (iv)',
-      'Option D': '(iii), (i), (ii), (iv)',
-      Correct: 'A',
-      Explanation:
-        'Clarinda (1915) → Black Soil (1976) → The Location of Culture (1994) → The House of Blue Mangoes (2002).',
-      Keywords: 'Chronological Order, Publication Years',
-    },
-    {
-      Format: 'Ascending / Descending Order',
-      Question: 'Arrange the cognitive levels of Revised Bloom’s Taxonomy in ascending order of complexity:',
-      'Part A / Assertion / List I / Statement I':
-        '(i) Creating | (ii) Remembering | (iii) Analyzing | (iv) Applying',
-      'Part B / Reason / List II / Statement II': 'Ascending Order',
-      'Option A': '(ii), (iv), (iii), (i)',
-      'Option B': '(i), (iii), (iv), (ii)',
-      'Option C': '(ii), (iii), (iv), (i)',
-      'Option D': '(iv), (ii), (iii), (i)',
-      Correct: 'A',
-      Explanation:
-        'In Anderson & Krathwohl (2001), ascending complexity runs: Remembering → Understanding → Applying → Analyzing → Evaluating → Creating.',
-      Keywords: 'Ascending Order, Bloom Taxonomy, Paper 1',
-    },
-    {
-      Format: 'Statement Type',
-      Question: 'Read Statement I and Statement II carefully and select the correct answer:',
-      'Part A / Assertion / List I / Statement I':
-        'In Ex-Post Facto research, the researcher directly manipulates the independent variable.',
-      'Part B / Reason / List II / Statement II':
-        'Simple random sampling gives every member of the target population an equal probability of selection.',
-      'Option A': 'Both Statement I and Statement II are true.',
-      'Option B': 'Both Statement I and Statement II are false.',
-      'Option C': 'Statement I is true, but Statement II is false.',
-      'Option D': 'Statement I is false, but Statement II is true.',
-      Correct: 'D',
-      Explanation:
-        'Statement I is false because Ex-Post Facto studies retrospective causes without manipulation. Statement II is true for simple random sampling.',
-      Keywords: 'Statement Type, Research Methodology, Paper 1',
-    },
-  ];
-  const sheet = XLSX.utils.json_to_sheet(sampleRows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, sheet, 'UGC_NET_6_Formats');
-  XLSX.writeFile(wb, 'UGC_NET_6_Formats_Quiz_Template.xlsx');
+function downloadFile(href, name) {
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
-export function downloadSampleWordTextTemplate() {
-  const sample = [
-    'Q1. [Direct] Who coined the term "Ecocriticism" in 1978?',
-    'A) Cheryll Glotfelty',
-    'B) William Rueckert',
-    'C) Lawrence Buell',
-    'D) Greg Garrard',
-    'Answer: B',
-    'Explanation: William Rueckert coined the term in "Literature and Ecology" (1978).',
-    'Keywords: Direct, Ecocriticism, 1978',
-    '',
-    'Q2. [Assertion & Reason] Given below are two statements:',
-    'Assertion (A): Homi Bhabha’s Third Space destabilizes fixed colonial binaries.',
-    'Reason (R): Cultural meaning is continuously negotiated through hybrid enunciation.',
-    'A) Both (A) and (R) are true and (R) is the correct explanation of (A).',
-    'B) Both (A) and (R) are true, but (R) is not the correct explanation of (A).',
-    'C) (A) is true, but (R) is false.',
-    'D) (A) is false, but (R) is true.',
-    'Answer: A',
-    'Explanation: In The Location of Culture (1994), Bhabha grounds hybridity in the Third Space of enunciation.',
-    'Keywords: Assertion & Reason, Bhabha, Third Space',
-    '',
-    'Q3. [Match the Following] Match List I with List II:',
-    'List I: (a) Ponneelan | (b) Perumal Murugan | (c) Joe D’Cruz | (d) A. Madhaviah',
-    'List II: (i) Clarinda | (ii) Black Soil | (iii) Estuary | (iv) Ocean Rimmed World',
-    'A) (a)-(ii), (b)-(iii), (c)-(iv), (d)-(i)',
-    'B) (a)-(i), (b)-(ii), (c)-(iii), (d)-(iv)',
-    'C) (a)-(iv), (b)-(iii), (c)-(ii), (d)-(i)',
-    'D) (a)-(iii), (b)-(i), (c)-(iv), (d)-(ii)',
-    'Answer: A',
-    'Explanation: Ponneelan (Black Soil), Perumal Murugan (Estuary), Joe D’Cruz (Ocean Rimmed World), A. Madhaviah (Clarinda).',
-    'Keywords: Match the Following, Tamil Regional Literature',
-    '',
-    'Q4. [Chronological Order] Arrange these landmark theoretical essays chronologically:',
-    'Items: (i) Death of the Author | (ii) Can the Subaltern Speak? | (iii) The Location of Culture | (iv) The Ecocriticism Reader',
-    'A) (i), (ii), (iii), (iv)',
-    'B) (ii), (i), (iii), (iv)',
-    'C) (i), (iii), (ii), (iv)',
-    'D) (iv), (iii), (ii), (i)',
-    'Answer: A',
-    'Explanation: Barthes (1967) → Spivak (1988) → Bhabha (1994) → Glotfelty & Fromm (1996).',
-    'Keywords: Chronological Order, Critical Theory',
-    '',
-    'Q5. [Ascending / Descending Order] Arrange Bloom’s Revised Taxonomy levels in descending order:',
-    'Direction: Descending Order',
-    'Items: (i) Creating | (ii) Evaluating | (iii) Analyzing | (iv) Remembering',
-    'A) (i), (ii), (iii), (iv)',
-    'B) (iv), (iii), (ii), (i)',
-    'C) (ii), (i), (iii), (iv)',
-    'D) (i), (iii), (ii), (iv)',
-    'Answer: A',
-    'Explanation: Descending order moves from highest cognitive skill (Creating) down to Evaluating, Analyzing, and Remembering.',
-    'Keywords: Descending Order, Bloom Taxonomy, Paper 1',
-    '',
-    'Q6. [Statement Type] Evaluate Statement I and Statement II:',
-    'Statement I: Qualitative triangulation combines multiple methods to strengthen validity.',
-    'Statement II: Purposive sampling ensures every individual has a strictly equal selection probability.',
-    'A) Both Statement I and Statement II are true.',
-    'B) Both Statement I and Statement II are false.',
-    'C) Statement I is true, but Statement II is false.',
-    'D) Statement I is false, but Statement II is true.',
-    'Answer: C',
-    'Explanation: Triangulation strengthens validity (True), whereas Purposive sampling is non-probability sampling (False).',
-    'Keywords: Statement Type, Research Aptitude, Paper 1',
-  ].join('\n');
+const TEMPLATE_MARKS = [20, 50, 100, 150];
+const templateMarks = (marks) => (TEMPLATE_MARKS.includes(Number(marks)) ? Number(marks) : 50);
 
-  const blob = new Blob([sample], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'UGC_NET_6_Formats_Word_Template.txt';
-  a.click();
-  URL.revokeObjectURL(url);
+/** Excel template with one question row per mark; the first six rows show the six UGC NET formats. */
+export function downloadQuizExcelTemplate(marks) {
+  const m = templateMarks(marks);
+  downloadFile(`${import.meta.env.BASE_URL}templates/Quiz_${m}_Marks_Template.xlsx`, `Quiz_${m}_Marks_Template.xlsx`);
+}
+
+/** Word (.docx) template with one question slot per mark; empty slots are skipped on upload. */
+export function downloadQuizWordTemplate(marks) {
+  const m = templateMarks(marks);
+  downloadFile(`${import.meta.env.BASE_URL}templates/Quiz_${m}_Marks_Template.docx`, `Quiz_${m}_Marks_Template.docx`);
 }

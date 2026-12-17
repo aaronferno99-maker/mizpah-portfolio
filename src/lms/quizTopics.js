@@ -40,6 +40,14 @@ export const PAPER1_TOPICS = PAPER1.units.map((u) => ({
 
 export const OTHER_TOPIC = { id: 'other', label: 'Other quizzes', short: 'Other' };
 
+/** One place for quizzes that cover both papers: Revision and Pre-test. */
+export const MIXED_TOPIC = { id: 'mixed', label: 'Mixed Quiz (Paper 1 + Paper 2)', short: 'Mixed Quiz' };
+export const MIXED_FOLDERS = [
+  { id: 'revision', label: 'Revision' },
+  { id: 'pretest', label: 'Pre-test' },
+];
+export const isMixedQuiz = (item = {}) => item.quizTopic === MIXED_TOPIC.id;
+
 export function customTopicsForPaper(paper, customFolders = []) {
   return (customFolders || [])
     .filter((cf) => cf.isMainTopic && cf.paper === paper)
@@ -66,13 +74,14 @@ export function foldersOf(topicId, customFolders = []) {
     return [...(unit?.subtopics || []).map((sub) => ({ id: sub, label: sub })), ...customSubs];
   }
   if (topicId === 'other') return customSubs;
+  if (topicId === MIXED_TOPIC.id) return [...MIXED_FOLDERS, ...customSubs];
   return [...GENRES, ...customSubs];
 }
 
 export function topicInfo(topicId, customFolders = []) {
   const customMain = (customFolders || []).find((cf) => cf.isMainTopic && cf.id === topicId);
   if (customMain) return { id: customMain.id, label: customMain.name, short: customMain.name };
-  return [...LIT_TOPICS, ...CORE_TOPICS, ...PAPER1_TOPICS, OTHER_TOPIC].find((t) => t.id === topicId);
+  return [...LIT_TOPICS, ...CORE_TOPICS, ...PAPER1_TOPICS, MIXED_TOPIC, OTHER_TOPIC].find((t) => t.id === topicId);
 }
 
 export function folderInfo(topicId, folderId, customFolders = []) {
@@ -106,6 +115,19 @@ export function quizPlace(item = {}) {
 
 /** Fields to store on a quiz for a topic and folder. */
 export function quizFields({ topic, folder }) {
+  if (topic === MIXED_TOPIC.id) {
+    const f = MIXED_FOLDERS.find((m) => m.id === folder);
+    const label = f?.label || folder || MIXED_FOLDERS[0].label;
+    return {
+      paper: 'Paper 1 & 2',
+      unit: undefined,
+      subtopic: '',
+      quizTopic: MIXED_TOPIC.id,
+      quizFolder: folder || MIXED_FOLDERS[0].id,
+      subject: `Mixed Quiz ${label}`,
+      module: ['Paper 1 & 2', 'Mixed Quiz', label].join(' • '),
+    };
+  }
   const p1 = PAPER1_TOPICS.find((p) => p.id === topic);
   if (p1) {
     return {

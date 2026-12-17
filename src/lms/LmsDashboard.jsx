@@ -345,7 +345,7 @@ export default function LmsDashboard({
           ? {
               ...c,
               quizLayout: layout,
-              examLayout: layout === 'exam' || layout === 'hundred',
+              examLayout: layout === 'exam' || layout === 'hundred' || layout === 'onefifty',
               daily: layout === 'twenty',
             }
           : c
