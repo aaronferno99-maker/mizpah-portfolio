@@ -3,7 +3,7 @@ import ContentCard from './ContentCard';
 import FolderShelf, { FolderTrail } from './FolderShelf';
 import { childFolders, findFolder, inFolder as inCustomFolder, inFolderDeep, spotKey } from './customFolders';
 import { isDailyQuiz } from './DailyQuiz';
-import { CORE_TOPICS, LIT_TOPICS, OTHER_TOPIC, PAPER1_TOPICS, folderInfo, foldersOf, quizPlace, topicInfo } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, MIXED_FOLDERS, MIXED_TOPIC, OTHER_TOPIC, PAPER1_TOPICS, folderInfo, foldersOf, quizPlace, topicInfo } from './quizTopics';
 
 const TONES = [
   'from-violet-100 to-white border-violet-200',
@@ -81,16 +81,20 @@ export default function QuizBrowser({
   const placed = quizzes.map((c) => ({ c, place: quizPlace(c) }));
   const topic = view.qTopic || '';
   const folder = view.qFolder || '';
-  const paperTab = view.qPaper === 'Paper 1' ? 'Paper 1' : 'Paper 2';
+  const paperTab = view.qPaper === 'Paper 1' || view.qPaper === 'Mixed' ? view.qPaper : 'Paper 2';
   const kind = QUIZ_KINDS.some((k) => k.id === view.qKind) ? view.qKind : 'quizzes';
   const genres = topic ? foldersOf(topic) : [];
   const atLeaf = topic && (folder || topic === 'other');
   const q = searchQuery.trim().toLowerCase();
 
   const paperPlaced = placed.filter((p) =>
-    paperTab === 'Paper 1'
-      ? p.c.paper === 'Paper 1' || p.place.topic.startsWith('p1-')
-      : p.c.paper !== 'Paper 1' && !p.place.topic.startsWith('p1-')
+    paperTab === 'Mixed'
+      ? p.place.topic === MIXED_TOPIC.id
+      : p.place.topic === MIXED_TOPIC.id
+        ? false
+        : paperTab === 'Paper 1'
+          ? p.c.paper === 'Paper 1' || p.place.topic.startsWith('p1-')
+          : p.c.paper !== 'Paper 1' && !p.place.topic.startsWith('p1-')
   );
   const kindFiltered = paperPlaced.filter((p) => matchesQuizKind(p.c, kind));
   const inTopic = (id) => kindFiltered.filter((p) => p.place.topic === id).map((p) => p.c);
@@ -100,6 +104,7 @@ export default function QuizBrowser({
   const paper2Topics = [...LIT_TOPICS, ...CORE_TOPICS];
   const showPaper1 = paperTab === 'Paper 1';
   const showPaper2 = paperTab === 'Paper 2';
+  const showMixed = paperTab === 'Mixed';
 
   // Folders the professor made inside this genre / subtopic
   const folders = folderApi?.folders || [];
@@ -170,17 +175,18 @@ export default function QuizBrowser({
           {!topic ? 'Quizzes' : fid ? openFolder.name : atLeaf && fInfo ? `${tInfo?.short} · ${fInfo.label}` : tInfo?.label}
         </h2>
 
-        {/* Large Paper 1 & Paper 2 Switcher + Centered Large Create Quiz */}
+        {/* Paper 1 & Paper 2 tabs with Create Quiz on the same row */}
         {!topic && (
-          <div className="space-y-4">
+          <div className="flex flex-wrap items-stretch gap-3">
             <div
               role="tablist"
               aria-label="Filter by Paper"
-              className="grid grid-cols-2 gap-3 sm:max-w-xl"
+              className="grid flex-1 grid-cols-3 gap-3 sm:max-w-3xl"
             >
               {[
                 { id: 'Paper 1', label: 'Paper 1', sub: 'Teaching & Research Aptitude' },
                 { id: 'Paper 2', label: 'Paper 2', sub: 'English Literature & Theory' },
+                { id: 'Mixed', label: 'Mixed Quiz', sub: 'Paper 1 + 2 · Revision, Pre-test' },
               ].map((p) => {
                 const active = paperTab === p.id;
                 return (
@@ -197,7 +203,7 @@ export default function QuizBrowser({
                     }`}
                   >
                     <span className="text-lg font-black tracking-tight">{p.label}</span>
-                    <span className={`text-xs font-semibold ${active ? 'text-violet-200' : 'text-slate-500'}`}>
+                    <span className={`line-clamp-2 text-xs font-semibold ${active ? 'text-violet-200' : 'text-slate-500'}`}>
                       {p.sub}
                     </span>
                   </button>
@@ -206,20 +212,22 @@ export default function QuizBrowser({
             </div>
 
             {isInstructor && (
-              <div className="flex justify-center pt-1">
+              <div className="flex w-full items-center sm:w-auto">
                 <button
                   type="button"
                   onClick={() =>
                     onUpload({
-                      topic: paperTab === 'Paper 1' ? PAPER1_TOPICS[0].id : LIT_TOPICS[0].id,
+                      topic: paperTab === 'Paper 1' ? PAPER1_TOPICS[0].id : paperTab === 'Mixed' ? MIXED_TOPIC.id : LIT_TOPICS[0].id,
                       folder:
                         paperTab === 'Paper 1'
                           ? foldersOf(PAPER1_TOPICS[0].id)[0]?.id || ''
-                          : foldersOf(LIT_TOPICS[0].id)[0]?.id || '',
+                          : paperTab === 'Mixed'
+                            ? MIXED_FOLDERS[0].id
+                            : foldersOf(LIT_TOPICS[0].id)[0]?.id || '',
                       twenty: kind === 'twenty',
                     })
                   }
-                  className="clay-pill-purple inline-flex min-h-12 items-center gap-2 px-9 py-3 text-base font-extrabold shadow-md cursor-pointer"
+                  className="clay-pill-purple inline-flex min-h-12 w-full items-center justify-center gap-2 px-7 py-3 text-base font-extrabold shadow-md cursor-pointer sm:w-auto"
                 >
                   <Plus className="h-5 w-5" aria-hidden="true" />
                   <span>Create Quiz</span>
@@ -314,7 +322,31 @@ export default function QuizBrowser({
             </div>
           )}
 
-          {inTopic('other').length > 0 && (
+          {showMixed && (
+            <div>
+              <div className="mb-2.5 flex items-center justify-between">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-emerald-800">
+                  Mixed Quiz — Paper 1 &amp; Paper 2 together
+                </h3>
+              </div>
+              <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                {foldersOf(MIXED_TOPIC.id).map((f, i) => (
+                  <li key={f.id}>
+                    <button
+                      type="button"
+                      onClick={() => onChange({ qTopic: MIXED_TOPIC.id, qFolder: f.id })}
+                      className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[(i + 4) % TONES.length]}`}
+                    >
+                      <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">{f.label}</span>
+                      <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inFolder(MIXED_TOPIC.id, f.id))}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {!showMixed && inTopic('other').length > 0 && (
             <div>
               <h3 className="mb-2.5 text-sm font-extrabold uppercase tracking-wider text-slate-600">
                 Other Quizzes

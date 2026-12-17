@@ -827,7 +827,7 @@ dialog.clay-dialog.clay-dialog-full {
   bottom: 0;
   z-index: 45;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   padding: 0.35rem 0.35rem calc(0.35rem + env(safe-area-inset-bottom));
   background: rgb(255 255 255 / 0.96);
   border-top: 1px solid #ede9fe;
@@ -843,7 +843,8 @@ dialog.clay-dialog.clay-dialog-full {
   gap: 0.15rem;
   min-block-size: 3.25rem;
   border-radius: 14px;
-  font-size: 0.68rem;
+  font-size: 0.62rem;
+  white-space: nowrap;
   font-weight: 800;
   color: #64748b;
   cursor: pointer;

@@ -193,30 +193,74 @@ export default function StudyBrowser({
 
   return (
     <section aria-labelledby="study-heading" className="min-w-0">
-      {/* Paper switch, only where both papers share a page */}
-      {!lockPaper && (
-      <div className="flex flex-wrap items-center gap-2">
-        {PAPERS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            aria-pressed={paper === p.id}
-            onClick={() => pickPaper(p.id)}
-            className={`min-h-10 rounded-full px-5 py-2 text-sm font-extrabold transition-colors cursor-pointer ${
-              paper === p.id ? 'bg-indigo-950 text-white' : 'bg-white text-indigo-950 shadow-sm hover:bg-violet-50'
-            }`}
-          >
-            {p.label}
-            <span className={`ms-2 hidden text-xs font-semibold sm:inline ${paper === p.id ? 'text-violet-200' : 'text-slate-500'}`}>
-              {p.title}
-            </span>
-          </button>
-        ))}
-      </div>
+      {/* Top of a page both papers share (Flashcards): title, then Paper 1 / Paper 2 tabs with the main action on the same row, like Quizzes */}
+      {!lockPaper && !unit && (
+        <div className="space-y-4">
+          <h2 id="study-heading" className="text-2xl font-extrabold text-indigo-950 sm:text-3xl">
+            {sectionInfo.label}
+          </h2>
+          <div className="flex flex-wrap items-stretch gap-3">
+            <div role="tablist" aria-label="Choose a paper" className="grid flex-1 grid-cols-2 gap-3 sm:max-w-xl">
+              {PAPERS.map((p) => {
+                const active = paper === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => pickPaper(p.id)}
+                    className={`flex flex-col items-start rounded-2xl border-2 px-5 py-3.5 text-left transition cursor-pointer ${
+                      active
+                        ? 'border-indigo-950 bg-indigo-950 text-white shadow-md'
+                        : 'border-violet-200 bg-white text-indigo-950 hover:bg-violet-50'
+                    }`}
+                  >
+                    <span className="text-lg font-black tracking-tight">{p.label}</span>
+                    <span className={`line-clamp-1 text-xs font-semibold ${active ? 'text-violet-200' : 'text-slate-500'}`}>
+                      {p.title}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {section === 'flashcards' && isInstructor && flashcardHandlers && (
+              <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    flashcardHandlers.onAdd({
+                      id: `fc-${Date.now()}`,
+                      ...placementFields(defaultFcTarget),
+                      keyword: '',
+                      definition: '',
+                      points: [],
+                      published: false,
+                    });
+                    setShowFrontManager(true);
+                  }}
+                  className="clay-pill-purple inline-flex min-h-12 flex-1 items-center justify-center gap-2 px-7 py-3 text-base font-extrabold shadow-md cursor-pointer sm:flex-none"
+                >
+                  <Plus className="h-5 w-5" aria-hidden="true" />
+                  <span>Create Flashcard</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowFrontManager((s) => !s)}
+                  aria-expanded={showFrontManager}
+                  className="inline-flex min-h-12 items-center rounded-full border border-violet-200 bg-white px-5 text-sm font-extrabold text-violet-800 shadow-xs hover:bg-violet-50 cursor-pointer"
+                >
+                  {showFrontManager ? 'Close editor' : `Edit ${paper} cards (${paperCards.length})`}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Breadcrumb */}
-      <nav aria-label="Topic path" className={lockPaper ? '' : 'mt-5'}>
+      {!(!lockPaper && !unit) && (
+      <nav aria-label="Topic path">
         {unit && (
         <ol className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-slate-500">
           <li>
@@ -260,37 +304,6 @@ export default function StudyBrowser({
           {atLeaf ? leafTitle : unit ? unit.name : `${paper}: ${paperInfo.title}`}
         </h2>
       </nav>
-
-      {/* Top-level Flashcard Studio Control: Create Flashcard only */}
-      {section === 'flashcards' && !atLeaf && isInstructor && flashcardHandlers && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              flashcardHandlers.onAdd({
-                id: `fc-${Date.now()}`,
-                ...placementFields(defaultFcTarget),
-                keyword: '',
-                definition: '',
-                points: [],
-                published: false,
-              });
-              setShowFrontManager(true);
-            }}
-            className="clay-pill-purple inline-flex h-11 items-center gap-2 px-6 text-sm font-extrabold shadow-sm cursor-pointer"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Create Flashcard</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowFrontManager((s) => !s)}
-            className="text-xs font-extrabold text-violet-700 hover:underline cursor-pointer"
-          >
-            {showFrontManager ? 'Hide Flashcard Editor' : `Manage ${paper} Cards (${paperCards.length})`}
-          </button>
-        </div>
       )}
 
       {section === 'flashcards' && !atLeaf && isInstructor && flashcardHandlers && showFrontManager && (
@@ -446,6 +459,7 @@ export default function StudyBrowser({
                     <FlashcardDeck
                       cards={deckCards}
                       heading={leafTitle}
+                      onDelete={isInstructor ? flashcardHandlers?.onDelete : undefined}
                       emptyText={
                         isInstructor && foldersOn && !fid
                           ? 'Make a subtopic folder above (for example by poet or period), open it and add cards there.'

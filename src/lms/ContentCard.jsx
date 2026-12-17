@@ -129,6 +129,8 @@ export default function ContentCard({
                   ? 'twenty'
                   : Number(item.quizMarks) === 50
                     ? 'fifty'
+                    : Number(item.quizMarks) === 150
+                      ? 'onefifty'
                     : Number(item.quizMarks) >= 100
                       ? 'hundred'
                       : item.examLayout === false
@@ -143,6 +145,7 @@ export default function ContentCard({
               <option value="twenty">20-Marks Style (Chalkboard)</option>
               <option value="fifty">50-Marks Style (Quiz Time!)</option>
               <option value="hundred">100-Marks Style (Full Mock)</option>
+              <option value="onefifty">150-Marks Style (Full Mock / Pre-Test)</option>
             </select>
           </div>
         )}

@@ -15,12 +15,12 @@ import {
 } from 'lucide-react';
 import { PAPERS, getPaper, getUnit, placementFields } from './syllabus';
 import FlipbookViewer, { PAGE_EFFECTS } from './FlipbookViewer';
-import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizFields } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, MIXED_TOPIC, PAPER1_TOPICS, foldersOf, quizFields } from './quizTopics';
 import { usePdfPages } from './pdfPages';
 import {
   QUESTION_TYPES,
-  downloadSampleExcelTemplate,
-  downloadSampleWordTextTemplate,
+  downloadQuizExcelTemplate,
+  downloadQuizWordTemplate,
   parseQuizFile,
 } from './quizImportParser';
 
@@ -156,6 +156,8 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
             ? 'twenty'
             : Number(initialEditQuiz.quizMarks) === 50
               ? 'fifty'
+              : Number(initialEditQuiz.quizMarks) === 150
+                ? 'onefifty'
               : Number(initialEditQuiz.quizMarks) >= 100
                 ? 'hundred'
                 : initialEditQuiz.examLayout === false
@@ -364,7 +366,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
       title: title.trim(),
       description:
         description.trim() ||
-        `Published by Professor Mizpah R (${paper} — ${subject}) for student revision.`,
+        `Published by Professor Mizpah R (${isQuiz ? quizFields({ topic: qTopic, folder: qFolder }).module : `${paper} — ${subject}`}) for student revision.`,
       duration:
         duration.trim() ||
         (isQuiz
@@ -379,7 +381,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
       ...(isQuiz
         ? {
             timerMinutes: Number(timerMinutes) || 10,
-            examLayout: quizLayout === 'exam' || quizLayout === 'hundred',
+            examLayout: quizLayout === 'exam' || quizLayout === 'hundred' || quizLayout === 'onefifty',
             quizLayout,
             quizMarks: Number(quizMarks) || (daily ? 20 : 50),
             isWeeklyQuiz: Boolean(isWeeklyQuiz),
@@ -526,13 +528,14 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
         <form id="lms-upload-form" onSubmit={handleSubmit} className="mt-6 space-y-4">
           {(type === 'quiz' || type === 'import') ? (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2.5 sm:max-w-md">
+            <div className="grid grid-cols-3 gap-2.5 sm:max-w-2xl">
               {[
                 { id: 'Paper 1', label: 'Paper 1 Quiz', defaultTopic: PAPER1_TOPICS[0].id },
                 { id: 'Paper 2', label: 'Paper 2 Quiz', defaultTopic: LIT_TOPICS[0].id },
+                { id: 'Mixed', label: 'Mixed Quiz (Paper 1 + 2)', defaultTopic: MIXED_TOPIC.id },
               ].map((p) => {
-                const isP1 = qTopic.startsWith('p1-');
-                const active = (p.id === 'Paper 1' && isP1) || (p.id === 'Paper 2' && !isP1);
+                const group = qTopic === MIXED_TOPIC.id ? 'Mixed' : qTopic.startsWith('p1-') ? 'Paper 1' : 'Paper 2';
+                const active = p.id === group;
                 return (
                   <button
                     key={p.id}
@@ -554,6 +557,20 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
               })}
             </div>
 
+            {qTopic === MIXED_TOPIC.id ? (
+            <div className="sm:max-w-md">
+              <label htmlFor="upload-qmixed" className="mb-1 block text-xs font-bold text-indigo-950">
+                Mixed Quiz type (questions from Paper 1 and Paper 2)
+              </label>
+              <select id="upload-qmixed" value={qFolder} onChange={(e) => setQFolder(e.target.value)} className="clay-input">
+                {foldersOf(MIXED_TOPIC.id).map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="upload-qtopic" className="mb-1 block text-xs font-bold text-indigo-950">
@@ -588,6 +605,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                 </select>
               </div>
             </div>
+            )}
           </div>
           ) : (
           <div className="grid gap-4 sm:grid-cols-3">
@@ -707,6 +725,9 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                     } else if (val === '100') {
                       setDaily(false);
                       setQuizLayout('hundred');
+                    } else if (val === '150') {
+                      setDaily(false);
+                      setQuizLayout('onefifty');
                     } else if (daily) {
                       setDaily(false);
                       setQuizLayout('exam');
@@ -731,10 +752,11 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                     const val = e.target.value;
                     setQuizLayout(val);
                     setDaily(val === 'twenty');
-                    setExamLayout(val === 'exam' || val === 'hundred');
+                    setExamLayout(val === 'exam' || val === 'hundred' || val === 'onefifty');
                     if (val === 'twenty') setQuizMarks('20');
                     else if (val === 'fifty') setQuizMarks('50');
                     else if (val === 'hundred') setQuizMarks('100');
+                    else if (val === 'onefifty') setQuizMarks('150');
                   }}
                   className="clay-input min-h-10! py-1.5! text-xs!"
                 >
@@ -743,6 +765,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                   <option value="twenty">20-Marks Style (Chalkboard)</option>
                   <option value="fifty">50-Marks Style (Quiz Time!)</option>
                   <option value="hundred">100-Marks Style (Full Mock)</option>
+                  <option value="onefifty">150-Marks Style (Full Mock / Pre-Test)</option>
                 </select>
               </div>
               <div className="sm:col-span-2 flex flex-wrap items-center gap-4 pt-4">
@@ -761,7 +784,12 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                     checked={isPreTest}
                     onChange={(e) => {
                       setIsPreTest(e.target.checked);
-                      if (e.target.checked) setQuizMarks('150');
+                      if (e.target.checked) {
+                        setQuizMarks('150');
+                        setDaily(false);
+                        setQuizLayout('onefifty');
+                        setExamLayout(true);
+                      }
                     }}
                     className="h-4 w-4 rounded border-violet-300 text-violet-700"
                   />
@@ -839,17 +867,17 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={downloadSampleExcelTemplate}
+                    onClick={() => downloadQuizExcelTemplate(Number(quizMarks) || 50)}
                     className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-violet-800 shadow-sm hover:bg-violet-100 cursor-pointer"
                   >
-                    Sample Excel (6 Formats)
+                    {quizMarks}-Mark Excel template
                   </button>
                   <button
                     type="button"
-                    onClick={downloadSampleWordTextTemplate}
+                    onClick={() => downloadQuizWordTemplate(Number(quizMarks) || 50)}
                     className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-violet-800 shadow-sm hover:bg-violet-100 cursor-pointer"
                   >
-                    Sample Word Format (6 Formats)
+                    {quizMarks}-Mark Word template
                   </button>
                 </div>
               </div>

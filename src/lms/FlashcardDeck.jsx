@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Maximize2, RotateCw, Shuffle, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Maximize2, RotateCw, Shuffle, Trash2, X } from 'lucide-react';
 import { playBuzz, playDing } from './soundEffects';
 import QuizTimeCard, { buildChoices } from './QuizTimeCard';
 
@@ -28,7 +28,8 @@ function hasContent(card) {
   return Boolean((card.question || '').trim() || (card.keyword || '').trim());
 }
 
-export default function FlashcardDeck({ cards: allCards, heading, emptyText }) {
+/** onDelete (professor only) adds a Delete button for the card on screen. */
+export default function FlashcardDeck({ cards: allCards, heading, emptyText, onDelete }) {
   // Drop blank cards and repeats of the same card, which made the deck show one question twice.
   const cards = [];
   const seen = new Set();
@@ -187,7 +188,19 @@ export default function FlashcardDeck({ cards: allCards, heading, emptyText }) {
       <>
       {/* The card itself: answer it right here; full screen is a separate button */}
       <div id={bodyId} className="w-full max-w-4xl">
-        <div className="mb-2 flex items-center justify-end">
+        <div className="mb-2 flex items-center justify-end gap-2">
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('Delete this flashcard? This cannot be undone.')) onDelete(current.id);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3 py-1.5 text-[11px] font-extrabold text-rose-700 shadow-xs hover:bg-rose-50 cursor-pointer"
+            >
+              <Trash2 className="h-3 w-3" aria-hidden="true" />
+              Delete card
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setFullScreen(true)}

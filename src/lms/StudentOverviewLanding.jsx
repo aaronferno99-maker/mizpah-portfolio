@@ -5,7 +5,6 @@ export default function StudentOverviewLanding({
   user,
   isInstructor,
   currentStudent,
-  pendingCount,
 }) {
   const hr = new Date().getHours();
   const greeting = hr < 12 ? 'Good Morning' : hr < 17 ? 'Good Afternoon' : 'Good Evening';
@@ -46,13 +45,19 @@ export default function StudentOverviewLanding({
               </div>
 
               <h2 className="text-xl font-extrabold tracking-tight sm:text-3xl">
-                {greeting}, {user.firstName}! Crack UGC-NET &amp; SET English with Strategy{' '}
-                <span aria-hidden="true">✨</span>
+                {isInstructor ? (
+                  `${greeting}, ${user.firstName}`
+                ) : (
+                  <>
+                    {greeting}, {user.firstName}! Crack UGC-NET &amp; SET English with Strategy{' '}
+                    <span aria-hidden="true">✨</span>
+                  </>
+                )}
               </h2>
 
               <p className="hidden max-w-xl text-sm font-medium leading-relaxed text-indigo-950/85 sm:block">
                 {isInstructor
-                  ? 'Welcome to your Professor Command Hub. Manage your daily Timetable, approve student logins, control Full Quiz access, and publish quizzes & materials.'
+                  ? 'Approve new students, check scores and Full Quiz access, and keep your folders in order. Use the menu to publish quizzes, flashcards and materials.'
                   : 'Follow your daily Study & Quiz Timetable below. Click any uploaded quiz, material, or video to jump straight to it.'}
               </p>
 
@@ -62,16 +67,8 @@ export default function StudentOverviewLanding({
           {!isInstructor && (
           <div className="clay-card-butter hidden shrink-0 flex-col items-center justify-center p-4 text-center xl:flex w-40">
             <Flame className="h-8 w-8 text-amber-600" aria-hidden="true" />
-            <p className="mt-1.5 text-lg font-black text-indigo-950">
-              {isInstructor
-                ? `${pendingCount} Pending`
-                : `Level ${currentStudent?.levelNumber || 2}`}
-            </p>
-            <p className="text-[11px] font-bold text-amber-900">
-              {isInstructor
-                ? 'Student Approvals'
-                : `${currentStudent?.streakDays ?? 0}-Day Study Streak`}
-            </p>
+            <p className="mt-1.5 text-lg font-black text-indigo-950">Level {currentStudent?.levelNumber || 2}</p>
+            <p className="text-[11px] font-bold text-amber-900">{currentStudent?.streakDays ?? 0}-Day Study Streak</p>
           </div>
           )}
         </div>
