@@ -8,6 +8,7 @@ import {
   parseFlashcardsFromFile,
 } from './flashcardImportParser';
 import { isPublished, placementFields } from './syllabus';
+import FolderSelect from './FolderSelect';
 import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizFields, quizPlace } from './quizTopics';
 
 /** A text box that saves when you leave it, so typing stays smooth. */
@@ -100,12 +101,31 @@ function QuestionCardFields({ card, onUpdate }) {
 }
 
 /** Professor tools under the deck: write cards, move them between topics, publish them. */
-export default function FlashcardManager({ cards, placement, canAdd = true, onAdd, onImport, onUpdate, onDelete, onPublish }) {
+export default function FlashcardManager({
+  cards,
+  placement,
+  canAdd = true,
+  onAdd,
+  onImport,
+  onUpdate,
+  onDelete,
+  onPublish,
+  folderArea = '',
+  folders = [],
+  onMoveToFolder,
+}) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [previewCardId, setPreviewCardId] = useState(null);
   const drafts = cards.filter((c) => !isPublished(c));
-  const target = placementFields(placement);
+  // Keep the literature topic, genre and folder too, so a card made inside
+  // Paper 2 › British Literature › Poetry › Romantic Poets stays there.
+  const target = {
+    ...(placement?.quizTopic
+      ? quizFields({ topic: placement.quizTopic, folder: placement.quizFolder || '' })
+      : placementFields(placement)),
+    folderId: placement?.folderId || '',
+  };
   const subjectList =
     placement?.paper === 'Paper 1' ? PAPER1_TOPICS : [...LIT_TOPICS, ...CORE_TOPICS];
 
@@ -232,7 +252,7 @@ export default function FlashcardManager({ cards, placement, canAdd = true, onAd
                       onChange={(e) => {
                         const nextT = e.target.value;
                         const nextF = foldersOf(nextT)[0]?.id || '';
-                        onUpdate(card.id, quizFields({ topic: nextT, folder: nextF }));
+                        onUpdate(card.id, { ...quizFields({ topic: nextT, folder: nextF }), folderId: '' });
                       }}
                       className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
                     >
@@ -254,7 +274,7 @@ export default function FlashcardManager({ cards, placement, canAdd = true, onAd
                       id={`fc-sub-${card.id}`}
                       value={quizPlace(card).folder}
                       onChange={(e) =>
-                        onUpdate(card.id, quizFields({ topic: quizPlace(card).topic, folder: e.target.value }))
+                        onUpdate(card.id, { ...quizFields({ topic: quizPlace(card).topic, folder: e.target.value }), folderId: '' })
                       }
                       className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
                     >
@@ -266,6 +286,15 @@ export default function FlashcardManager({ cards, placement, canAdd = true, onAd
                     </select>
                   </div>
                 </div>
+                {folderArea && onMoveToFolder && (
+                  <FolderSelect
+                    id={`fc-folder-${card.id}`}
+                    item={card}
+                    area={folderArea}
+                    folders={folders}
+                    onChange={(fid) => onMoveToFolder(card.id, fid)}
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => setPreviewCardId((cur) => (cur === card.id ? null : card.id))}

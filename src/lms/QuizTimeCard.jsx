@@ -47,28 +47,33 @@ function Sticker({ className, children, delay, from }) {
  * a white question panel and chunky answer buttons with hard shadows.
  * Each card builds itself in, like an animated story slide.
  */
-export default function QuizTimeCard({ card, choices, picked, onPick, points, footer }) {
+export default function QuizTimeCard({ card, choices, picked, onPick, points, footer, flipped: flippedProp, onToggleFlip }) {
   const reduce = useReducedMotion();
   const answered = picked != null;
   const hasChoices = choices.length >= 2;
   const from = (props) => (reduce ? false : props);
-  const [flipped, setFlipped] = useState(false);
+  // A deck passes `flipped` and `onToggleFlip` and owns the flip, so its "Flip card" button and
+  // the card always agree. Without them (e.g. the editor preview) the card flips itself.
+  const controlled = typeof flippedProp === 'boolean' && typeof onToggleFlip === 'function';
+  const [ownFlipped, setOwnFlipped] = useState(false);
+  const flipped = controlled ? flippedProp : ownFlipped;
 
   useEffect(() => {
-    setFlipped(false);
+    setOwnFlipped(false);
   }, [card?.id]);
 
   useEffect(() => {
-    if (answered) {
-      const timer = setTimeout(() => setFlipped(true), 420);
+    if (answered && !controlled) {
+      const timer = setTimeout(() => setOwnFlipped(true), 420);
       return () => clearTimeout(timer);
     }
     return undefined;
-  }, [answered]);
+  }, [answered, controlled]);
 
   const toggleFlip = () => {
     if (!answered && hasChoices) return;
-    setFlipped((f) => !f);
+    if (controlled) onToggleFlip();
+    else setOwnFlipped((f) => !f);
   };
 
   return (

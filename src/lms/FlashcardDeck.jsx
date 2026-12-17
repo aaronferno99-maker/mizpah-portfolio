@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, RotateCw, Shuffle, X } from 'lucide-react';
 import { playBuzz, playDing } from './soundEffects';
 import QuizTimeCard, { buildChoices } from './QuizTimeCard';
@@ -21,7 +21,22 @@ export function cardPoints(card) {
   );
 }
 
-export default function FlashcardDeck({ cards, heading }) {
+/** A card a student can study: it has a question or a title. Blank drafts never reach the deck. */
+function hasContent(card) {
+  return Boolean((card.question || '').trim() || (card.keyword || '').trim());
+}
+
+export default function FlashcardDeck({ cards: allCards, heading, emptyText }) {
+  // Drop blank cards and repeats of the same card, which made the deck show one question twice.
+  const cards = [];
+  const seen = new Set();
+  for (const c of allCards) {
+    const sig = `${(c.question || '').trim().toLowerCase()}|${(c.keyword || '').trim().toLowerCase()}`;
+    if (!hasContent(c) || seen.has(c.id) || seen.has(sig)) continue;
+    seen.add(c.id);
+    seen.add(sig);
+    cards.push(c);
+  }
   const [order, setOrder] = useState(() => cards.map((_, i) => i));
   const [position, setPosition] = useState(0);
   const [picked, setPicked] = useState(null);
@@ -37,8 +52,10 @@ export default function FlashcardDeck({ cards, heading }) {
   }, [cardKey]);
 
   const total = cards.length;
+  const currentIdRef = useRef(null);
   // The order resets in an effect, so fall back to the first card for the render before it does.
   const current = total ? cards[order[position]] ?? cards[Math.min(position, total - 1)] : null;
+  currentIdRef.current = current ? `${current.id}-${position}` : null;
 
   const go = (next) => {
     setPicked(null);
@@ -47,13 +64,15 @@ export default function FlashcardDeck({ cards, heading }) {
   };
 
   const pick = (choice) => {
+    if (picked != null) return;
     setPicked(choice);
-    if (choice === current?.keyword) {
-      playDing();
-    } else {
-      playBuzz();
-      setTimeout(() => setFlipped(true), 420);
-    }
+    if (choice === current?.keyword) playDing();
+    else playBuzz();
+    // Turn the card over to the explanation once the answer has shown
+    const id = currentIdRef.current;
+    setTimeout(() => {
+      if (currentIdRef.current === id) setFlipped(true);
+    }, 650);
   };
 
   const main = () => {
@@ -94,7 +113,7 @@ export default function FlashcardDeck({ cards, heading }) {
       <div className="fc-empty">
         <p className="text-base font-extrabold text-indigo-950">No flashcards here yet</p>
         <p className="mt-1 text-sm text-slate-600">
-          Pick another topic, or check back once your professor publishes cards for this one.
+          {emptyText || 'Pick another topic, or check back once your professor publishes cards for this one.'}
         </p>
       </div>
     );
@@ -107,7 +126,7 @@ export default function FlashcardDeck({ cards, heading }) {
       </button>
       <button type="button" onClick={main} className="fc-btn fc-btn-main">
         <RotateCw className="h-4 w-4" aria-hidden="true" />
-        {picked == null ? (flipped ? 'Front' : 'Flip card') : position >= total - 1 ? 'Start over' : 'Next card'}
+        {picked == null ? (flipped ? 'Front' : 'Flip card') : total === 1 ? 'Try again' : position >= total - 1 ? 'Start over' : 'Next card'}
       </button>
       <button type="button" onClick={() => go(position + 1)} disabled={position >= total - 1} aria-label="Next card" className="fc-btn">
         <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -124,38 +143,31 @@ export default function FlashcardDeck({ cards, heading }) {
 
   return (
     <section aria-label={`${heading} flashcards`} className="fc-stage">
-      {/* Compact Landscape Preview Card (Click to Open Full Screen with Blurred Background) */}
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => setFullScreen(true)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setFullScreen(true);
-          }
-        }}
-        className="w-full max-w-4xl cursor-pointer transition-transform hover:scale-[1.01]"
-        title="Click flashcard to open full-screen study mode"
-      >
+      {/* The card itself: answer it right here; full screen is a separate button */}
+      <div className="w-full max-w-4xl">
         <div className="mb-2 flex items-center justify-end">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-950 px-3 py-1 text-[11px] font-extrabold text-white shadow-xs">
+          <button
+            type="button"
+            onClick={() => setFullScreen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-indigo-950 px-3 py-1.5 text-[11px] font-extrabold text-white shadow-xs hover:bg-violet-800 cursor-pointer"
+          >
             <Maximize2 className="h-3 w-3" aria-hidden="true" />
-            Click Flashcard for Full-Screen Mode
-          </span>
+            Full screen
+          </button>
         </div>
-        <div className="pointer-events-none">
+        {!fullScreen && (
           <QuizTimeCard
-            key={`preview-${current.id}-${position}`}
+            key={`card-${current.id}-${position}`}
             card={current}
             choices={buildChoices(current, cards)}
             picked={picked}
             flipped={flipped}
-            onPick={() => {}}
+            onToggleFlip={() => setFlipped((f) => !f)}
+            onPick={pick}
             points={cardPoints(current)}
             footer={heading}
           />
-        </div>
+        )}
       </div>
 
       {controls}

@@ -3,6 +3,8 @@ import { BookOpen, ChevronRight, ClipboardCheck, Layers, Plus, Video } from 'luc
 import ContentCard from './ContentCard';
 import FlashcardDeck from './FlashcardDeck';
 import FlashcardManager from './FlashcardManager';
+import FolderShelf, { FolderTrail } from './FolderShelf';
+import { childFolders, findFolder, inFolder, inFolderDeep, spotKey } from './customFolders';
 import {
   downloadFlashcardSheetsTemplate,
   downloadFlashcardWordTemplate,
@@ -85,6 +87,9 @@ export default function StudyBrowser({
   onSetQuizLayout,
   onUpload,
   flashcardHandlers,
+  area = 'flashcards',
+  folderId = '',
+  folderApi = null,
 }) {
   const setSubtopic = (st) => onChange({ subtopic: st });
   const setSection = (id) => onChange({ section: id });
@@ -143,15 +148,47 @@ export default function StudyBrowser({
             (!q || `${c.title} ${c.description}`.toLowerCase().includes(q))
         )
       : [];
-  const leafCards = atLeaf
+  const spotCards = atLeaf
     ? visibleCards.filter((c) => matchesStudySpot(c, paper, unitId, subtopic || ''))
     : [];
+
+  // Folders the professor made inside this subtopic (only at a real subtopic, not "Whole unit")
+  const folders = folderApi?.folders || [];
+  const foldersOn = Boolean(folderApi && atLeaf && subtopic && (getUnit(unitId) || p2Topic));
+  const spot = foldersOn ? spotKey(paper, unitId, subtopic) : '';
+  const openFolder = foldersOn ? findFolder(folders, folderId) : null;
+  const fid = openFolder && openFolder.area === area && openFolder.spot === spot ? openFolder.id : '';
+  const subFolders = foldersOn ? childFolders(folders, area, spot, fid) : [];
+  const here = (list) => (foldersOn ? inFolder(list, folders, area, fid) : list);
+  const leafItemsHere = here(leafItems);
+  const leafCards = here(spotCards);
   const paperCards = visibleCards.filter((c) => placeItem(c).paper === paper);
   const defaultFcTarget = isPaper2Topics
     ? quizFields({ topic: unitId || LIT_TOPICS[0].id, folder: subtopic || foldersOf(unitId || LIT_TOPICS[0].id)[0]?.id || '' })
     : { paper, unitId: unitId || paperInfo.units[0]?.id || '', subtopic: subtopic || '' };
   const [showFrontManager, setShowFrontManager] = useState(false);
   const leafCounts = atLeaf ? countAt(contents, visibleCards, { paper, unitId, subtopic: subtopic || '' }) : null;
+  if (leafCounts && foldersOn) {
+    const spotContents = contents.filter((c) => matchesStudySpot(c, paper, unitId, subtopic));
+    const deep = (list) => (fid ? inFolderDeep(list, folders, area, fid) : list);
+    leafCounts.quizzes = deep(spotContents.filter((c) => c.type === 'quiz')).length;
+    leafCounts.materials = deep(spotContents.filter((c) => c.type === 'material' || c.type === 'ppt')).length;
+    leafCounts.videos = deep(spotContents.filter((c) => c.type === 'video')).length;
+    leafCounts.flashcards = deep(spotCards).length;
+  }
+  const sectionTypes = sectionInfo.types;
+  const folderCount = (id) => {
+    const kids = childFolders(folders, area, spot, id).length;
+    const list =
+      section === 'flashcards'
+        ? spotCards.filter((c) => `${c.question || ''}${c.keyword || ''}`.trim())
+        : contents.filter((c) => sectionTypes?.includes(c.type) && matchesStudySpot(c, paper, unitId, subtopic));
+    const n = inFolderDeep(list, folders, area, id).length;
+    const noun = section === 'flashcards' ? 'card' : section === 'videos' ? 'video' : 'item';
+    return [kids && `${kids} folder${kids === 1 ? '' : 's'}`, `${n} ${noun}${n === 1 ? '' : 's'}`].filter(Boolean).join(' • ');
+  };
+  const leafTitle = openFolder && fid ? openFolder.name : p2FolderObj?.label || subtopic || unit?.name;
+  const leafPlacement = fid ? { ...placement, folderId: fid } : placement;
   const deckCards = isInstructor ? leafCards.filter(isPublished) : leafCards;
 
   return (
@@ -205,13 +242,22 @@ export default function StudyBrowser({
           {atLeaf && subtopic && (
             <>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              <li className="px-1 text-indigo-950">{p2FolderObj?.label || subtopic}</li>
+              {fid ? (
+                <li>
+                  <button type="button" onClick={() => onChange({ fid: '' })} className="rounded-md px-1 hover:text-violet-700 cursor-pointer">
+                    {p2FolderObj?.label || subtopic}
+                  </button>
+                </li>
+              ) : (
+                <li className="px-1 text-indigo-950">{p2FolderObj?.label || subtopic}</li>
+              )}
             </>
           )}
+          {fid && <FolderTrail folders={folders} folderId={fid} onOpen={(id) => onChange({ fid: id })} />}
         </ol>
         )}
         <h2 id="study-heading" className="mt-1 text-2xl font-extrabold tracking-tight text-indigo-950 sm:text-3xl">
-          {atLeaf ? p2FolderObj?.label || subtopic || unit.name : unit ? unit.name : `${paper}: ${paperInfo.title}`}
+          {atLeaf ? leafTitle : unit ? unit.name : `${paper}: ${paperInfo.title}`}
         </h2>
       </nav>
 
@@ -372,15 +418,51 @@ export default function StudyBrowser({
           )}
 
           <div className={shownSections.length > 1 ? 'mt-6' : ''}>
+            {foldersOn && (
+              <FolderShelf
+                folders={folders}
+                area={area}
+                spot={spot}
+                folderId={fid}
+                isInstructor={isInstructor}
+                title={fid ? `Sub-folders in ${openFolder.name}` : `Subtopics in ${p2FolderObj?.label || subtopic}`}
+                countOf={folderCount}
+                onOpen={(id) => onChange({ fid: id })}
+                onCreate={folderApi.onCreate && ((name, parentId) => folderApi.onCreate({ name, area, spot, parentId }))}
+                onRename={folderApi.onRename}
+                onDelete={folderApi.onDelete}
+              />
+            )}
             {section === 'flashcards' ? (
               <>
-                <FlashcardDeck cards={deckCards} heading={p2FolderObj?.label || subtopic || unit.name} />
-                {isInstructor && flashcardHandlers && (
+                {/* With subtopic folders, the cards live inside them: the deck only shows cards that are not in one yet */}
+                {(!subFolders.length || deckCards.length > 0) && (
+                  <>
+                    {subFolders.length > 0 && (
+                      <h3 className="mb-3 text-sm font-extrabold uppercase tracking-wider text-slate-600">
+                        {fid ? `Cards in ${openFolder.name}` : isInstructor ? 'Cards not in a subtopic yet' : `More ${leafTitle} cards`}
+                      </h3>
+                    )}
+                    <FlashcardDeck
+                      cards={deckCards}
+                      heading={leafTitle}
+                      emptyText={
+                        isInstructor && foldersOn && !fid
+                          ? 'Make a subtopic folder above (for example by poet or period), open it and add cards there.'
+                          : undefined
+                      }
+                    />
+                  </>
+                )}
+                {isInstructor && flashcardHandlers && (!subFolders.length || leafCards.length > 0 || fid) && (
                   <FlashcardManager
                     cards={leafCards}
-                    placement={placement}
+                    placement={leafPlacement}
                     quizzes={contents.filter((c) => c.type === 'quiz')}
                     canAdd={Boolean(getUnit(unitId) || p2Topic)}
+                    folderArea={foldersOn ? area : ''}
+                    folders={folders}
+                    onMoveToFolder={folderApi?.onMoveCard}
                     {...flashcardHandlers}
                   />
                 )}
@@ -391,17 +473,17 @@ export default function StudyBrowser({
                   <div className="mb-4 flex justify-end">
                     <button
                       type="button"
-                      onClick={() => onUpload(section, placement)}
+                      onClick={() => onUpload(section, leafPlacement)}
                       className="clay-pill-purple inline-flex h-10 items-center gap-1.5 px-4 text-xs font-extrabold cursor-pointer"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
-                      {sectionInfo.addLabel}
+                      {fid ? `${sectionInfo.addLabel.replace(' here', '')} to ${openFolder.name}` : sectionInfo.addLabel}
                     </button>
                   </div>
                 )}
-                {leafItems.length ? (
+                {leafItemsHere.length ? (
                   <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" role="list">
-                    {leafItems.map((item) => (
+                    {leafItemsHere.map((item) => (
                       <ContentCard
                         key={item.id}
                         item={item}
@@ -414,10 +496,13 @@ export default function StudyBrowser({
                         onUpdateTimer={onUpdateQuizTimer}
                         onMove={onMoveContent}
                         onSetLayout={onSetQuizLayout}
+                        folderArea={foldersOn ? area : ''}
+                        folders={folders}
+                        onMoveToFolder={folderApi?.onMoveItem}
                       />
                     ))}
                   </ul>
-                ) : (
+                ) : subFolders.length > 0 ? null : (
                   <div className="fc-empty">
                     <p className="text-base font-extrabold text-indigo-950">No {sectionInfo.label.toLowerCase()} here yet</p>
                     <p className="mt-1 text-sm text-slate-600">

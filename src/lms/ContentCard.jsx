@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ClipboardCheck, Edit3, FileText, Lock, Play, Presentation, Trash2, Unlock, Video } from 'lucide-react';
+import FolderSelect from './FolderSelect';
 import PlacementSelect from './PlacementSelect';
 import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizPlace } from './quizTopics';
 
@@ -32,6 +33,9 @@ export default function ContentCard({
   onMove,
   onMoveQuizFolder,
   onSetLayout,
+  folderArea = '',
+  folders = [],
+  onMoveToFolder,
 }) {
   const badge = badgeFor(item.type);
   const Icon = badge.icon;
@@ -201,6 +205,16 @@ export default function ContentCard({
               </button>
             </div>
           </div>
+        )}
+
+        {isInstructor && folderArea && onMoveToFolder && (
+          <FolderSelect
+            id={`folder-${item.id}`}
+            item={item}
+            area={folderArea}
+            folders={folders}
+            onChange={(fid) => onMoveToFolder(item.id, fid)}
+          />
         )}
 
         {isInstructor && onMove && item.type !== 'quiz' && (

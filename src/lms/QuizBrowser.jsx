@@ -1,5 +1,7 @@
 import { ChevronRight, ClipboardCheck, Plus, Trophy } from 'lucide-react';
 import ContentCard from './ContentCard';
+import FolderShelf, { FolderTrail } from './FolderShelf';
+import { childFolders, findFolder, inFolder as inCustomFolder, inFolderDeep, spotKey } from './customFolders';
 import { isDailyQuiz } from './DailyQuiz';
 import { CORE_TOPICS, LIT_TOPICS, OTHER_TOPIC, PAPER1_TOPICS, folderInfo, foldersOf, quizPlace, topicInfo } from './quizTopics';
 
@@ -68,6 +70,7 @@ export default function QuizBrowser({
   onUpdateQuizTimer,
   onSetQuizLayout,
   onUpload,
+  folderApi = null,
 }) {
   const now = Date.now();
   const quizzes = contents.filter(
@@ -80,7 +83,7 @@ export default function QuizBrowser({
   const folder = view.qFolder || '';
   const paperTab = view.qPaper === 'Paper 1' ? 'Paper 1' : 'Paper 2';
   const kind = QUIZ_KINDS.some((k) => k.id === view.qKind) ? view.qKind : 'quizzes';
-  const folders = topic ? foldersOf(topic) : [];
+  const genres = topic ? foldersOf(topic) : [];
   const atLeaf = topic && (folder || topic === 'other');
   const q = searchQuery.trim().toLowerCase();
 
@@ -98,7 +101,20 @@ export default function QuizBrowser({
   const showPaper1 = paperTab === 'Paper 1';
   const showPaper2 = paperTab === 'Paper 2';
 
-  const leafAll = atLeaf ? inFolderAllKinds(topic, folder) : [];
+  // Folders the professor made inside this genre / subtopic
+  const folders = folderApi?.folders || [];
+  const foldersOn = Boolean(folderApi && atLeaf && topic !== 'other' && folder);
+  const spot = foldersOn ? spotKey(topic.startsWith('p1-') ? 'Paper 1' : 'Paper 2', topic, folder) : '';
+  const openFolder = foldersOn ? findFolder(folders, view.fid) : null;
+  const fid = openFolder && openFolder.area === 'quizzes' && openFolder.spot === spot ? openFolder.id : '';
+  const subFolders = foldersOn ? childFolders(folders, 'quizzes', spot, fid) : [];
+  const spotAll = atLeaf ? inFolderAllKinds(topic, folder) : [];
+  const leafAll = foldersOn ? inCustomFolder(spotAll, folders, 'quizzes', fid) : spotAll;
+  const folderCount = (id) => {
+    const kids = childFolders(folders, 'quizzes', spot, id).length;
+    const n = inFolderDeep(spotAll, folders, 'quizzes', id).filter((c) => matchesQuizKind(c, kind)).length;
+    return [kids && `${kids} folder${kids === 1 ? '' : 's'}`, `${n} quiz${n === 1 ? '' : 'zes'}`].filter(Boolean).join(' • ');
+  };
   const leafItems = leafAll
     .filter((c) => matchesQuizKind(c, kind))
     .filter((c) => !q || `${c.title} ${c.description || ''}`.toLowerCase().includes(q));
@@ -133,16 +149,25 @@ export default function QuizBrowser({
                 <li aria-hidden="true">
                   <ChevronRight className="h-3.5 w-3.5" />
                 </li>
-                <li className="px-1 text-indigo-950">{fInfo.label}</li>
+                {fid ? (
+                  <li>
+                    <button type="button" onClick={() => onChange({ fid: '' })} className="rounded-md px-1 hover:text-violet-700 cursor-pointer">
+                      {fInfo.label}
+                    </button>
+                  </li>
+                ) : (
+                  <li className="px-1 text-indigo-950">{fInfo.label}</li>
+                )}
               </>
             )}
+            {fid && <FolderTrail folders={folders} folderId={fid} onOpen={(id) => onChange({ fid: id })} />}
           </ol>
         </nav>
       )}
 
       <div className={`${topic ? 'mt-2' : ''} space-y-4`}>
         <h2 id="quiz-browser-heading" className="text-2xl font-extrabold text-indigo-950 sm:text-3xl">
-          {!topic ? 'Quizzes' : atLeaf && fInfo ? `${tInfo?.short} · ${fInfo.label}` : tInfo?.label}
+          {!topic ? 'Quizzes' : fid ? openFolder.name : atLeaf && fInfo ? `${tInfo?.short} · ${fInfo.label}` : tInfo?.label}
         </h2>
 
         {/* Large Paper 1 & Paper 2 Switcher + Centered Large Create Quiz */}
@@ -314,7 +339,7 @@ export default function QuizBrowser({
       {/* Genres (or Paper 1 units) */}
       {topic && !atLeaf && (
         <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
-          {folders.map((f, i) => (
+          {genres.map((f, i) => (
             <li key={f.id}>
               <button
                 type="button"
@@ -363,6 +388,37 @@ export default function QuizBrowser({
             })}
           </div>
 
+          {foldersOn && (
+            <div className="mt-5">
+              <FolderShelf
+                folders={folders}
+                area="quizzes"
+                spot={spot}
+                folderId={fid}
+                isInstructor={isInstructor}
+                title={fid ? `Sub-folders in ${openFolder.name}` : `Folders in ${fInfo?.label || folder}`}
+                countOf={folderCount}
+                onOpen={(id) => onChange({ fid: id })}
+                onCreate={folderApi.onCreate && ((name, parentId) => folderApi.onCreate({ name, area: 'quizzes', spot, parentId }))}
+                onRename={folderApi.onRename}
+                onDelete={folderApi.onDelete}
+              />
+            </div>
+          )}
+
+          {isInstructor && foldersOn && (
+            <div className="mt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => onUpload({ topic, folder, twenty: kind === 'twenty', folderId: fid })}
+                className="clay-pill-purple inline-flex h-10 items-center gap-1.5 px-4 text-xs font-extrabold cursor-pointer"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {fid ? `Add quiz to ${openFolder.name}` : kindInfo.addLabel}
+              </button>
+            </div>
+          )}
+
           {leafItems.length ? (
             <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {leafItems.map((item) => {
@@ -382,11 +438,14 @@ export default function QuizBrowser({
                     onToggleLock={onToggleQuizLock}
                     onUpdateTimer={onUpdateQuizTimer}
                     onSetLayout={onSetQuizLayout}
+                    folderArea={foldersOn ? 'quizzes' : ''}
+                    folders={folders}
+                    onMoveToFolder={folderApi?.onMoveItem}
                   />
                 );
               })}
             </ul>
-          ) : (
+          ) : subFolders.length > 0 && !fid ? null : (
             <div className="fc-empty mt-4">
               <p className="text-base font-extrabold text-indigo-950">No {kindInfo.label.toLowerCase()} here yet</p>
               <p className="mt-1 text-sm text-slate-600">
