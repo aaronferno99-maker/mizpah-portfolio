@@ -29,7 +29,7 @@ import QuizPlayerModal from './QuizPlayerModal';
 import { DailyQuizModal, isDailyQuiz } from './DailyQuiz';
 import FiftyMarkQuizModal, { isFiftyMarkQuiz } from './FiftyMarkQuizModal';
 import QuizBrowser from './QuizBrowser';
-import { quizFields, quizPlace } from './quizTopics';
+import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, quizFields, quizPlace } from './quizTopics';
 import StudyBrowser from './StudyBrowser';
 import FolderManagerPanel from './FolderManagerPanel';
 import { folderAndBelow, findFolder, newFolder } from './customFolders';
@@ -42,6 +42,8 @@ import LmsTimetable from './LmsTimetable';
 import AnalysisPortal from './AnalysisPortal';
 import AdminPdfConverter from './AdminPdfConverter';
 import DiagnosticPreTestModal from './DiagnosticPreTestModal';
+import FlashcardPracticeModal from './FlashcardPractice';
+import { linkMode, linkedFlashcards } from './quizFlashcardLink';
 import { computeLevelFromScore, diagnoseStudentSubjects } from './lmsData';
 
 const SAMPLE_IDS = new Set([
@@ -212,6 +214,45 @@ export default function LmsDashboard({
   const activePptItem = liveOpenItem?.type === 'ppt' ? liveOpenItem : null;
   const activeFlipbookItem = liveOpenItem?.type === 'material' ? liveOpenItem : null;
 
+  // After a quiz: practise the flashcards the professor linked to it
+  const [practiceSession, setPracticeSession] = useState(null);
+  // The Flashcards page at the quiz's subject and sub-topic. replace swaps out the open quiz, so Back skips it.
+  const openFlashcardsFor = (quiz, { replace = false } = {}) => {
+    const qp = quiz ? quizPlace(quiz) : null;
+    const p2 = qp && [...LIT_TOPICS, ...CORE_TOPICS].some((t) => t.id === qp.topic);
+    const p1 = qp && PAPER1_TOPICS.some((t) => t.id === qp.topic);
+    const paper = p2 ? 'Paper 2' : p1 ? 'Paper 1' : quiz?.paper === 'Paper 1' ? 'Paper 1' : 'Paper 2';
+    goTo(
+      {
+        nav: 'flashcards',
+        paper,
+        unitId: p1 || p2 ? qp.topic : '',
+        subtopic: p1 || p2 ? qp.folder || '' : null,
+        section: 'flashcards',
+        qTopic: '',
+        qFolder: '',
+        fid: '',
+        open: null,
+      },
+      { replace }
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const practiceFor = (quiz) => {
+    if (!quiz || linkMode(quiz) === 'off') return null;
+    const cards = linkedFlashcards(quiz, cleanFlashcards);
+    const heading = quiz.subject || quizPlace(quiz).folder || 'Quiz';
+    return {
+      count: cards.length,
+      onPractise: () => {
+        // Swap the open quiz out of the history so the practice opens on the quiz's page
+        goTo({ open: null }, { replace: true });
+        setPracticeSession({ quiz, cards, heading });
+      },
+      onBrowse: () => openFlashcardsFor(quiz, { replace: true }),
+    };
+  };
+
   const closeContent = () => {
     if (window.history.state?.lmsView?.open) window.history.back();
     else goTo({ open: null }, { replace: true });
@@ -334,6 +375,13 @@ export default function LmsDashboard({
       return;
     }
     goTo({ open: item.id });
+  };
+
+  const handleSetFlashcardLink = (quizId, patch) => {
+    onUpdateState((prev) => ({
+      ...prev,
+      contents: prev.contents.map((c) => (c.id === quizId ? { ...c, ...patch } : c)),
+    }));
   };
 
   const handleSetQuizLayout = (quizId, nextLayout) => {
@@ -1158,6 +1206,7 @@ export default function LmsDashboard({
                 ============================================================ */}
             {activeNav === 'quizzes' && (
               <QuizBrowser
+                flashcards={cleanFlashcards}
                 view={view}
                 onChange={(patch) => goTo(patch)}
                 contents={cleanContents}
@@ -1183,6 +1232,7 @@ export default function LmsDashboard({
                 onToggleQuizLock={handleToggleQuizLock}
                 onUpdateQuizTimer={handleUpdateQuizTimer}
                 onSetQuizLayout={handleSetQuizLayout}
+                onSetFlashcardLink={isInstructor ? handleSetFlashcardLink : undefined}
                 folderApi={folderApi}
                 onUpload={({ topic, folder, twenty, folderId }) => {
                   uploadFolderRef.current = folderId || '';
@@ -1219,6 +1269,7 @@ export default function LmsDashboard({
                 onUpdateQuizTimer={handleUpdateQuizTimer}
                 onMoveContent={handleMoveContent}
                 onSetQuizLayout={handleSetQuizLayout}
+                onSetFlashcardLink={isInstructor ? handleSetFlashcardLink : undefined}
                 area={activeNav}
                 folderId={view.fid || ''}
                 folderApi={folderApi}
@@ -1299,6 +1350,7 @@ export default function LmsDashboard({
         isInstructor={isInstructor}
         onClose={closeContent}
         onCompleteItem={handleCompleteItem}
+        practice={practiceFor(activeDailyItem)}
       />
 
       <FiftyMarkQuizModal
@@ -1307,6 +1359,7 @@ export default function LmsDashboard({
         isInstructor={isInstructor}
         onClose={closeContent}
         onCompleteItem={handleCompleteItem}
+        practice={practiceFor(activeFiftyItem)}
       />
 
       {/* Quiz Player (with Timer, Release Gate & Post-Quiz Explanations) + Video Player */}
@@ -1319,7 +1372,16 @@ export default function LmsDashboard({
         candidate={{ name: currentStudent?.name || user.name, photo: isInstructor ? '' : photo }}
         onClose={closeContent}
         onCompleteItem={handleCompleteItem}
-        onJumpToFlashcards={(quiz) => handleSelectNav('flashcards', quiz?.paper)}
+        practice={activePlayerItem?.type === 'quiz' ? practiceFor(activePlayerItem) : null}
+      />
+
+      <FlashcardPracticeModal
+        practice={practiceSession}
+        onClose={() => setPracticeSession(null)}
+        onOpenFlashcardsPage={(quiz) => {
+          setPracticeSession(null);
+          openFlashcardsFor(quiz);
+        }}
       />
 
       {/* Interactive Motion + Sound PPT Viewer */}

@@ -860,3 +860,8 @@ dialog.clay-dialog.clay-dialog-full {
     display: none;
   }
 }
+
+/* Flashcard practice prompt on the chalkboard score screen */
+.dq-practice { margin-top: 1.1rem; margin-inline: 0.6rem; padding: 0.9rem 1rem; border-radius: 8px; border: 2px dashed rgb(245 200 76 / 0.7); background: rgb(255 255 255 / 0.08); text-align: start; }
+.dq-practice p:first-child { color: #f5c84c; }
+.dq-practice .dq-btn:not(.dq-btn-main) { color: var(--chalk); }

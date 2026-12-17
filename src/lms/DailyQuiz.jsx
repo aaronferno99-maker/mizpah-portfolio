@@ -1,3 +1,4 @@
+import { PractisePrompt } from './FlashcardPractice';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, ChevronRight, RotateCcw, X } from 'lucide-react';
@@ -208,7 +209,7 @@ function QuestionScreen({ q, index, total, picked, onPick }) {
   );
 }
 
-function ResultScreen({ questions, answers, onRetake, onClose }) {
+function ResultScreen({ questions, answers, onRetake, onClose, practice }) {
   const reduce = useReducedMotion();
   const correct = questions.reduce((n, q, i) => (answers[i] === q.correctIndex ? n + 1 : n), 0);
   const pct = questions.length ? Math.round((correct / questions.length) * 100) : 0;
@@ -226,6 +227,8 @@ function ResultScreen({ questions, answers, onRetake, onClose }) {
         </p>
         <p className="dq-question">{pct >= 80 ? 'Brilliant work!' : pct >= 50 ? 'Good effort, keep going!' : 'Revise the explanations below and try again.'}</p>
       </motion.div>
+
+      <PractisePrompt practice={practice} variant="chalk" />
 
       <ol className="dq-review">
         {questions.map((q, i) => {
@@ -259,7 +262,7 @@ function ResultScreen({ questions, answers, onRetake, onClose }) {
 }
 
 /** The chalkboard "Daily Quiz": one question at a time, explanation after each answer. */
-export function DailyQuizModal({ item, previousResult, isInstructor, onClose, onCompleteItem }) {
+export function DailyQuizModal({ item, previousResult, isInstructor, onClose, onCompleteItem, practice }) {
   const dialogRef = useRef(null);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -347,6 +350,7 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
                 setDone(false);
               }}
               onClose={onClose}
+              practice={practice}
             />
             </div>
           ) : (

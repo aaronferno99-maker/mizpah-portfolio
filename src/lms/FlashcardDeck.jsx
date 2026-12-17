@@ -29,7 +29,8 @@ function hasContent(card) {
 }
 
 /** onDelete (professor only) adds a Delete button for the card on screen. */
-export default function FlashcardDeck({ cards: allCards, heading, emptyText, onDelete }) {
+/** alwaysOpen shows the deck without the minimise arrow (used for practice after a quiz). */
+export default function FlashcardDeck({ cards: allCards, heading, emptyText, onDelete, alwaysOpen = false }) {
   // Drop blank cards and repeats of the same card, which made the deck show one question twice.
   const cards = [];
   const seen = new Set();
@@ -47,13 +48,14 @@ export default function FlashcardDeck({ cards: allCards, heading, emptyText, onD
   const [fullScreen, setFullScreen] = useState(false);
   const bodyId = useId();
   // The deck starts minimised; the arrow opens it. The choice is remembered in this browser.
-  const [open, setOpenState] = useState(() => {
+  const [storedOpen, setOpenState] = useState(() => {
     try {
       return localStorage.getItem(OPEN_KEY) === '1';
     } catch {
       return false;
     }
   });
+  const open = alwaysOpen || storedOpen;
   const setOpen = (next) => {
     setOpenState(next);
     try {
@@ -165,6 +167,7 @@ export default function FlashcardDeck({ cards: allCards, heading, emptyText, onD
   return (
     <section aria-label={`${heading} flashcards`} className="fc-stage">
       {/* Minimise / show arrow */}
+      {!alwaysOpen && (
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -183,6 +186,7 @@ export default function FlashcardDeck({ cards: allCards, heading, emptyText, onD
           <span className="visually-hidden">{open ? 'Minimise flashcards' : 'Show flashcards'}</span>
         </span>
       </button>
+      )}
 
       {open && (
       <>
