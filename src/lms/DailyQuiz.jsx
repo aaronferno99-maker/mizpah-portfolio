@@ -200,7 +200,7 @@ function QuestionScreen({ q, index, total, picked, onPick }) {
             animate={{ opacity: 1, y: 0, rotate: -0.6 }}
             transition={POP}
           >
-            <p className="dq-verdict">{picked === q.correctIndex ? 'Correct!' : `Answer: ${LETTERS[q.correctIndex]}. ${q.options[q.correctIndex]}`}</p>
+            <p className="dq-verdict">{picked === q.correctIndex ? 'Correct' : `Answer: ${LETTERS[q.correctIndex]}. ${q.options[q.correctIndex]}`}</p>
             <p className="dq-explain-text">{q.explanation || 'No explanation added.'}</p>
           </motion.div>
         )}
@@ -225,7 +225,7 @@ function ResultScreen({ questions, answers, onRetake, onClose, practice }) {
         <p className="dq-score-num">
           {correct} / {questions.length}
         </p>
-        <p className="dq-question">{pct >= 80 ? 'Brilliant work!' : pct >= 50 ? 'Good effort, keep going!' : 'Revise the explanations below and try again.'}</p>
+        <p className="dq-question">{pct >= 80 ? 'Strong result' : pct >= 50 ? 'Good effort, keep going' : 'Revise the explanations below and try again.'}</p>
       </motion.div>
 
       <PractisePrompt practice={practice} variant="chalk" />

@@ -14,7 +14,7 @@ const MOTIVATION_POOL = {
   struggling: [
     'Every scholar starts with unfamiliar pages—focus on one lagging topic today and let steady repetition build your confidence.',
     'Low scores are simply a compass showing where to focus next. Take 15 minutes with flashcards on your weakest unit today.',
-    'Progress in UGC-NET English comes from revisiting core texts slowly. You are building the foundation—keep going!',
+    'Progress in UGC-NET English comes from revisiting core texts slowly. You are building the foundation—keep going.',
   ],
   steady: [
     'You are gaining real momentum! Turning one lagging subject into a strength this week will lift your entire score.',
@@ -159,11 +159,11 @@ export default function AnalysisPortal({
     <div className="space-y-5">
       <div className="clay-card flex flex-wrap items-center justify-between gap-3 p-5">
         <div>
-          <h3 className="text-lg font-extrabold text-indigo-950">
-            Analysis Portal — {currentStudent?.name || 'Student'}
+          <h3 className="lms-title text-3xl sm:text-4xl">
+            Analysis <span className="text-[var(--lms-ink-3)]">· {currentStudent?.name || 'Student'}</span>
           </h3>
           <p className="text-xs text-slate-600">
-            Daily &amp; weekly progress, subject-wise strengths &amp; gaps, and tailored motivation.
+            Daily and weekly progress, and strengths and gaps by subject
           </p>
         </div>
         {isInstructor && students.length > 0 && (
@@ -175,7 +175,7 @@ export default function AnalysisPortal({
               id="analysis-student-select"
               value={currentStudent?.id || ''}
               onChange={(e) => onSelectStudentId?.(e.target.value)}
-              className="clay-input min-h-9! w-auto! rounded-full! py-1! text-xs!"
+              className="clay-input min-h-9! w-auto! py-1! text-xs!"
             >
               {students.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -191,7 +191,7 @@ export default function AnalysisPortal({
       <section aria-label="Diagnostic Pre-Test and 6-Month Tracker" className="clay-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-violet-700">
+            <p className="font-mono text-[11px] font-extrabold text-violet-700">
               150-Mark Diagnostic Baseline &amp; 6-Month Progress (Through June 2027)
             </p>
             <h4 className="text-base font-extrabold text-indigo-950">
@@ -222,14 +222,14 @@ export default function AnalysisPortal({
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="rounded-2xl border border-violet-200 bg-violet-50/70 p-3.5">
-                    <p className="text-[11px] font-bold uppercase text-violet-800">Pre-Test Baseline</p>
+                    <p className="text-[11px] font-bold text-violet-800">Pre-Test Baseline</p>
                     <p className="mt-1 text-2xl font-black text-indigo-950">
                       {base.scoreOutOf150} / 150
                     </p>
                     <p className="text-[11px] text-slate-600">{base.pct}% on {base.dateIso}</p>
                   </div>
                   <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-                    <p className="text-[11px] font-bold uppercase text-emerald-800">Current Standing</p>
+                    <p className="text-[11px] font-bold text-emerald-800">Current Standing</p>
                     <p className="mt-1 text-2xl font-black text-indigo-950">
                       {projectedOutOf150} / 150
                     </p>
@@ -238,7 +238,7 @@ export default function AnalysisPortal({
                     </p>
                   </div>
                   <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
-                    <p className="text-[11px] font-bold uppercase text-amber-800">Upper-Hand / Weak</p>
+                    <p className="text-[11px] font-bold text-amber-800">Upper-Hand / Weak</p>
                     <p className="mt-1 text-xs font-extrabold text-emerald-800">
                       Upper-hand: {base.strongSubjects?.[0]?.name || 'Building'}
                     </p>
@@ -296,7 +296,7 @@ export default function AnalysisPortal({
             <Sparkles className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
+            <p className="font-mono text-[11px] font-extrabold text-amber-900">
               Personalised Motivation • {tier === 'struggling' ? 'Encouragement' : tier === 'steady' ? 'Building Momentum' : tier === 'improving' ? 'Consistent Growth' : 'High Mastery'}
             </p>
             <p className="mt-1 text-sm font-bold leading-relaxed text-indigo-950">
@@ -334,7 +334,7 @@ export default function AnalysisPortal({
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-violet-100 bg-[#fdf9f6] p-4">
-            <p className="text-[11px] font-bold uppercase text-slate-500">20-Mark Quiz Score</p>
+            <p className="text-[11px] font-bold text-slate-500">20-Mark Quiz Score</p>
             <p className="mt-1 text-2xl font-black text-indigo-950">
               {dailyStats.latest20Mark
                 ? `${Math.round((dailyStats.latest20Mark.pct / 100) * 20)} / 20`
@@ -343,21 +343,21 @@ export default function AnalysisPortal({
             <p className="mt-0.5 text-[11px] text-slate-600">{dailyStats.twentyMarkCount} attempted today</p>
           </div>
           <div className="rounded-2xl border border-violet-100 bg-[#fdf9f6] p-4">
-            <p className="text-[11px] font-bold uppercase text-slate-500">Regular Quizzes</p>
+            <p className="text-[11px] font-bold text-slate-500">Regular Quizzes</p>
             <p className="mt-1 text-2xl font-black text-indigo-950">{dailyStats.regularAvg}%</p>
             <p className="mt-0.5 text-[11px] text-slate-600">
               {dailyStats.regularCount} regular quiz{dailyStats.regularCount === 1 ? '' : 'zes'} today
             </p>
           </div>
           <div className="rounded-2xl border border-violet-100 bg-[#fdf9f6] p-4">
-            <p className="text-[11px] font-bold uppercase text-slate-500">Quizzes Attempted Today</p>
+            <p className="text-[11px] font-bold text-slate-500">Quizzes Attempted Today</p>
             <p className="mt-1 text-2xl font-black text-indigo-950">{dailyStats.attempted}</p>
             <p className="mt-0.5 text-[11px] text-slate-600">
               Total completed: {currentStudent?.completedIds?.length || 0}
             </p>
           </div>
           <div className="rounded-2xl border border-violet-100 bg-[#fdf9f6] p-4">
-            <p className="text-[11px] font-bold uppercase text-slate-500">Daily Accuracy</p>
+            <p className="text-[11px] font-bold text-slate-500">Daily Accuracy</p>
             <p className="mt-1 text-2xl font-black text-emerald-700">{dailyStats.accuracy}%</p>
             <p className="mt-0.5 text-[11px] text-slate-600">Auto-updated from quiz results</p>
           </div>
@@ -398,7 +398,7 @@ export default function AnalysisPortal({
           </div>
 
           <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 lg:col-span-5">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+            <p className="text-xs font-extrabold text-amber-900">
               Weekly Summary &amp; Lagging Topics
             </p>
             <p className="mt-2 text-sm font-bold text-indigo-950">
@@ -430,7 +430,7 @@ export default function AnalysisPortal({
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
-            <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+            <p className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
               <span>Strong Subjects ({subjectSplit.strong.length})</span>
             </p>
@@ -452,7 +452,7 @@ export default function AnalysisPortal({
           </div>
 
           <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4">
-            <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-rose-900">
+            <p className="flex items-center gap-1.5 text-xs font-extrabold text-rose-900">
               <AlertTriangle className="h-4 w-4 text-rose-600" aria-hidden="true" />
               <span>Subjects &amp; Topics Needing Attention ({subjectSplit.weak.length})</span>
             </p>
@@ -517,7 +517,7 @@ export default function AnalysisPortal({
           <div className="overflow-x-auto rounded-2xl border border-violet-200 bg-white">
             <table className="w-full min-w-[540px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-violet-200 bg-violet-50/80 font-mono text-[11px] font-extrabold uppercase tracking-wider text-indigo-950">
+                <tr className="border-b border-violet-200 bg-violet-50/80 font-mono text-[11px] font-extrabold text-indigo-950">
                   <th className="px-4 py-2.5">Test Title</th>
                   <th className="px-4 py-2.5">Subject</th>
                   <th className="px-4 py-2.5">Date</th>

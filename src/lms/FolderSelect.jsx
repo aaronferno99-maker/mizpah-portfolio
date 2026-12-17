@@ -13,7 +13,7 @@ export default function FolderSelect({ id, item, area, folders, onChange }) {
         id={id}
         value={itemFolderId(item, folders, area)}
         onChange={(e) => onChange(e.target.value)}
-        className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+        className="clay-input min-h-9! w-full! py-1! text-xs!"
       >
         <option value="">Not in a folder</option>
         {choices.map((c) => (

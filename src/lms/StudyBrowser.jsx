@@ -21,11 +21,11 @@ export const SECTIONS = [
 ];
 
 const UNIT_TONES = [
-  'from-violet-100 to-white border-violet-200',
-  'from-rose-100 to-white border-rose-200',
-  'from-amber-100 to-white border-amber-200',
-  'from-sky-100 to-white border-sky-200',
-  'from-emerald-100 to-white border-emerald-200',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
+  'from-white to-white border-[var(--lms-line)] hover:border-[var(--lms-line-strong)]',
 ];
 
 function matchesStudySpot(item, paper, unitId, subtopic) {
@@ -197,7 +197,7 @@ export default function StudyBrowser({
       {/* Top of a page both papers share (Flashcards): title, then Paper 1 / Paper 2 tabs with the main action on the same row, like Quizzes */}
       {!lockPaper && !unit && (
         <div className="space-y-4">
-          <h2 id="study-heading" className="text-2xl font-extrabold text-indigo-950 sm:text-3xl">
+          <h2 id="study-heading" className="lms-title text-3xl sm:text-4xl">
             {sectionInfo.label}
           </h2>
           <div className="flex flex-wrap items-stretch gap-3">
@@ -301,7 +301,7 @@ export default function StudyBrowser({
           {fid && <FolderTrail folders={folders} folderId={fid} onOpen={(id) => onChange({ fid: id })} />}
         </ol>
         )}
-        <h2 id="study-heading" className="mt-1 text-2xl font-extrabold tracking-tight text-indigo-950 sm:text-3xl">
+        <h2 id="study-heading" className="lms-title mt-1 text-3xl sm:text-4xl">
           {atLeaf ? leafTitle : unit ? unit.name : `${paper}: ${paperInfo.title}`}
         </h2>
       </nav>
@@ -326,7 +326,7 @@ export default function StudyBrowser({
                   <button
                     type="button"
                     onClick={() => openUnit(t.id)}
-                    className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-gradient-to-br p-3.5 text-start transition-shadow hover:shadow-md cursor-pointer sm:min-h-32 sm:gap-3 sm:p-5 ${UNIT_TONES[idx % UNIT_TONES.length]}`}
+                    className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-gradient-to-br p-3.5 text-start transition-colors cursor-pointer sm:min-h-32 sm:gap-3 sm:p-5 ${UNIT_TONES[idx % UNIT_TONES.length]}`}
                   >
                     <span className="text-sm font-extrabold leading-snug text-indigo-950 sm:text-base">{t.label}</span>
                     <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: t.id })} />
@@ -338,10 +338,10 @@ export default function StudyBrowser({
                   <button
                     type="button"
                     onClick={() => openUnit(u.id)}
-                    className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-gradient-to-br p-3.5 text-start transition-shadow hover:shadow-md cursor-pointer sm:min-h-32 sm:gap-3 sm:p-5 ${UNIT_TONES[idx % UNIT_TONES.length]}`}
+                    className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-gradient-to-br p-3.5 text-start transition-colors cursor-pointer sm:min-h-32 sm:gap-3 sm:p-5 ${UNIT_TONES[idx % UNIT_TONES.length]}`}
                   >
                     <span>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-violet-700 sm:text-xs">Unit {u.numeral}</span>
+                      <span className="text-[10px] font-black text-violet-700 sm:text-xs">Unit {u.numeral}</span>
                       <span className="mt-1 block text-sm font-extrabold leading-snug text-indigo-950 sm:text-base">{u.name}</span>
                     </span>
                     <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: u.id })} />
@@ -381,7 +381,7 @@ export default function StudyBrowser({
               <button
                 type="button"
                 onClick={() => setSubtopic(stObj.id)}
-                className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-gradient-to-br p-3.5 text-start transition-shadow hover:shadow-md cursor-pointer sm:min-h-28 sm:gap-3 sm:p-5 ${UNIT_TONES[idx % UNIT_TONES.length]}`}
+                className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-gradient-to-br p-3.5 text-start transition-colors cursor-pointer sm:min-h-28 sm:gap-3 sm:p-5 ${UNIT_TONES[idx % UNIT_TONES.length]}`}
               >
                 <span className="text-sm font-extrabold leading-snug text-indigo-950 sm:text-base">{stObj.label}</span>
                 <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId, subtopic: stObj.id })} />
@@ -453,7 +453,7 @@ export default function StudyBrowser({
                 {(!subFolders.length || deckCards.length > 0) && (
                   <>
                     {subFolders.length > 0 && (
-                      <h3 className="mb-3 text-sm font-extrabold uppercase tracking-wider text-slate-600">
+                      <h3 className="mb-3 text-sm font-extrabold text-slate-600">
                         {fid ? `Cards in ${openFolder.name}` : isInstructor ? 'Cards not in a subtopic yet' : `More ${leafTitle} cards`}
                       </h3>
                     )}

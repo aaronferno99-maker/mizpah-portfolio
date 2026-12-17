@@ -109,7 +109,7 @@ export default function LmsLogin({
                   <BookOpen className="h-6 w-6 text-white" aria-hidden="true" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-purple-100">
+                  <p className="text-xs font-bold text-purple-100">
                     Learning Studio
                   </p>
                   <p className="text-lg font-extrabold text-white">LiteraryHub LMS</p>
@@ -151,7 +151,7 @@ export default function LmsLogin({
             </div>
 
             <div className="clay-card-peach mt-6 p-4 text-indigo-950">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-rose-700">
+              <p className="text-xs font-extrabold text-rose-700">
                 New Students
               </p>
               <p className="mt-1 text-xs font-medium text-slate-700">
@@ -257,7 +257,7 @@ export default function LmsLogin({
                     signOut();
                     setTwoStep(null);
                   }}
-                  inputClassName="clay-input text-center font-mono text-lg tracking-[0.3em]"
+                  inputClassName="clay-input text-center font-mono text-lg"
                   buttonClassName="clay-pill-purple min-h-12 w-full px-6 py-3 text-sm font-extrabold cursor-pointer"
                   mutedStyle={{ color: '#475569' }}
                 />

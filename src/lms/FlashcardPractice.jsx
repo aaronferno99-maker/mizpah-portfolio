@@ -100,7 +100,7 @@ export default function FlashcardPracticeModal({ practice, onClose, onOpenFlashc
         <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <span className="inline-block rounded-full bg-violet-100 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wider text-violet-800">
+              <span className="inline-block rounded-full bg-violet-100 px-3 py-0.5 text-xs font-extrabold text-violet-800">
                 Flashcard practice
               </span>
               <h2 id="fc-practice-title" className="mt-2 text-2xl font-extrabold text-indigo-950">

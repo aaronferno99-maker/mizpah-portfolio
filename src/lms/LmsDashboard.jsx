@@ -9,7 +9,6 @@ import {
   Calendar,
   Check,
   ClipboardCheck,
-  Crown,
   Edit3,
   Home,
   Layers,
@@ -780,34 +779,34 @@ export default function LmsDashboard({
   };
 
   const SidebarContent = () => (
-    <div className="flex h-full flex-col justify-between p-5">
+    <div className="flex h-full flex-col justify-between px-4 py-5">
       <div>
-        <div className="flex flex-col items-center text-center">
-          <div className="h-18 w-18 overflow-hidden rounded-full border-4 border-white/60 bg-white shadow-lg">
+        <div className="flex items-center gap-3 px-1">
+          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[var(--lms-step)] ring-1 ring-[var(--lms-line)]">
             <img
               src={isInstructor ? './lms-avatar.jpg' : photo || './lms-student-placeholder.svg'}
               alt={isInstructor || photo ? user.name : 'No photo yet'}
               className="h-full w-full object-cover"
             />
           </div>
-          {!isInstructor && (
-            <label className="mt-2 cursor-pointer rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white hover:bg-white/30">
-              {photo ? 'Change photo' : 'Upload your photo'}
-              <input type="file" accept="image/*" onChange={handlePhotoChange} className="visually-hidden" />
-            </label>
-          )}
-          {photoError && <p role="alert" className="mt-1 text-[11px] font-bold text-rose-100">{photoError}</p>}
-          <p className="mt-3 text-lg font-extrabold text-white">
-            Hi, {user.firstName}! <span aria-hidden="true">👋</span>
-          </p>
-          <span className="mt-0.5 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold text-purple-50">
-            {isInstructor
-              ? 'Professor Portal'
-              : `Level ${currentStudent?.levelNumber || 3} • ${currentStudent?.level || 'Learner'}`}
-          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-[var(--lms-ink)]">{user.name}</p>
+            <p className="truncate text-xs text-[var(--lms-ink-3)]">
+              {isInstructor
+                ? 'Professor'
+                : `Level ${currentStudent?.levelNumber || 3} · ${currentStudent?.level || 'Learner'}`}
+            </p>
+          </div>
         </div>
+        {!isInstructor && (
+          <label className="mt-2 ms-[52px] inline-block cursor-pointer text-xs text-[var(--lms-accent)] hover:underline">
+            {photo ? 'Change photo' : 'Add your photo'}
+            <input type="file" accept="image/*" onChange={handlePhotoChange} className="visually-hidden" />
+          </label>
+        )}
+        {photoError && <p role="alert" className="mt-1 ms-[52px] text-xs text-rose-700">{photoError}</p>}
 
-        <nav aria-label="LMS Navigation" className="mt-6 space-y-1.5">
+        <nav aria-label="LMS Navigation" className="mt-6 space-y-0.5 ps-3">
           {SIDEBAR_ITEMS.map((nav) => {
             const Icon = nav.icon;
             const active = activeNav === nav.id;
@@ -816,16 +815,13 @@ export default function LmsDashboard({
                 key={nav.id}
                 type="button"
                 onClick={() => handleSelectNav(nav.id)}
-                className={`flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-sm font-bold transition-all cursor-pointer ${
-                  active
-                    ? 'clay-sidebar-active'
-                    : 'rounded-2xl text-purple-100 hover:bg-white/15 hover:text-white'
-                }`}
+                aria-current={active ? 'page' : undefined}
+                className={`lms-nav-row ${active ? 'is-active' : ''}`}
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Icon aria-hidden="true" />
                 <span>{nav.label}</span>
                 {isInstructor && nav.id === 'dashboard' && pendingCount > 0 && (
-                  <span className="ms-auto rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-black text-white">
+                  <span className="lms-count">
                     {pendingCount}
                     <span className="visually-hidden"> students waiting for approval</span>
                   </span>
@@ -833,49 +829,35 @@ export default function LmsDashboard({
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={onLogout}
-            className="flex min-h-11 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-bold text-purple-100 transition-all hover:bg-white/15 hover:text-white cursor-pointer"
-          >
-            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Sign Out</span>
-          </button>
         </nav>
       </div>
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-6 space-y-0.5 ps-3">
         {!isInstructor && (
-          <div className="clay-card-peach p-4 text-center text-indigo-950">
-            <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-200/80 shadow-sm">
-              <Crown className="h-5 w-5 text-amber-600" aria-hidden="true" />
-            </div>
-            <p className="text-xs font-extrabold text-indigo-950">{`${currentStudent?.level || 'Proficient'} Tier`}</p>
-            <p className="mt-1 text-[11px] leading-snug text-slate-600">{`Focus: ${diagnosis.weakestSubject}`}</p>
+          <div className="mb-4 rounded-xl border border-[var(--lms-line)] px-3 py-3">
+            <p className="text-xs text-[var(--lms-ink-3)]">Focus next</p>
+            <p className="mt-0.5 text-sm font-medium text-[var(--lms-ink)]">{diagnosis.weakestSubject}</p>
           </div>
         )}
 
         {isInstructor && onOpenPortfolioEditor && (
-          <button
-            type="button"
-            onClick={onOpenPortfolioEditor}
-            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl bg-white px-3 py-2 text-xs font-extrabold text-violet-800 shadow-sm hover:bg-violet-50 cursor-pointer"
-          >
-            <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Edit Portfolio</span>
+          <button type="button" onClick={onOpenPortfolioEditor} className="lms-nav-row">
+            <Edit3 aria-hidden="true" />
+            <span>Edit portfolio</span>
           </button>
         )}
 
         {isInstructor && (
-          <button
-            type="button"
-            onClick={onBackToPortfolio}
-            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl bg-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/25 cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to Portfolio</span>
+          <button type="button" onClick={onBackToPortfolio} className="lms-nav-row">
+            <ArrowLeft aria-hidden="true" />
+            <span>Back to portfolio</span>
           </button>
         )}
+
+        <button type="button" onClick={onLogout} className="lms-nav-row">
+          <LogOut aria-hidden="true" />
+          <span>Sign out</span>
+        </button>
       </div>
     </div>
   );
@@ -883,7 +865,7 @@ export default function LmsDashboard({
   return (
     <div className="lms-canvas">
       <div>
-        <div className="grid min-h-dvh lg:grid-cols-[250px_minmax(0,1fr)]">
+        <div className="grid min-h-dvh lg:grid-cols-[248px_minmax(0,1fr)]">
           <aside className="clay-sidebar sticky top-0 hidden h-dvh overflow-y-auto rounded-none! lg:block">
             <SidebarContent />
           </aside>
@@ -910,7 +892,7 @@ export default function LmsDashboard({
             </div>
           </dialog>
 
-          <div className="min-w-0 space-y-5 px-4 pt-4 pb-28 sm:px-8 sm:py-7 lg:pb-7">
+          <div className="mx-auto w-full min-w-0 max-w-[1320px] space-y-6 px-4 pt-4 pb-28 sm:px-8 sm:py-6 lg:pb-8">
             {/* Top Bar */}
             <header className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -918,13 +900,14 @@ export default function LmsDashboard({
                   type="button"
                   onClick={() => setMobileSidebarOpen(true)}
                   aria-label="Open LMS sidebar"
-                  className="clay-card flex h-11 w-11 items-center justify-center lg:hidden cursor-pointer"
+                  className="clay-card flex h-10 w-10 items-center justify-center rounded-[10px]! lg:hidden cursor-pointer"
                 >
-                  <Menu className="h-5 w-5 text-violet-700" aria-hidden="true" />
+                  <Menu className="h-[18px] w-[18px] text-[var(--lms-ink-2)]" strokeWidth={1.5} aria-hidden="true" />
                 </button>
                 <div>
-                  <h1 className="text-xl font-extrabold tracking-tight text-indigo-950 sm:text-2xl">
-                    {isInstructor ? 'Professor Portal' : 'Student Portal'}
+                  <h1 className="text-sm font-medium text-[var(--lms-ink-2)]">
+                    {isInstructor ? 'Professor portal' : 'Student portal'}
+                    <span className="text-[var(--lms-ink-3)]"> · UGC-NET English</span>
                   </h1>
                 </div>
               </div>
@@ -943,8 +926,8 @@ export default function LmsDashboard({
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search Paper 1 / Paper 2 resources..."
-                    className="clay-input min-h-11! rounded-full! py-2! ps-10! text-sm!"
+                    placeholder="Search"
+                    className="clay-input min-h-10! py-2! ps-10! text-sm!"
                   />
                 </div>
               </search>
@@ -955,17 +938,11 @@ export default function LmsDashboard({
                   onClick={() => setNotifOpen((o) => !o)}
                   aria-expanded={notifOpen}
                   aria-label={`Notifications (${unreadCount} unread)`}
-                  className="clay-card relative flex h-11 w-11 items-center justify-center rounded-full! cursor-pointer"
+                  className="clay-card relative flex h-10 w-10 items-center justify-center rounded-[10px]! cursor-pointer"
                 >
-                  <Bell className="h-5 w-5 text-violet-700" aria-hidden="true" />
+                  <Bell className="h-[18px] w-[18px] text-[var(--lms-ink-2)]" strokeWidth={1.5} aria-hidden="true" />
                   {unreadCount > 0 && (
-                    <motion.span
-                      initial={{ scale: 0.7 }}
-                      animate={{ scale: 1 }}
-                      className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white shadow"
-                    >
-                      {unreadCount}
-                    </motion.span>
+                    <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--lms-margin)] ring-2 ring-white" aria-hidden="true" />
                   )}
                 </button>
 
@@ -991,62 +968,55 @@ export default function LmsDashboard({
               <>
                 {/* Student login approvals come first on the professor's Overview */}
                 {isInstructor && (
-                  <section
-                    aria-labelledby="approvals-heading"
-                    className="clay-card-peach min-w-0 p-5 sm:p-6"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <UserCheck className="h-5 w-5 text-rose-700" aria-hidden="true" />
-                        <h3 id="approvals-heading" className="text-base font-extrabold text-indigo-950">
-                          Student Login Approval Queue ({pendingCount} Pending)
-                        </h3>
-                      </div>
-                      <span className="text-xs font-bold text-rose-800">
-                        Accept students before they enter the Student Portal
+                  <section aria-labelledby="approvals-heading" className="clay-card min-w-0">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5 pb-3">
+                      <h3 id="approvals-heading" className="text-base font-semibold text-[var(--lms-ink)]">
+                        Students waiting for approval
+                        <span className="ms-2 font-mono text-sm font-normal text-[var(--lms-ink-3)]">{pendingCount}</span>
+                      </h3>
+                      <span className="text-xs text-[var(--lms-ink-3)]">
+                        They can open the student portal once you accept them
                       </span>
                     </div>
 
                     {rosterError && (
-                      <p role="alert" className="mt-3 text-xs font-bold text-red-700">
+                      <p role="alert" className="px-5 pb-3 text-xs text-rose-700">
                         {rosterError}
                       </p>
                     )}
 
                     {pendingCount === 0 ? (
-                      <p className="mt-3 text-xs font-semibold text-slate-600">
-                        All student login requests have been reviewed.
+                      <p className="px-5 pb-5 text-sm text-[var(--lms-ink-3)]">
+                        Nobody is waiting. New sign-up requests appear here.
                       </p>
                     ) : (
-                      <ul className="mt-4 grid gap-3 sm:grid-cols-2" role="list">
+                      <ul className="divide-y divide-[var(--lms-line)] border-t border-[var(--lms-line)]" role="list">
                         {lmsState.pendingStudents.map((p) => (
-                          <li
-                            key={p.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/90 p-3.5 shadow-sm"
-                          >
+                          <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                             <div className="min-w-0">
-                              <p className="text-sm font-extrabold text-indigo-950">{p.name}</p>
-                              <p className="truncate text-xs text-slate-600">{p.email}</p>
-                              <p className="mt-0.5 text-[11px] font-bold text-violet-700">
-                                {[p.phone, p.district, p.targetPaper].filter(Boolean).join(' • ')} •
-                                Requested {p.requestedAt}
+                              <p className="text-sm font-medium text-[var(--lms-ink)]">
+                                {p.name}
+                                <span className="ms-2 font-normal text-[var(--lms-ink-3)]">{p.email}</span>
+                              </p>
+                              <p className="mt-0.5 text-xs text-[var(--lms-ink-3)]">
+                                {[p.phone, p.district, p.targetPaper, `requested ${String(p.requestedAt || '').toLowerCase()}`].filter(Boolean).join(' · ')}
                               </p>
                             </div>
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => onReviewStudent(p.id, 'approved')}
-                                className="inline-flex h-9 items-center gap-1 rounded-full bg-emerald-600 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 cursor-pointer"
+                                onClick={() => onReviewStudent(p.id, 'declined')}
+                                className="inline-flex h-8 items-center rounded-lg px-3 text-sm text-[var(--lms-ink-2)] transition-colors hover:bg-[var(--lms-sunken)] cursor-pointer"
                               >
-                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                Accept
+                                Decline
                               </button>
                               <button
                                 type="button"
-                                onClick={() => onReviewStudent(p.id, 'declined')}
-                                className="inline-flex h-9 items-center gap-1 rounded-full bg-rose-100 px-3 text-xs font-bold text-rose-800 hover:bg-rose-200 cursor-pointer"
+                                onClick={() => onReviewStudent(p.id, 'approved')}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--lms-accent)] px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--lms-accent-hover)] cursor-pointer"
                               >
-                                Decline
+                                <Check className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                                Accept
                               </button>
                             </div>
                           </li>
@@ -1056,69 +1026,74 @@ export default function LmsDashboard({
                   </section>
                 )}
                 <StudentOverviewLanding
-                  user={user}
                   isInstructor={isInstructor}
                   currentStudent={currentStudent}
+                  contents={cleanContents}
+                  flashcards={cleanFlashcards}
+                  timetable={lmsState.timetable || []}
+                  onOpenTimetable={() => handleSelectNav('timetable')}
                 />
 
                 {/* Admin-Only Portfolio Shortcut, Student Scores & Full Quiz Access Control & 3-Hour Temporary PDF Converter */}
                 {isInstructor && (
                   <>
-                    <section aria-labelledby="full-quiz-access-heading" className="clay-card p-5 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h3 id="full-quiz-access-heading" className="text-base font-extrabold text-indigo-950">
-                            Student Scores &amp; Full Quiz Access Control (100 / 150 Marks)
-                          </h3>
-                          <p className="text-xs text-slate-600">
-                            View scores secured by each student and manage Full Quiz access.
-                          </p>
-                        </div>
+                    <section aria-labelledby="full-quiz-access-heading" className="clay-card min-w-0">
+                      <div className="px-5 pt-5 pb-3">
+                        <h3 id="full-quiz-access-heading" className="text-base font-semibold text-[var(--lms-ink)]">
+                          Scores and full quiz access
+                        </h3>
+                        <p className="mt-0.5 text-xs text-[var(--lms-ink-3)]">
+                          Each student's average, quizzes taken and pre-test, and whether they can sit the 100 and 150-mark quizzes
+                        </p>
                       </div>
                       {lmsState.students.length === 0 ? (
-                        <p className="text-xs text-slate-500">No active students in the roster yet.</p>
+                        <p className="px-5 pb-5 text-sm text-[var(--lms-ink-3)]">No active students in the roster yet.</p>
                       ) : (
-                        <ul className="grid gap-2.5 sm:grid-cols-2" role="list">
-                          {lmsState.students.map((s) => {
-                            const emailKey = (s.email || '').toLowerCase();
-                            const mode = (lmsState.fullQuizAccessMap || {})[emailKey] || 'auto';
-                            const takenCount = Object.keys(s.quizResults || {}).length;
-                            return (
-                              <li
-                                key={s.id || emailKey}
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-100 bg-white p-3.5 text-xs shadow-2xs"
-                              >
-                                <div className="min-w-0 space-y-1">
-                                  <p className="truncate font-extrabold text-indigo-950">{s.name}</p>
-                                  <p className="truncate text-[11px] text-slate-500">{s.email}</p>
-                                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                                      Avg Score: {s.avgScore ?? 0}%
-                                    </span>
-                                    <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-extrabold text-violet-800">
-                                      Quizzes Taken: {takenCount}
-                                    </span>
-                                    {s.preTestBaseline && (
-                                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
-                                        Pre-Test: {s.preTestBaseline.scoreOutOf150}/150
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                                <select
-                                  aria-label={`Full quiz access for ${s.name}`}
-                                  value={mode}
-                                  onChange={(e) => handleSetFullQuizAccess(s.email, e.target.value)}
-                                  className="clay-input min-h-9! w-auto! rounded-full! py-1! text-xs!"
-                                >
-                                  <option value="auto">Auto (After Weekly Quiz)</option>
-                                  <option value="allowed">Allow Full Quiz</option>
-                                  <option value="blocked">Block Full Quiz</option>
-                                </select>
-                              </li>
-                            );
-                          })}
-                        </ul>
+                        <div className="overflow-x-auto">
+                          <table className="w-full min-w-[640px] text-sm">
+                            <thead>
+                              <tr className="border-y border-[var(--lms-line)] bg-[var(--lms-sunken)] text-left text-xs text-[var(--lms-ink-3)]">
+                                <th scope="col" className="px-5 py-2 font-medium">Student</th>
+                                <th scope="col" className="px-3 py-2 text-right font-medium">Average</th>
+                                <th scope="col" className="px-3 py-2 text-right font-medium">Quizzes</th>
+                                <th scope="col" className="px-3 py-2 text-right font-medium">Pre-test</th>
+                                <th scope="col" className="px-5 py-2 font-medium">Full quiz</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[var(--lms-line)]">
+                              {lmsState.students.map((s) => {
+                                const emailKey = (s.email || '').toLowerCase();
+                                const mode = (lmsState.fullQuizAccessMap || {})[emailKey] || 'auto';
+                                const takenCount = Object.keys(s.quizResults || {}).length;
+                                return (
+                                  <tr key={s.id || emailKey}>
+                                    <td className="px-5 py-3">
+                                      <p className="font-medium text-[var(--lms-ink)]">{s.name}</p>
+                                      <p className="text-xs text-[var(--lms-ink-3)]">{s.email}</p>
+                                    </td>
+                                    <td className="px-3 py-3 text-right font-mono tabular-nums text-[var(--lms-ink)]">{s.avgScore ?? 0}%</td>
+                                    <td className="px-3 py-3 text-right font-mono tabular-nums text-[var(--lms-ink-2)]">{takenCount}</td>
+                                    <td className="px-3 py-3 text-right font-mono tabular-nums text-[var(--lms-ink-2)]">
+                                      {s.preTestBaseline ? `${s.preTestBaseline.scoreOutOf150}/150` : '—'}
+                                    </td>
+                                    <td className="px-5 py-3">
+                                      <select
+                                        aria-label={`Full quiz access for ${s.name}`}
+                                        value={mode}
+                                        onChange={(e) => handleSetFullQuizAccess(s.email, e.target.value)}
+                                        className="clay-input min-h-8! w-auto! py-1! text-sm!"
+                                      >
+                                        <option value="auto">After the weekly quiz</option>
+                                        <option value="allowed">Allowed</option>
+                                        <option value="blocked">Blocked</option>
+                                      </select>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
                       )}
                     </section>
 

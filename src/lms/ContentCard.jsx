@@ -6,10 +6,10 @@ import PlacementSelect from './PlacementSelect';
 import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizPlace } from './quizTopics';
 
 function badgeFor(type) {
-  if (type === 'quiz') return { bg: 'linear-gradient(135deg, #f472b6, #db2777)', icon: ClipboardCheck };
-  if (type === 'video') return { bg: 'linear-gradient(135deg, #60a5fa, #2563eb)', icon: Video };
-  if (type === 'ppt') return { bg: 'linear-gradient(135deg, #fb923c, #ea580c)', icon: Presentation };
-  return { bg: 'linear-gradient(135deg, #a78bfa, #7c3aed)', icon: FileText };
+  if (type === 'quiz') return { bg: 'var(--lms-sunken)', icon: ClipboardCheck };
+  if (type === 'video') return { bg: 'var(--lms-sunken)', icon: Video };
+  if (type === 'ppt') return { bg: 'var(--lms-sunken)', icon: Presentation };
+  return { bg: 'var(--lms-sunken)', icon: FileText };
 }
 
 function openLabel(item, prevQuiz) {
@@ -60,14 +60,14 @@ export default function ContentCard({
   const moveChanged = qPlace && (draftTopic !== qPlace.topic || draftFolder !== qPlace.folder);
 
   return (
-    <li className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-violet-200/80 bg-white p-4 shadow-xs transition-shadow hover:shadow-md">
+    <li className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-[var(--lms-line)] bg-white p-4 transition-colors hover:border-[var(--lms-line-strong)]">
       <div className="space-y-3">
         <div className="flex items-start gap-3">
           <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-md"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-[var(--lms-ink-2)]"
             style={{ background: badge.bg }}
           >
-            <Icon className="h-5 w-5" aria-hidden="true" />
+            <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <h4 className="line-clamp-2 text-sm font-extrabold leading-snug text-indigo-950">{item.title}</h4>
@@ -141,7 +141,7 @@ export default function ContentCard({
                         : 'exam')
               }
               onChange={(e) => onSetLayout(item.id, e.target.value)}
-              className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+              className="clay-input min-h-9! w-full! py-1! text-xs!"
             >
               <option value="exam">UGC NET exam layout</option>
               <option value="simple">Simple layout</option>
@@ -173,7 +173,7 @@ export default function ContentCard({
                     setDraftTopic(nextT);
                     setDraftFolder(nextF);
                   }}
-                  className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+                  className="clay-input min-h-9! w-full! py-1! text-xs!"
                 >
                   {allQuizTopics.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -190,7 +190,7 @@ export default function ContentCard({
                   id={`qfolder-${item.id}`}
                   value={draftFolder}
                   onChange={(e) => setDraftFolder(e.target.value)}
-                  className="clay-input min-h-9! w-full! rounded-full! py-1! text-xs!"
+                  className="clay-input min-h-9! w-full! py-1! text-xs!"
                 >
                   {foldersOf(draftTopic).map((f) => (
                     <option key={f.id} value={f.id}>
@@ -253,7 +253,7 @@ export default function ContentCard({
                 value={item.timerMinutes || 10}
                 onChange={(e) => onUpdateTimer(item.id, e.target.value)}
                 title="Quiz timer (minutes)"
-                className="clay-input min-h-8! w-14! rounded-full! px-2! py-1! text-center text-xs!"
+                className="clay-input min-h-8! w-14! px-2! py-1! text-center text-xs!"
               />
               </>
             )}

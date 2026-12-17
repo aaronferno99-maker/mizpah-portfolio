@@ -2,21 +2,14 @@ import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 
 const LEVEL_META = [
-  { key: 'Scholar', label: 'Level 5 • Scholar', color: '#8b5cf6' },
-  { key: 'Proficient', label: 'Level 4 • Proficient', color: '#f472b6' },
-  { key: 'Intermediate', label: 'Level 3 • Intermediate', color: '#facc15' },
-  { key: 'Beginner', label: 'Level 2 • Beginner', color: '#86efac' },
+  { key: 'Scholar', label: 'Level 5 • Scholar', color: '#1a4893' },
+  { key: 'Proficient', label: 'Level 4 • Proficient', color: '#1f5fca' },
+  { key: 'Intermediate', label: 'Level 3 • Intermediate', color: '#8fb0e6' },
+  { key: 'Beginner', label: 'Level 2 • Beginner', color: '#c9cdd8' },
 ];
 
-const BAR_PALETTE = [
-  '#a78bfa',
-  '#f472b6',
-  '#fb923c',
-  '#facc15',
-  '#86efac',
-  '#60a5fa',
-  '#c084fc',
-];
+// One series, one colour: neutral bars, the accent marks the highest
+const BAR_PALETTE = ['#c9cdd8'];
 
 export default function LmsCharts({ weeklyActivity, students }) {
   const [chartMode, setChartMode] = useState('students');
@@ -32,7 +25,7 @@ export default function LmsCharts({ weeklyActivity, students }) {
         unit: `${d.hours}h`,
         pct: Math.min(100, Math.round((d.hours / maxHours) * 100)),
         detail: `${d.completions} tasks completed`,
-        color: d.color || BAR_PALETTE[idx % BAR_PALETTE.length],
+        color: BAR_PALETTE[0],
       }));
     }
     return students.slice(0, 7).map((s, idx) => ({
@@ -41,7 +34,7 @@ export default function LmsCharts({ weeklyActivity, students }) {
       unit: `${s.progress}%`,
       pct: Math.max(12, Math.min(100, s.progress)),
       detail: `${s.level} • Avg Quiz ${s.avgScore}%`,
-      color: BAR_PALETTE[idx % BAR_PALETTE.length],
+      color: BAR_PALETTE[0],
     }));
   }, [chartMode, students, weeklyActivity]);
 
@@ -243,7 +236,7 @@ export default function LmsCharts({ weeklyActivity, students }) {
               <span className="text-lg font-black text-indigo-950">
                 {hoveredSlice ? `${hoveredSlice.pct}%` : `${avgClassProgress}%`}
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              <span className="text-[10px] font-bold text-slate-500">
                 {hoveredSlice ? hoveredSlice.key : 'Avg Mastery'}
               </span>
             </div>

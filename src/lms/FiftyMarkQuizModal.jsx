@@ -197,7 +197,7 @@ export default function FiftyMarkQuizModal({
               className="-mt-2 rounded-xl bg-[#4a2549] px-9 py-1.5 shadow-lg"
             >
               <span className="text-3xl font-black tracking-tight text-white sm:text-4xl">
-                Time!
+                Time is up
               </span>
             </motion.div>
           </div>
@@ -368,7 +368,7 @@ export default function FiftyMarkQuizModal({
                     }`}
                   >
                     <p className="font-mono text-xs font-black uppercase tracking-wider">
-                      {isCorrect ? 'Correct Answer!' : `Incorrect — Answer is ${LETTERS[q.correctIndex]}`}
+                      {isCorrect ? 'Correct' : `Incorrect — Answer is ${LETTERS[q.correctIndex]}`}
                     </p>
                     <p className="mt-2.5 text-sm leading-relaxed font-semibold sm:text-base">
                       <span className="font-extrabold">Explanation: </span>

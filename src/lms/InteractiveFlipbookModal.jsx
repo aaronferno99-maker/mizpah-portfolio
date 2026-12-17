@@ -127,7 +127,7 @@ function textPages(item, onPickTerm, annotations, fontScale, onHighlightPara) {
           key={i}
           className="flex h-full flex-col gap-3.5 overflow-auto p-5 sm:p-[6%] text-start text-indigo-950"
         >
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-violet-700">
+          <p className="text-[11px] font-extrabold text-violet-700">
             Page {pageNum}
           </p>
           <h3 className="text-lg font-extrabold leading-snug sm:text-2xl">{page.heading}</h3>
@@ -368,7 +368,7 @@ export default function InteractiveFlipbookModal({
                 <select
                   value={item.pageEffect || 'magazine'}
                   onChange={(e) => onChangeEffect(item.id, e.target.value)}
-                  className="clay-input min-h-9! w-auto! rounded-full! py-1! text-xs!"
+                  className="clay-input min-h-9! w-auto! py-1! text-xs!"
                 >
                   {PAGE_EFFECTS.map((fx) => (
                     <option key={fx.id} value={fx.id}>
@@ -450,7 +450,7 @@ export default function InteractiveFlipbookModal({
           {notesOpen && (
             <aside className="clay-card-lavender flex max-h-[calc(100dvh-7.5rem)] flex-col gap-3 overflow-y-auto p-4">
               <form onSubmit={handleSaveAnnotation} className="space-y-2.5 rounded-2xl bg-white p-3 shadow-xs">
-                <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-violet-800">
+                <p className="flex items-center gap-1.5 text-xs font-extrabold text-violet-800">
                   <Highlighter className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{editingAnnotationId ? 'Edit Highlight / Note' : 'Add Highlight or Note'}</span>
                 </p>
@@ -576,7 +576,7 @@ export default function InteractiveFlipbookModal({
         {terms.length > 0 && (
           <section aria-label="Key terms" className="mt-5 grid gap-4 lg:grid-cols-[1fr_1.3fr]">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-violet-700">Key terms</p>
+              <p className="text-xs font-extrabold text-violet-700">Key terms</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {terms.map((t) => (
                   <button

@@ -1,79 +1,123 @@
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Award, Flame, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { buildAutoEntries, dateKey, kindInfo, mergeEntries, readSaved } from './timetableEntries';
+
+const DAY_FORMAT = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+
+function formatTime(t) {
+  if (!t) return 'Any time';
+  const [h, m] = t.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h, m || 0, 0, 0);
+  return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+}
 
 export default function StudentOverviewLanding({
-  user,
   isInstructor,
   currentStudent,
+  contents = [],
+  flashcards = [],
+  timetable = [],
+  onOpenTimetable,
 }) {
-  const hr = new Date().getHours();
-  const greeting = hr < 12 ? 'Good Morning' : hr < 17 ? 'Good Afternoon' : 'Good Evening';
+  const today = dateKey(new Date());
+  const todays = useMemo(() => {
+    const auto = buildAutoEntries(contents, flashcards);
+    const saved = readSaved(timetable, auto);
+    return mergeEntries(auto, saved.manual, saved.overrides).filter((e) => !e.hidden && e.date === today);
+  }, [contents, flashcards, timetable, today]);
 
   return (
-    <div className="space-y-6">
-      {/* Motivational NET/SET English Hero Banner */}
-      <motion.section
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="clay-banner relative overflow-hidden p-5 sm:p-8"
-      >
-        <div className="flex flex-col items-center justify-between gap-6 lg:flex-row">
-          <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-start">
-            <div className="relative hidden shrink-0 sm:block">
-              <img
-                src="./lms-avatar.jpg"
-                alt=""
-                width={140}
-                height={140}
-                className="h-28 w-28 rounded-3xl object-cover shadow-xl sm:h-36 sm:w-36"
-              />
-              <motion.span
-                aria-hidden="true"
-                animate={{ y: [0, -6, 0], rotate: [0, 8, 0] }}
-                transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute -right-2 -top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-violet-700 shadow-md"
-              >
-                <Sparkles className="h-4 w-4" />
-              </motion.span>
-            </div>
+    <motion.section
+      aria-labelledby="overview-heading"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
+      className="clay-card grid min-w-0 overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+    >
+      <div className="flex flex-col justify-between gap-8 p-6 sm:p-8">
+        <div>
+          <p className="font-mono text-xs text-[var(--lms-ink-3)]">{DAY_FORMAT.format(new Date())}</p>
+          <h2 id="overview-heading" className="lms-title mt-3 max-w-[18ch] text-3xl leading-[1.15] sm:text-[40px]">
+            {isInstructor ? 'Your students and what they are studying' : 'Prepare for UGC-NET and SET English with Mizpah R'}
+          </h2>
+          <p className="mt-3 max-w-[52ch] text-sm leading-relaxed text-[var(--lms-ink-2)]">
+            {isInstructor
+              ? 'Approve new students, check scores and full quiz access, and keep your folders in order. Publish quizzes, flashcards and material from the menu.'
+              : 'Open any quiz, flipbook or video straight from today’s list or your timetable.'}
+          </p>
+        </div>
 
-            <div className="space-y-2.5 text-indigo-950">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-violet-900 shadow-sm">
-                <Award className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
-                <span>Mentored by Mizpah R • 4× UGC-NET (incl. JRF, 99.35%ile)</span>
-              </div>
-
-              <h2 className="text-xl font-extrabold tracking-tight sm:text-3xl">
-                {isInstructor ? (
-                  `${greeting}, ${user.firstName}`
-                ) : (
-                  <>
-                    {greeting}, {user.firstName}! Crack UGC-NET &amp; SET English with Strategy{' '}
-                    <span aria-hidden="true">✨</span>
-                  </>
-                )}
-              </h2>
-
-              <p className="hidden max-w-xl text-sm font-medium leading-relaxed text-indigo-950/85 sm:block">
-                {isInstructor
-                  ? 'Approve new students, check scores and Full Quiz access, and keep your folders in order. Use the menu to publish quizzes, flashcards and materials.'
-                  : 'Follow your daily Study & Quiz Timetable below. Click any uploaded quiz, material, or video to jump straight to it.'}
-              </p>
-
-            </div>
-          </div>
+        <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+          <figure className="flex items-center gap-3">
+            <img
+              src="./lms-avatar.jpg"
+              alt="Mizpah R"
+              width={56}
+              height={56}
+              className="h-14 w-14 rounded-xl object-cover"
+            />
+            <figcaption className="text-xs leading-snug text-[var(--lms-ink-3)]">
+              <span className="block text-sm font-medium text-[var(--lms-ink)]">Mizpah R</span>
+              Cleared UGC-NET four times, with JRF and 99.35 percentile
+            </figcaption>
+          </figure>
 
           {!isInstructor && (
-          <div className="clay-card-butter hidden shrink-0 flex-col items-center justify-center p-4 text-center xl:flex w-40">
-            <Flame className="h-8 w-8 text-amber-600" aria-hidden="true" />
-            <p className="mt-1.5 text-lg font-black text-indigo-950">Level {currentStudent?.levelNumber || 2}</p>
-            <p className="text-[11px] font-bold text-amber-900">{currentStudent?.streakDays ?? 0}-Day Study Streak</p>
-          </div>
+            <dl className="flex gap-8">
+              <div>
+                <dt className="text-xs text-[var(--lms-ink-3)]">Level</dt>
+                <dd className="lms-title text-2xl tabular-nums">
+                  {currentStudent?.levelNumber || 2}
+                  <span className="ms-1.5 font-sans text-sm text-[var(--lms-ink-2)]">{currentStudent?.level || 'Beginner'}</span>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--lms-ink-3)]">Study streak</dt>
+                <dd className="lms-title text-2xl tabular-nums">
+                  {currentStudent?.streakDays ?? 0}
+                  <span className="ms-1.5 font-sans text-sm text-[var(--lms-ink-2)]">days</span>
+                </dd>
+              </div>
+            </dl>
           )}
         </div>
-      </motion.section>
+      </div>
 
-    </div>
+      {/* Today, set like the first page of an answer script: ruled lines and a red margin */}
+      <div className="lms-script border-t border-[var(--lms-line)] p-6 sm:p-8 lg:border-t-0 lg:border-s">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-sm font-semibold text-[var(--lms-ink)]">Today</h3>
+          {onOpenTimetable && (
+            <button
+              type="button"
+              onClick={onOpenTimetable}
+              className="inline-flex items-center gap-1 text-sm text-[var(--lms-accent)] hover:underline cursor-pointer"
+            >
+              Timetable
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {todays.length === 0 ? (
+          <p className="mt-6 text-sm text-[var(--lms-ink-3)]">Nothing scheduled for today yet.</p>
+        ) : (
+          <ol className="mt-4" role="list">
+            {todays.slice(0, 5).map((e) => (
+              <li key={e.key} className="grid grid-cols-[72px_minmax(0,1fr)] items-baseline gap-3 border-b border-[var(--lms-line)] py-3 last:border-b-0">
+                <span className="font-mono text-xs tabular-nums text-[var(--lms-ink-3)]">{formatTime(e.time)}</span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-[var(--lms-ink)]">{e.title}</span>
+                  <span className="text-xs text-[var(--lms-ink-3)]">
+                    {[kindInfo(e.kind).label, e.detail, e.paper].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </motion.section>
   );
 }

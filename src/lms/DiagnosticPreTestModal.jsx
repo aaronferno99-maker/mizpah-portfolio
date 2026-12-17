@@ -172,7 +172,7 @@ export default function DiagnosticPreTestModal({ open, onClose, onCompletePreTes
       <div className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-violet-200 bg-[#fdf9f6] p-5 shadow-2xl sm:p-7">
         <div className="flex items-start justify-between gap-3 border-b border-violet-100 pb-4">
           <div>
-            <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-violet-700">
+            <p className="font-mono text-[11px] font-extrabold text-violet-700">
               150-Mark Diagnostic Baseline • Paper 1 &amp; Paper 2
             </p>
             <h2 id="pretest-modal-title" className="mt-1 text-xl font-extrabold text-indigo-950 sm:text-2xl">
@@ -196,7 +196,7 @@ export default function DiagnosticPreTestModal({ open, onClose, onCompletePreTes
           <div className="mt-5 space-y-5">
             <div className="clay-banner p-5 text-center">
               <Award className="mx-auto h-10 w-10 text-amber-600" aria-hidden="true" />
-              <p className="mt-2 font-mono text-xs font-extrabold uppercase text-violet-800">
+              <p className="mt-2 font-mono text-xs font-extrabold text-violet-800">
                 Diagnostic Baseline Recorded
               </p>
               <p className="mt-1 text-3xl font-black text-indigo-950">
@@ -209,12 +209,12 @@ export default function DiagnosticPreTestModal({ open, onClose, onCompletePreTes
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4">
-                <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase text-rose-800">
+                <p className="flex items-center gap-1.5 text-xs font-extrabold text-rose-800">
                   <Target className="h-4 w-4" aria-hidden="true" />
                   Needs Focus (Weak Subjects)
                 </p>
                 {submittedResult.weakSubjects.length === 0 ? (
-                  <p className="mt-2 text-xs text-slate-600">No weak subjects below 65%!</p>
+                  <p className="mt-2 text-xs text-slate-600">No subjects below 65%</p>
                 ) : (
                   <ul className="mt-2 space-y-1.5 text-xs font-bold text-rose-950">
                     {submittedResult.weakSubjects.map((s) => (
@@ -228,12 +228,12 @@ export default function DiagnosticPreTestModal({ open, onClose, onCompletePreTes
               </div>
 
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase text-emerald-800">
+                <p className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-800">
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                   Upper-Hand Subjects
                 </p>
                 {submittedResult.strongSubjects.length === 0 ? (
-                  <p className="mt-2 text-xs text-slate-600">Keep practicing to build upper-hand mastery!</p>
+                  <p className="mt-2 text-xs text-slate-600">Keep practising to hold this lead</p>
                 ) : (
                   <ul className="mt-2 space-y-1.5 text-xs font-bold text-emerald-950">
                     {submittedResult.strongSubjects.map((s) => (

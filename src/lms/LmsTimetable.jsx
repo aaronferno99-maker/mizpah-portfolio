@@ -27,11 +27,11 @@ import {
 } from './timetableEntries';
 
 const KIND_STYLE = {
-  class: { icon: Users, bar: 'bg-emerald-400', chip: 'bg-emerald-100 text-emerald-900' },
-  live: { icon: Video, bar: 'bg-rose-400', chip: 'bg-rose-100 text-rose-900' },
-  quiz: { icon: ClipboardCheck, bar: 'bg-violet-400', chip: 'bg-violet-100 text-violet-900' },
-  flashcards: { icon: Layers, bar: 'bg-amber-400', chip: 'bg-amber-100 text-amber-900' },
-  revision: { icon: BookOpen, bar: 'bg-sky-400', chip: 'bg-sky-100 text-sky-900' },
+  class: { icon: Users, bar: 'bg-[var(--lms-step)]', chip: 'bg-[var(--lms-sunken)] text-[var(--lms-ink-2)]' },
+  live: { icon: Video, bar: 'bg-[var(--lms-step)]', chip: 'bg-[var(--lms-sunken)] text-[var(--lms-ink-2)]' },
+  quiz: { icon: ClipboardCheck, bar: 'bg-[var(--lms-step)]', chip: 'bg-[var(--lms-sunken)] text-[var(--lms-ink-2)]' },
+  flashcards: { icon: Layers, bar: 'bg-[var(--lms-step)]', chip: 'bg-[var(--lms-sunken)] text-[var(--lms-ink-2)]' },
+  revision: { icon: BookOpen, bar: 'bg-[var(--lms-step)]', chip: 'bg-[var(--lms-sunken)] text-[var(--lms-ink-2)]' },
 };
 
 const FILTERS = [
@@ -485,12 +485,11 @@ export default function LmsTimetable({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
-      className="space-y-5 rounded-3xl border-2 border-[#e5d9c8] bg-[#fdf9f3] p-5 shadow-md sm:p-7"
+      className="clay-card space-y-5 p-5 sm:p-7"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 id="timetable-heading" className="flex items-center gap-2 text-2xl font-black text-indigo-950">
-            <CalendarDays className="h-6 w-6 text-violet-700" aria-hidden="true" />
+          <h3 id="timetable-heading" className="lms-title text-3xl sm:text-4xl">
             Timetable
           </h3>
           <p className="mt-1 text-sm text-slate-600">
