@@ -170,13 +170,13 @@ export default function QuizBrowser({
           {!topic ? 'Quizzes' : fid ? openFolder.name : atLeaf && fInfo ? `${tInfo?.short} · ${fInfo.label}` : tInfo?.label}
         </h2>
 
-        {/* Large Paper 1 & Paper 2 Switcher + Centered Large Create Quiz */}
+        {/* Paper 1 & Paper 2 tabs with Create Quiz on the same row */}
         {!topic && (
-          <div className="space-y-4">
+          <div className="flex flex-wrap items-stretch gap-3">
             <div
               role="tablist"
               aria-label="Filter by Paper"
-              className="grid grid-cols-2 gap-3 sm:max-w-xl"
+              className="grid flex-1 grid-cols-2 gap-3 sm:max-w-xl"
             >
               {[
                 { id: 'Paper 1', label: 'Paper 1', sub: 'Teaching & Research Aptitude' },
@@ -206,7 +206,7 @@ export default function QuizBrowser({
             </div>
 
             {isInstructor && (
-              <div className="flex justify-center pt-1">
+              <div className="flex w-full items-center sm:w-auto">
                 <button
                   type="button"
                   onClick={() =>
@@ -219,7 +219,7 @@ export default function QuizBrowser({
                       twenty: kind === 'twenty',
                     })
                   }
-                  className="clay-pill-purple inline-flex min-h-12 items-center gap-2 px-9 py-3 text-base font-extrabold shadow-md cursor-pointer"
+                  className="clay-pill-purple inline-flex min-h-12 w-full items-center justify-center gap-2 px-7 py-3 text-base font-extrabold shadow-md cursor-pointer sm:w-auto"
                 >
                   <Plus className="h-5 w-5" aria-hidden="true" />
                   <span>Create Quiz</span>

@@ -776,6 +776,12 @@ export default function LmsDashboard({
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{nav.label}</span>
+                {isInstructor && nav.id === 'dashboard' && pendingCount > 0 && (
+                  <span className="ms-auto rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-black text-white">
+                    {pendingCount}
+                    <span className="visually-hidden"> students waiting for approval</span>
+                  </span>
+                )}
               </button>
             );
           })}
@@ -791,19 +797,26 @@ export default function LmsDashboard({
       </div>
 
       <div className="mt-6 space-y-3">
-        <div className="clay-card-peach p-4 text-center text-indigo-950">
-          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-200/80 shadow-sm">
-            <Crown className="h-5 w-5 text-amber-600" aria-hidden="true" />
+        {!isInstructor && (
+          <div className="clay-card-peach p-4 text-center text-indigo-950">
+            <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-200/80 shadow-sm">
+              <Crown className="h-5 w-5 text-amber-600" aria-hidden="true" />
+            </div>
+            <p className="text-xs font-extrabold text-indigo-950">{`${currentStudent?.level || 'Proficient'} Tier`}</p>
+            <p className="mt-1 text-[11px] leading-snug text-slate-600">{`Focus: ${diagnosis.weakestSubject}`}</p>
           </div>
-          <p className="text-xs font-extrabold text-indigo-950">
-            {isInstructor ? 'Student approvals' : `${currentStudent?.level || 'Proficient'} Tier`}
-          </p>
-          <p className="mt-1 text-[11px] leading-snug text-slate-600">
-            {isInstructor
-              ? `${pendingCount} pending student approval${pendingCount === 1 ? '' : 's'}`
-              : `Focus: ${diagnosis.weakestSubject}`}
-          </p>
-        </div>
+        )}
+
+        {isInstructor && onOpenPortfolioEditor && (
+          <button
+            type="button"
+            onClick={onOpenPortfolioEditor}
+            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl bg-white px-3 py-2 text-xs font-extrabold text-violet-800 shadow-sm hover:bg-violet-50 cursor-pointer"
+          >
+            <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Edit Portfolio</span>
+          </button>
+        )}
 
         {isInstructor && (
           <button
@@ -928,29 +941,81 @@ export default function LmsDashboard({
                 ============================================================ */}
             {activeNav === 'dashboard' && (
               <>
+                {/* Student login approvals come first on the professor's Overview */}
+                {isInstructor && (
+                  <section
+                    aria-labelledby="approvals-heading"
+                    className="clay-card-peach min-w-0 p-5 sm:p-6"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <UserCheck className="h-5 w-5 text-rose-700" aria-hidden="true" />
+                        <h3 id="approvals-heading" className="text-base font-extrabold text-indigo-950">
+                          Student Login Approval Queue ({pendingCount} Pending)
+                        </h3>
+                      </div>
+                      <span className="text-xs font-bold text-rose-800">
+                        Accept students before they enter the Student Portal
+                      </span>
+                    </div>
+
+                    {rosterError && (
+                      <p role="alert" className="mt-3 text-xs font-bold text-red-700">
+                        {rosterError}
+                      </p>
+                    )}
+
+                    {pendingCount === 0 ? (
+                      <p className="mt-3 text-xs font-semibold text-slate-600">
+                        All student login requests have been reviewed.
+                      </p>
+                    ) : (
+                      <ul className="mt-4 grid gap-3 sm:grid-cols-2" role="list">
+                        {lmsState.pendingStudents.map((p) => (
+                          <li
+                            key={p.id}
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/90 p-3.5 shadow-sm"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-sm font-extrabold text-indigo-950">{p.name}</p>
+                              <p className="truncate text-xs text-slate-600">{p.email}</p>
+                              <p className="mt-0.5 text-[11px] font-bold text-violet-700">
+                                {[p.phone, p.district, p.targetPaper].filter(Boolean).join(' • ')} •
+                                Requested {p.requestedAt}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => onReviewStudent(p.id, 'approved')}
+                                className="inline-flex h-9 items-center gap-1 rounded-full bg-emerald-600 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 cursor-pointer"
+                              >
+                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                Accept
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onReviewStudent(p.id, 'declined')}
+                                className="inline-flex h-9 items-center gap-1 rounded-full bg-rose-100 px-3 text-xs font-bold text-rose-800 hover:bg-rose-200 cursor-pointer"
+                              >
+                                Decline
+                              </button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                )}
                 <StudentOverviewLanding
                   user={user}
                   isInstructor={isInstructor}
                   currentStudent={currentStudent}
-                  pendingCount={pendingCount}
                 />
 
                 {/* Admin-Only Portfolio Shortcut, Student Scores & Full Quiz Access Control & 3-Hour Temporary PDF Converter */}
                 {isInstructor && (
                   <>
-                    {onOpenPortfolioEditor && (
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          onClick={onOpenPortfolioEditor}
-                          className="clay-pill-purple inline-flex h-11 items-center gap-2 px-5 text-xs font-extrabold shadow-sm cursor-pointer"
-                        >
-                          <Edit3 className="h-4 w-4" aria-hidden="true" />
-                          <span>Edit Portfolio</span>
-                        </button>
-                      </div>
-                    )}
-
                     <section aria-labelledby="full-quiz-access-heading" className="clay-card p-5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -1036,72 +1101,6 @@ export default function LmsDashboard({
                   </>
                 )}
 
-                {/* Professor Pending Student Login Approvals Panel */}
-                {isInstructor && (
-                  <section
-                    aria-labelledby="approvals-heading"
-                    className="clay-card-peach min-w-0 p-5 sm:p-6"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <UserCheck className="h-5 w-5 text-rose-700" aria-hidden="true" />
-                        <h3 id="approvals-heading" className="text-base font-extrabold text-indigo-950">
-                          Student Login Approval Queue ({pendingCount} Pending)
-                        </h3>
-                      </div>
-                      <span className="text-xs font-bold text-rose-800">
-                        Accept students before they enter the Student Portal
-                      </span>
-                    </div>
-
-                    {rosterError && (
-                      <p role="alert" className="mt-3 text-xs font-bold text-red-700">
-                        {rosterError}
-                      </p>
-                    )}
-
-                    {pendingCount === 0 ? (
-                      <p className="mt-3 text-xs font-semibold text-slate-600">
-                        All student login requests have been reviewed.
-                      </p>
-                    ) : (
-                      <ul className="mt-4 grid gap-3 sm:grid-cols-2" role="list">
-                        {lmsState.pendingStudents.map((p) => (
-                          <li
-                            key={p.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/90 p-3.5 shadow-sm"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-sm font-extrabold text-indigo-950">{p.name}</p>
-                              <p className="truncate text-xs text-slate-600">{p.email}</p>
-                              <p className="mt-0.5 text-[11px] font-bold text-violet-700">
-                                {[p.phone, p.district, p.targetPaper].filter(Boolean).join(' • ')} •
-                                Requested {p.requestedAt}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => onReviewStudent(p.id, 'approved')}
-                                className="inline-flex h-9 items-center gap-1 rounded-full bg-emerald-600 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 cursor-pointer"
-                              >
-                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                Accept
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onReviewStudent(p.id, 'declined')}
-                                className="inline-flex h-9 items-center gap-1 rounded-full bg-rose-100 px-3 text-xs font-bold text-rose-800 hover:bg-rose-200 cursor-pointer"
-                              >
-                                Decline
-                              </button>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-                )}
               </>
             )}
 
@@ -1241,7 +1240,8 @@ export default function LmsDashboard({
               />
             )}
 
-            {/* Bottom Motion-Animated Notification Bar (phones use the bell instead) */}
+            {/* Live notification bar on the Overview only; every other page has the bell (phones use the bell) */}
+            {activeNav === 'dashboard' && (
             <div className="hidden sm:block">
               <LmsNotificationBar
                 notifications={lmsState.notifications}
@@ -1249,6 +1249,7 @@ export default function LmsDashboard({
                 onOpenItem={handleOpenNotification}
               />
             </div>
+            )}
           </div>
         </div>
       </div>

@@ -320,10 +320,11 @@ export default function FlashcardManager({
                   onClick={() => {
                     if (window.confirm('Delete this flashcard?')) onDelete(card.id);
                   }}
-                  aria-label={`Delete ${card.keyword || 'card'}`}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-rose-600 shadow-sm hover:bg-rose-50 cursor-pointer"
+                  aria-label={`Delete ${card.keyword || card.question || 'card'}`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3 text-xs font-bold text-rose-700 shadow-sm hover:bg-rose-50 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Delete
                 </button>
               </div>
 
