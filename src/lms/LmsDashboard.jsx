@@ -31,6 +31,8 @@ import FiftyMarkQuizModal, { isFiftyMarkQuiz } from './FiftyMarkQuizModal';
 import QuizBrowser from './QuizBrowser';
 import { quizFields, quizPlace } from './quizTopics';
 import StudyBrowser from './StudyBrowser';
+import FolderManagerPanel from './FolderManagerPanel';
+import { folderAndBelow, findFolder, newFolder } from './customFolders';
 import { isPublished, placeItem, placementFields } from './syllabus';
 import { compressImage } from '../utils/imageUpload';
 import InteractivePptModal from './InteractivePptModal';
@@ -71,7 +73,12 @@ const UPLOAD_TYPES_FOR = {
   videos: ['video'],
 };
 
-const START_VIEW = { nav: 'dashboard', paper: 'Paper 2', unitId: '', subtopic: null, section: 'quizzes', qTopic: '', qFolder: '', qKind: 'quizzes', open: null };
+const START_VIEW = { nav: 'dashboard', paper: 'Paper 2', unitId: '', subtopic: null, section: 'quizzes', qTopic: '', qFolder: '', qKind: 'quizzes', fid: '', open: null };
+
+// Moving to another topic leaves the folder that was open
+const PLACE_KEYS = ['nav', 'paper', 'unitId', 'subtopic', 'qTopic', 'qFolder', 'qPaper'];
+const withFolderReset = (patch) =>
+  'fid' in patch || !PLACE_KEYS.some((k) => k in patch) ? patch : { ...patch, fid: '' };
 
 function sectionFor(item) {
   if (item.type === 'quiz') return 'quizzes';
@@ -161,7 +168,8 @@ export default function LmsDashboard({
     [lmsState.flashcards]
   );
 
-  const goTo = (patch, { replace = false } = {}) => {
+  const goTo = (rawPatch, { replace = false } = {}) => {
+    const patch = withFolderReset(rawPatch);
     const next = { ...viewRef.current, ...patch };
     const state = { ...(window.history.state || {}), lmsView: next };
     if (replace) window.history.replaceState(state, '');
@@ -237,7 +245,7 @@ export default function LmsDashboard({
   const handleMoveContent = (itemId, place) => {
     onUpdateState((prev) => ({
       ...prev,
-      contents: prev.contents.map((c) => (c.id === itemId ? { ...c, ...placementFields(place) } : c)),
+      contents: prev.contents.map((c) => (c.id === itemId ? { ...c, ...placementFields(place), folderId: '' } : c)),
     }));
   };
 
@@ -245,7 +253,7 @@ export default function LmsDashboard({
     onUpdateState((prev) => ({
       ...prev,
       contents: prev.contents.map((c) =>
-        c.id === quizId ? { ...c, ...quizFields({ topic, folder }) } : c
+        c.id === quizId ? { ...c, ...quizFields({ topic, folder }), folderId: '' } : c
       ),
     }));
   };
@@ -388,13 +396,18 @@ export default function LmsDashboard({
     }
   };
 
-  const handlePublishContent = (newItem) => {
+  const handlePublishContent = (published) => {
+    // Something added from inside a folder goes into that folder
+    const newItem =
+      !('folderId' in published) && uploadFolderRef.current ? { ...published, folderId: uploadFolderRef.current } : published;
     onUpdateState((prev) => {
-      const exists = (prev.contents || []).some((c) => c.id === newItem.id);
-      if (exists) {
+      const old = (prev.contents || []).find((c) => c.id === newItem.id);
+      if (old) {
+        // An edited quiz stays in its folder
+        const kept = 'folderId' in published ? published : { ...published, folderId: old.folderId || '' };
         return {
           ...prev,
-          contents: prev.contents.map((c) => (c.id === newItem.id ? newItem : c)),
+          contents: prev.contents.map((c) => (c.id === newItem.id ? kept : c)),
         };
       }
       const newNotif = {
@@ -413,6 +426,70 @@ export default function LmsDashboard({
       };
     });
   };
+
+  // ---- Folders the professor makes inside topics (kept with the shared content) ----
+  const folders = useMemo(() => lmsState.folders || [], [lmsState.folders]);
+  const uploadFolderRef = useRef('');
+
+  const handleCreateFolder = ({ name, area, spot, parentId = '' }) => {
+    if (!name?.trim()) return null;
+    const folder = newFolder({ name, area, spot, parentId });
+    onUpdateState((prev) => ({ ...prev, folders: [...(prev.folders || []), folder] }));
+    return folder.id;
+  };
+
+  const handleRenameFolder = (folderId, name) => {
+    if (!name?.trim()) return;
+    onUpdateState((prev) => ({
+      ...prev,
+      folders: (prev.folders || []).map((f) => (f.id === folderId ? { ...f, name: name.trim() } : f)),
+    }));
+  };
+
+  // Deleting a folder removes it and its sub-folders; everything inside moves up to its parent.
+  const handleDeleteFolder = (folderId) => {
+    const open = viewRef.current.fid;
+    if (open && folderAndBelow(folders, folderId).has(open)) goTo({ fid: '' }, { replace: true });
+    onUpdateState((prev) => {
+      const list = prev.folders || [];
+      const target = findFolder(list, folderId);
+      if (!target) return prev;
+      const gone = folderAndBelow(list, folderId);
+      const up = target.parentId || '';
+      const lift = (item) => (item.folderId && gone.has(item.folderId) ? { ...item, folderId: up } : item);
+      return {
+        ...prev,
+        folders: list.filter((f) => !gone.has(f.id)),
+        contents: (prev.contents || []).map(lift),
+        flashcards: (prev.flashcards || []).map(lift),
+      };
+    });
+  };
+
+  const handleMoveItemToFolder = (itemId, folderId) => {
+    onUpdateState((prev) => ({
+      ...prev,
+      contents: (prev.contents || []).map((c) => (c.id === itemId ? { ...c, folderId: folderId || '' } : c)),
+    }));
+  };
+
+  const handleMoveCardToFolder = (cardId, folderId) => {
+    onUpdateState((prev) => ({
+      ...prev,
+      flashcards: (prev.flashcards || []).map((c) => (c.id === cardId ? { ...c, folderId: folderId || '' } : c)),
+    }));
+  };
+
+  const folderApi = isInstructor
+    ? {
+        folders,
+        onCreate: handleCreateFolder,
+        onRename: handleRenameFolder,
+        onDelete: handleDeleteFolder,
+        onMoveItem: handleMoveItemToFolder,
+        onMoveCard: handleMoveCardToFolder,
+      }
+    : { folders };
 
   const handleDeleteContent = (itemId) => {
     if (!window.confirm('Remove this for every student?')) return;
@@ -932,6 +1009,29 @@ export default function LmsDashboard({
                       )}
                     </section>
 
+                    <FolderManagerPanel
+                      folders={folders}
+                      onCreate={handleCreateFolder}
+                      onRename={handleRenameFolder}
+                      onDelete={handleDeleteFolder}
+                      onOpen={({ area, paper, topic, sub, fid }) => {
+                        if (area === 'quizzes') {
+                          goTo({ nav: 'quizzes', qPaper: paper, qTopic: topic, qFolder: sub, qKind: 'quizzes', open: null, fid });
+                        } else {
+                          goTo({
+                            nav: area,
+                            paper,
+                            unitId: topic,
+                            subtopic: sub,
+                            section: area === 'flashcards' ? 'flashcards' : 'materials',
+                            open: null,
+                            fid,
+                          });
+                        }
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    />
+
                     <AdminPdfConverter />
                   </>
                 )}
@@ -1068,7 +1168,8 @@ export default function LmsDashboard({
                 searchQuery={searchQuery}
                 onOpenContent={handleOpenContent}
                 onDeleteContent={handleDeleteContent}
-                onEditQuiz={(quizItem) =>
+                onEditQuiz={(quizItem) => {
+                  uploadFolderRef.current = '';
                   setUploadModal({
                     open: true,
                     type: 'quiz',
@@ -1077,13 +1178,15 @@ export default function LmsDashboard({
                     daily: Boolean(quizItem.daily),
                     quizPlace: quizPlace(quizItem),
                     editQuiz: quizItem,
-                  })
-                }
+                  });
+                }}
                 onMoveQuizFolder={handleMoveQuizFolder}
                 onToggleQuizLock={handleToggleQuizLock}
                 onUpdateQuizTimer={handleUpdateQuizTimer}
                 onSetQuizLayout={handleSetQuizLayout}
-                onUpload={({ topic, folder, twenty }) =>
+                folderApi={folderApi}
+                onUpload={({ topic, folder, twenty, folderId }) => {
+                  uploadFolderRef.current = folderId || '';
                   setUploadModal({
                     open: true,
                     type: 'quiz',
@@ -1092,8 +1195,8 @@ export default function LmsDashboard({
                     daily: twenty,
                     quizPlace: { topic, folder },
                     editQuiz: null,
-                  })
-                }
+                  });
+                }}
               />
             )}
 
@@ -1117,9 +1220,13 @@ export default function LmsDashboard({
                 onUpdateQuizTimer={handleUpdateQuizTimer}
                 onMoveContent={handleMoveContent}
                 onSetQuizLayout={handleSetQuizLayout}
-                onUpload={(section, placement) =>
-                  setUploadModal({ open: true, type: UPLOAD_TYPES_FOR[section][0], placement, allowedTypes: UPLOAD_TYPES_FOR[section] })
-                }
+                area={activeNav}
+                folderId={view.fid || ''}
+                folderApi={folderApi}
+                onUpload={(section, placement) => {
+                  uploadFolderRef.current = placement?.folderId || '';
+                  setUploadModal({ open: true, type: UPLOAD_TYPES_FOR[section][0], placement, allowedTypes: UPLOAD_TYPES_FOR[section] });
+                }}
                 flashcardHandlers={
                   isInstructor
                     ? {
