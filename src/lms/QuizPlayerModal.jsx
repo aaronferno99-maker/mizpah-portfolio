@@ -1,7 +1,7 @@
+import { PractisePrompt } from './FlashcardPractice';
 import { useEffect, useRef, useState } from 'react';
 import {
   Award,
-  BookOpen,
   CalendarClock,
   CheckCircle2,
   Clock,
@@ -404,7 +404,7 @@ export default function QuizPlayerModal({
   candidate,
   onClose,
   onCompleteItem,
-  onJumpToFlashcards,
+  practice,
 }) {
   const dialogRef = useRef(null);
   const topRef = useRef(null);
@@ -674,19 +674,9 @@ export default function QuizPlayerModal({
                       Retake test
                     </button>
                   )}
-                  {onJumpToFlashcards && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onJumpToFlashcards(item);
-                      }}
-                      className="clay-pill-purple inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold cursor-pointer"
-                    >
-                      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                      Revise with flashcards
-                    </button>
-                  )}
+                </div>
+                <div className="pt-2">
+                  <PractisePrompt practice={practice} />
                 </div>
               </div>
             )}

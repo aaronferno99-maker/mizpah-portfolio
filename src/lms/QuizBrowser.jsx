@@ -69,6 +69,8 @@ export default function QuizBrowser({
   onToggleQuizLock,
   onUpdateQuizTimer,
   onSetQuizLayout,
+  onSetFlashcardLink,
+  flashcards = [],
   onUpload,
   folderApi = null,
 }) {
@@ -473,6 +475,8 @@ export default function QuizBrowser({
                     folderArea={foldersOn ? 'quizzes' : ''}
                     folders={folders}
                     onMoveToFolder={folderApi?.onMoveItem}
+                    flashcards={flashcards}
+                    onSetFlashcardLink={onSetFlashcardLink}
                   />
                 );
               })}

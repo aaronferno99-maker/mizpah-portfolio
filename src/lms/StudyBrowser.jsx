@@ -85,6 +85,7 @@ export default function StudyBrowser({
   onUpdateQuizTimer,
   onMoveContent,
   onSetQuizLayout,
+  onSetFlashcardLink,
   onUpload,
   flashcardHandlers,
   area = 'flashcards',
@@ -513,6 +514,8 @@ export default function StudyBrowser({
                         folderArea={foldersOn ? area : ''}
                         folders={folders}
                         onMoveToFolder={folderApi?.onMoveItem}
+                        flashcards={flashcards}
+                        onSetFlashcardLink={onSetFlashcardLink}
                       />
                     ))}
                   </ul>

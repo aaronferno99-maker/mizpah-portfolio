@@ -1,3 +1,4 @@
+import { PractisePrompt } from './FlashcardPractice';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronLeft, ChevronRight, RotateCcw, Sparkles, X } from 'lucide-react';
@@ -56,6 +57,7 @@ export default function FiftyMarkQuizModal({
   isInstructor,
   onClose,
   onCompleteItem,
+  practice,
 }) {
   const dialogRef = useRef(null);
   const [index, setIndex] = useState(0);
@@ -248,6 +250,8 @@ export default function FiftyMarkQuizModal({
                 </button>
               </div>
             </div>
+
+            <PractisePrompt practice={practice} variant="plum" />
 
             <div className="space-y-3">
               <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#4a2559]">

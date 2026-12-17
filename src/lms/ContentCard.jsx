@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ClipboardCheck, Edit3, FileText, Lock, Play, Presentation, Trash2, Unlock, Video } from 'lucide-react';
 import FolderSelect from './FolderSelect';
+import { QuizFlashcardLink } from './FlashcardLinkPicker';
 import PlacementSelect from './PlacementSelect';
 import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizPlace } from './quizTopics';
 
@@ -36,6 +37,8 @@ export default function ContentCard({
   folderArea = '',
   folders = [],
   onMoveToFolder,
+  flashcards,
+  onSetFlashcardLink,
 }) {
   const badge = badgeFor(item.type);
   const Icon = badge.icon;
@@ -148,6 +151,10 @@ export default function ContentCard({
               <option value="onefifty">150-Marks Style (Full Mock / Pre-Test)</option>
             </select>
           </div>
+        )}
+
+        {isInstructor && item.type === 'quiz' && onSetFlashcardLink && (
+          <QuizFlashcardLink quiz={item} flashcards={flashcards || []} onChange={onSetFlashcardLink} />
         )}
 
         {isInstructor && item.type === 'quiz' && onMoveQuizFolder && qPlace && (
