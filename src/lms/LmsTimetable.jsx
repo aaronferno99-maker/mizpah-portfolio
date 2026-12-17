@@ -1,76 +1,85 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
-  AlertCircle,
-  BellRing,
-  Calendar,
+  BookOpen,
+  CalendarDays,
   CheckCircle2,
   ClipboardCheck,
-  Edit3,
-  FileText,
+  Eye,
+  EyeOff,
   Layers,
+  Pencil,
   Plus,
   RotateCcw,
-  Save,
-  Sparkles,
   Trash2,
+  Users,
   Video,
   X,
 } from 'lucide-react';
-import { PAPERS } from './syllabus';
+import {
+  MANUAL_KINDS,
+  buildAutoEntries,
+  dateKey,
+  kindInfo,
+  mergeEntries,
+  readSaved,
+  toSaved,
+} from './timetableEntries';
 
-const QUIZ_TYPES = [
-  { id: '20', label: '20 Marks', tone: 'bg-rose-100 text-rose-900 border-rose-300' },
-  { id: '50', label: '50 Marks', tone: 'bg-amber-100 text-amber-900 border-amber-300' },
-  { id: '100', label: '100 Marks', tone: 'bg-indigo-100 text-indigo-900 border-indigo-300' },
-  { id: '150', label: '150 Marks', tone: 'bg-violet-100 text-violet-900 border-violet-300' },
-  { id: 'pretest', label: 'Pre-Test', tone: 'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-300' },
-  { id: 'revision', label: 'Revision Test', tone: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+const KIND_STYLE = {
+  class: { icon: Users, bar: 'bg-emerald-400', chip: 'bg-emerald-100 text-emerald-900' },
+  live: { icon: Video, bar: 'bg-rose-400', chip: 'bg-rose-100 text-rose-900' },
+  quiz: { icon: ClipboardCheck, bar: 'bg-violet-400', chip: 'bg-violet-100 text-violet-900' },
+  flashcards: { icon: Layers, bar: 'bg-amber-400', chip: 'bg-amber-100 text-amber-900' },
+  revision: { icon: BookOpen, bar: 'bg-sky-400', chip: 'bg-sky-100 text-sky-900' },
+};
+
+const FILTERS = [
+  { id: 'all', label: 'All', kinds: null },
+  { id: 'classes', label: 'Classes', kinds: ['class', 'live'] },
+  { id: 'quiz', label: 'Quizzes', kinds: ['quiz'] },
+  { id: 'flashcards', label: 'Flashcards', kinds: ['flashcards'] },
+  { id: 'revision', label: 'Revision', kinds: ['revision'] },
 ];
 
-function quizTypeLabel(val) {
-  return QUIZ_TYPES.find((t) => t.id === String(val || '20'))?.label || `${val || '20'} Marks`;
+function safeLink(url) {
+  const v = String(url || '').trim();
+  return /^https?:\/\//i.test(v) ? v : '';
 }
 
-function createEmptyRow(defaultPaper = 'Paper 2') {
+function dayHeading(key, todayKey) {
+  const d = new Date(`${key}T00:00:00`);
+  const label = d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (key === todayKey) return { lead: 'Today', label };
+  if (key === dateKey(tomorrow)) return { lead: 'Tomorrow', label };
+  if (key === dateKey(yesterday)) return { lead: 'Yesterday', label };
+  return { lead: '', label };
+}
+
+function formatTime(t) {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h, m || 0, 0, 0);
+  return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+}
+
+function newManual(todayKey) {
   return {
+    source: 'manual',
     id: `tt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    date: new Date().toISOString().slice(0, 10),
-    paper: defaultPaper,
-    subject: '',
-    quiz1Id: '',
-    quiz1Label: '',
-    quiz2Id: '',
-    quiz2Label: '',
-    resourceId: '',
-    resourceLabel: '',
-    flashcardId: '',
-    weeklyMarks: '20',
-    updatedAt: new Date().toISOString(),
+    kind: 'class',
+    title: '',
+    date: todayKey,
+    time: '',
+    paper: '',
+    link: '',
+    note: '',
   };
-}
-
-/** Merge duplicate rows that share the same date so each date has one clean consolidated row. */
-function consolidateByDate(list = []) {
-  const byDate = new Map();
-  for (const r of list) {
-    const key = r.date || 'unscheduled';
-    if (!byDate.has(key)) {
-      byDate.set(key, { ...r });
-    } else {
-      const existing = byDate.get(key);
-      if (!existing.subject && r.subject) existing.subject = r.subject;
-      if (!existing.quiz1Id && r.quiz1Id) existing.quiz1Id = r.quiz1Id;
-      else if (!existing.quiz2Id && r.quiz1Id && r.quiz1Id !== existing.quiz1Id) existing.quiz2Id = r.quiz1Id;
-      if (!existing.quiz2Id && r.quiz2Id && r.quiz2Id !== existing.quiz1Id) existing.quiz2Id = r.quiz2Id;
-      if (!existing.resourceId && r.resourceId) existing.resourceId = r.resourceId;
-      if (!existing.flashcardId && r.flashcardId) existing.flashcardId = r.flashcardId;
-      if (r.updatedAt && (!existing.updatedAt || r.updatedAt > existing.updatedAt)) {
-        existing.updatedAt = r.updatedAt;
-      }
-    }
-  }
-  return Array.from(byDate.values()).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 }
 
 export default function LmsTimetable({
@@ -83,800 +92,522 @@ export default function LmsTimetable({
   onOpenContent,
   onOpenFlashcard,
   onMarkTimetableSeen,
-  onNavigateWeeklyTier,
 }) {
-  const [editingRow, setEditingRow] = useState(null);
-  const [paperFilter, setPaperFilter] = useState('all'); // 'all' | 'Paper 1' | 'Paper 2'
-  const [activeTier, setActiveTier] = useState('all');
-  const [previousSnapshot, setPreviousSnapshot] = useState(null);
+  const todayKey = dateKey(new Date());
+  const [when, setWhen] = useState('upcoming'); // 'upcoming' | 'past'
+  const [filter, setFilter] = useState('all');
+  const [paper, setPaper] = useState('all');
+  const [showHidden, setShowHidden] = useState(false);
+  const [editing, setEditing] = useState(null); // { key, draft } ; key 'new' for a new entry
+  const [undo, setUndo] = useState(null);
 
-  const quizzes = useMemo(() => contents.filter((c) => c.type === 'quiz'), [contents]);
-  const materialsAndVideos = useMemo(
-    () => contents.filter((c) => c.type === 'material' || c.type === 'ppt' || c.type === 'video'),
-    [contents]
+  const autoEntries = useMemo(() => buildAutoEntries(contents, flashcards), [contents, flashcards]);
+  const saved = useMemo(() => readSaved(timetable, autoEntries), [timetable, autoEntries]);
+  const entries = useMemo(
+    () => mergeEntries(autoEntries, saved.manual, saved.overrides),
+    [autoEntries, saved]
   );
 
-  const paper1Quizzes = useMemo(() => quizzes.filter((q) => q.paper === 'Paper 1'), [quizzes]);
-  const paper2Quizzes = useMemo(() => quizzes.filter((q) => q.paper !== 'Paper 1'), [quizzes]);
-  const paper1Materials = useMemo(() => materialsAndVideos.filter((m) => m.paper === 'Paper 1'), [materialsAndVideos]);
-  const paper2Materials = useMemo(() => materialsAndVideos.filter((m) => m.paper !== 'Paper 1'), [materialsAndVideos]);
-  const paper1Flashcards = useMemo(() => flashcards.filter((f) => f.paper === 'Paper 1'), [flashcards]);
-  const paper2Flashcards = useMemo(() => flashcards.filter((f) => f.paper !== 'Paper 1'), [flashcards]);
+  const contentById = useMemo(() => new Map(contents.map((c) => [c.id, c])), [contents]);
+  const cardById = useMemo(() => new Map(flashcards.map((f) => [f.id, f])), [flashcards]);
+  const completed = useMemo(() => new Set(currentStudent?.completedIds || []), [currentStudent?.completedIds]);
+  const seen = currentStudent?.timetableSeenAt || {};
+  const results = currentStudent?.quizResults || {};
 
-  const paper1Subjects = useMemo(() => {
-    const p1 = PAPERS.find((p) => p.id === 'Paper 1');
-    const out = [];
-    for (const u of p1?.units || []) {
-      out.push(`Paper 1 • ${u.numeral ? `Unit ${u.numeral}: ` : ''}${u.name}`);
-      for (const sub of u.subtopics || []) {
-        out.push(`Paper 1 • ${u.name} — ${sub}`);
-      }
-    }
-    return out;
-  }, []);
+  const hiddenCount = entries.filter((e) => e.hidden).length;
 
-  const paper2Subjects = useMemo(() => {
-    const p2 = PAPERS.find((p) => p.id === 'Paper 2');
-    const out = [];
-    for (const u of p2?.units || []) {
-      out.push(`Paper 2 • ${u.numeral ? `Unit ${u.numeral}: ` : ''}${u.name}`);
-      for (const sub of u.subtopics || []) {
-        out.push(`Paper 2 • ${u.name} — ${sub}`);
-      }
-    }
-    return out;
-  }, []);
-
-  const completedSet = useMemo(() => new Set(currentStudent?.completedIds || []), [currentStudent?.completedIds]);
-  const seenMap = useMemo(() => currentStudent?.timetableSeenAt || {}, [currentStudent?.timetableSeenAt]);
-  const quizResults = currentStudent?.quizResults || {};
-
-  // Consolidate rows by date so one date holds all activities without repetitions
-  const rows = useMemo(() => consolidateByDate(Array.isArray(timetable) ? timetable : []), [timetable]);
-
-  const filteredRows = useMemo(() => {
-    return rows.filter((r) => {
-      const rowPaper = r.paper || (/paper\s*1/i.test(r.subject || '') ? 'Paper 1' : 'Paper 2');
-      if (paperFilter !== 'all' && rowPaper !== paperFilter) return false;
-      if (activeTier !== 'all' && String(r.weeklyMarks || '20') !== activeTier) return false;
+  const visible = useMemo(() => {
+    const kinds = FILTERS.find((f) => f.id === filter)?.kinds;
+    return entries.filter((e) => {
+      if (e.hidden && !(isInstructor && showHidden)) return false;
+      if (kinds && !kinds.includes(e.kind)) return false;
+      if (paper !== 'all' && e.paper && e.paper !== paper) return false;
       return true;
     });
-  }, [rows, paperFilter, activeTier]);
+  }, [entries, filter, paper, isInstructor, showHidden]);
 
-  const commitTimetable = (nextRows, saveUndo = false) => {
-    if (saveUndo) setPreviousSnapshot(timetable);
-    onUpdateTimetable(consolidateByDate(nextRows));
+  const upcoming = visible.filter((e) => e.date >= todayKey);
+  const past = visible.filter((e) => e.date < todayKey).reverse();
+  const shown = when === 'upcoming' ? upcoming : past;
+
+  const isTodo = (e) => !isInstructor && e.kind === 'quiz' && e.itemId && !completed.has(e.itemId);
+  const pastTodo = isInstructor ? 0 : past.filter(isTodo).length;
+
+  const days = useMemo(() => {
+    const map = new Map();
+    for (const e of shown) {
+      if (!map.has(e.date)) map.set(e.date, []);
+      map.get(e.date).push(e);
+    }
+    if (when === 'past') for (const list of map.values()) list.reverse();
+    return [...map.entries()];
+  }, [shown, when]);
+
+  // ---- saving -------------------------------------------------------------
+
+  const commit = (manual, overrides) => {
+    setUndo(timetable);
+    onUpdateTimetable(toSaved(manual, overrides, autoEntries));
   };
 
-  const handleRetrieve = () => {
-    if (!previousSnapshot) return;
-    onUpdateTimetable(previousSnapshot);
-    setPreviousSnapshot(null);
+  const setOverride = (key, patch) => {
+    const overrides = new Map(saved.overrides);
+    const next = { source: 'override', key, ...(overrides.get(key) || {}), ...patch };
+    for (const f of ['date', 'time', 'title', 'note']) if (next[f] === undefined) delete next[f];
+    if (!next.hidden) delete next.hidden;
+    const meaningful = ['date', 'time', 'title', 'note', 'hidden'].some((f) => f in next);
+    if (meaningful) overrides.set(key, next);
+    else overrides.delete(key);
+    commit(saved.manual, overrides);
   };
 
-  const handleSaveRow = (e) => {
+  const saveEdit = (e) => {
     e.preventDefault();
-    if (!editingRow) return;
-    const nextRow = { ...editingRow, updatedAt: new Date().toISOString() };
-    const exists = rows.some((r) => r.id === nextRow.id);
-    const next = exists ? rows.map((r) => (r.id === nextRow.id ? nextRow : r)) : [nextRow, ...rows];
-    commitTimetable(next, true);
-    setEditingRow(null);
-  };
-
-  const handleDeleteRow = (rowId) => {
-    commitTimetable(rows.filter((r) => r.id !== rowId), true);
-  };
-
-  const updateRowInline = (rowId, patch) => {
-    commitTimetable(
-      rows.map((r) => (r.id === rowId ? { ...r, ...patch, updatedAt: new Date().toISOString() } : r)),
-      false
-    );
-  };
-
-  const handleAutoAddAll = (kind) => {
-    const today = new Date().toISOString().slice(0, 10);
-    const draft = rows.map((r) => ({ ...r }));
-    const findOrCreateDateRow = (dateKey, paper, subjectTitle, quizType = '20') => {
-      let row = draft.find((r) => r.date === dateKey);
-      if (!row) {
-        row = {
-          id: `tt-${dateKey}-${Math.random().toString(36).slice(2, 5)}`,
-          date: dateKey,
-          paper,
-          subject: subjectTitle,
-          quiz1Id: '',
-          quiz1Label: '',
-          quiz2Id: '',
-          quiz2Label: '',
-          resourceId: '',
-          resourceLabel: '',
-          flashcardId: '',
-          weeklyMarks: quizType,
-          updatedAt: new Date().toISOString(),
-        };
-        draft.unshift(row);
-      }
-      return row;
-    };
-
-    let added = 0;
-    if (kind === 'quizzes') {
-      const used = new Set();
-      draft.forEach((r) => {
-        if (r.quiz1Id) used.add(r.quiz1Id);
-        if (r.quiz2Id) used.add(r.quiz2Id);
-      });
-      quizzes.filter((q) => !used.has(q.id)).forEach((q) => {
-        const dateKey = (q.publishedOn || '').slice(0, 10) || today;
-        const qType = q.isPreTest ? 'pretest' : String(q.quizMarks || (q.daily ? '20' : '50'));
-        const row = findOrCreateDateRow(dateKey, q.paper || 'Paper 2', `${q.paper || 'Paper 2'} • ${q.subject || q.title}`, qType);
-        if (!row.quiz1Id) row.quiz1Id = q.id;
-        else if (!row.quiz2Id) row.quiz2Id = q.id;
-        row.updatedAt = new Date().toISOString();
-        added += 1;
-      });
-    } else if (kind === 'flashcards') {
-      const used = new Set(draft.map((r) => r.flashcardId).filter(Boolean));
-      flashcards.filter((f) => f.published !== false && !used.has(f.id)).forEach((f) => {
-        const row = findOrCreateDateRow(today, f.paper || 'Paper 2', `${f.paper || 'Paper 2'} • ${f.subject || f.keyword || 'Flashcard'}`, 'revision');
-        if (!row.flashcardId) {
-          row.flashcardId = f.id;
-          row.updatedAt = new Date().toISOString();
-          added += 1;
-        }
-      });
-    } else if (kind === 'materials') {
-      const used = new Set(draft.map((r) => r.resourceId).filter(Boolean));
-      materialsAndVideos.filter((m) => !used.has(m.id)).forEach((m) => {
-        const row = findOrCreateDateRow(today, m.paper || 'Paper 2', `${m.paper || 'Paper 2'} • ${m.subject || m.title}`, 'revision');
-        if (!row.resourceId) {
-          row.resourceId = m.id;
-          row.updatedAt = new Date().toISOString();
-          added += 1;
-        }
+    const { key, draft } = editing;
+    if (draft.source === 'manual') {
+      const clean = { ...draft, title: draft.title.trim(), link: safeLink(draft.link), note: draft.note.trim() };
+      const exists = saved.manual.some((m) => m.id === clean.id);
+      const manual = exists ? saved.manual.map((m) => (m.id === clean.id ? clean : m)) : [...saved.manual, clean];
+      commit(manual, saved.overrides);
+    } else {
+      const auto = autoEntries.find((a) => a.key === key);
+      setOverride(key, {
+        date: draft.date && draft.date !== auto?.date ? draft.date : undefined,
+        time: draft.time !== (auto?.time || '') ? draft.time : undefined,
+        title: draft.title.trim() && draft.title.trim() !== auto?.title ? draft.title.trim() : undefined,
+        note: draft.note.trim() || undefined,
       });
     }
-
-    if (!added) return;
-    commitTimetable(draft, true);
+    setEditing(null);
   };
 
-  const resolveItem = (itemId) => contents.find((c) => c.id === itemId) || null;
-  const resolveFlashcard = (fcId) => flashcards.find((f) => f.id === fcId) || null;
+  const removeEntry = (entry) => {
+    if (entry.source === 'manual') {
+      commit(saved.manual.filter((m) => m.id !== entry.id), saved.overrides);
+    } else {
+      setOverride(entry.key, { hidden: !entry.hidden });
+    }
+    setEditing(null);
+  };
 
-  const isRowBlinking = (row) => {
-    if (isInstructor) return false;
-    const itemsToCheck = [row.quiz1Id, row.quiz2Id, row.resourceId].filter(Boolean);
-    if (!itemsToCheck.length) return false;
-    return itemsToCheck.some((id) => {
-      if (completedSet.has(id)) return false;
-      const seenAt = seenMap[id];
-      if (!seenAt) return true;
-      return row.updatedAt && new Date(row.updatedAt).getTime() > new Date(seenAt).getTime();
+  const resetEntry = (entry) => {
+    const overrides = new Map(saved.overrides);
+    overrides.delete(entry.key);
+    commit(saved.manual, overrides);
+    setEditing(null);
+  };
+
+  const startEdit = (entry) =>
+    setEditing({
+      key: entry.key,
+      draft: {
+        ...entry,
+        time: entry.time || '',
+        note: entry.note || '',
+        link: entry.link || '',
+        paper: entry.paper || '',
+      },
     });
-  };
 
-  const handleStudentClickItem = (item) => {
+  // ---- opening an entry -----------------------------------------------------
+
+  const openEntry = (entry) => {
+    if (entry.kind === 'flashcards' && entry.flashcardId) {
+      const card = cardById.get(entry.flashcardId);
+      if (card && onOpenFlashcard) onOpenFlashcard(card);
+      return;
+    }
+    const item = entry.itemId ? contentById.get(entry.itemId) : null;
     if (!item) return;
     if (!isInstructor && onMarkTimetableSeen) onMarkTimetableSeen(item.id);
     onOpenContent(item);
   };
 
-  const renderQuizCell = (row, quizId, fallbackLabel, slotName) => {
-    const item = quizId ? resolveItem(quizId) : null;
-    if (!item && !fallbackLabel) return <span className="text-xs text-slate-400">—</span>;
+  const actionFor = (entry) => {
+    if (entry.source === 'manual') {
+      const link = safeLink(entry.link);
+      if (!link) return null;
+      return { href: link, label: entry.kind === 'live' ? 'Join' : 'Open link' };
+    }
+    if (entry.kind === 'quiz') {
+      if (isInstructor) return { onClick: () => openEntry(entry), label: 'Preview' };
+      return { onClick: () => openEntry(entry), label: completed.has(entry.itemId) ? 'Review' : 'Start' };
+    }
+    return { onClick: () => openEntry(entry), label: 'Open' };
+  };
 
-    const done = item ? completedSet.has(item.id) : false;
-    const score = item ? quizResults[item.id]?.pct : null;
-    const isIncomplete = !isInstructor && item && !done;
-    const blinking =
-      !isInstructor &&
-      item &&
-      !done &&
-      (!seenMap[item.id] || (row.updatedAt && new Date(row.updatedAt).getTime() > new Date(seenMap[item.id]).getTime()));
+  // ---- rendering ----------------------------------------------------------
+
+  const renderForm = () => {
+    const { key, draft } = editing;
+    const isManual = draft.source === 'manual';
+    const isNew = key === 'new';
+    const set = (patch) => setEditing((s) => ({ ...s, draft: { ...s.draft, ...patch } }));
+    const labelCls = 'mb-1 block text-xs font-bold text-slate-600';
+    const inputCls = 'clay-input min-h-10! py-1.5! text-sm!';
 
     return (
-      <div className="space-y-1">
-        {item ? (
-          <button
-            type="button"
-            onClick={() => handleStudentClickItem(item)}
-            className={`inline-flex w-full items-center justify-between gap-1.5 rounded-xl border px-3 py-2 text-left text-xs font-extrabold transition cursor-pointer ${
-              done
-                ? 'border-emerald-300 bg-emerald-100/80 text-emerald-950 hover:bg-emerald-100'
-                : isIncomplete
-                  ? `border-rose-400 bg-rose-100 text-rose-900 hover:bg-rose-200 ${blinking ? 'animate-pulse ring-2 ring-rose-500/70' : ''}`
-                  : 'border-sky-200 bg-sky-100/70 text-indigo-950 hover:bg-sky-100'
-            }`}
-          >
-            <span className="flex min-w-0 items-center gap-1.5">
-              <ClipboardCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{item.title}</span>
-            </span>
-            {blinking && (
-              <span className="shrink-0 rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] font-black uppercase text-white">
-                New
-              </span>
-            )}
-          </button>
-        ) : (
-          <span className="inline-block rounded-lg bg-white/80 px-2.5 py-1 text-xs font-bold text-slate-700">
-            {fallbackLabel}
-          </span>
-        )}
+      <motion.form
+        initial={{ opacity: 0, height: 0 }}
+        animate={{ opacity: 1, height: 'auto' }}
+        exit={{ opacity: 0, height: 0 }}
+        onSubmit={saveEdit}
+        className="overflow-hidden"
+      >
+        <div className="mt-2 space-y-3 rounded-2xl border-2 border-violet-200 bg-white p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-sm font-extrabold text-indigo-950">
+              {isNew ? 'Add to timetable' : isManual ? 'Edit entry' : `Change “${draft.title}”`}
+            </h4>
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              aria-label="Close"
+              className="rounded-full p-1 text-slate-500 hover:bg-slate-100 cursor-pointer"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
 
-        {!isInstructor && item && (
-          <p className={`flex items-center gap-1 text-[10px] font-extrabold ${done ? 'text-emerald-700' : 'text-rose-700'}`}>
-            {done ? (
-              <>
-                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                <span>Completed{score != null ? ` (${score}%)` : ''}</span>
-              </>
-            ) : (
-              <>
-                <AlertCircle className="h-3 w-3" aria-hidden="true" />
-                <span>Incomplete — {slotName} pending</span>
-              </>
+          {!isManual && (
+            <p className="text-xs text-slate-500">
+              This was added automatically when you published it. Change the day, time or name here; the {kindInfo(draft.kind).label.toLowerCase()} itself stays as it is.
+            </p>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {isManual && (
+              <div>
+                <label htmlFor="tt-kind" className={labelCls}>What is it?</label>
+                <select id="tt-kind" value={draft.kind} onChange={(e) => set({ kind: e.target.value })} className={inputCls}>
+                  {MANUAL_KINDS.map((k) => (
+                    <option key={k} value={k}>{kindInfo(k).label}</option>
+                  ))}
+                </select>
+              </div>
             )}
-          </p>
-        )}
-      </div>
+            <div className={isManual ? '' : 'sm:col-span-2'}>
+              <label htmlFor="tt-title" className={labelCls}>Title</label>
+              <input
+                id="tt-title"
+                type="text"
+                required={isManual}
+                value={draft.title}
+                onChange={(e) => set({ title: e.target.value })}
+                placeholder={isManual ? 'e.g. The Waste Land, part 2' : ''}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label htmlFor="tt-date" className={labelCls}>Day</label>
+              <input id="tt-date" type="date" required value={draft.date} onChange={(e) => set({ date: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label htmlFor="tt-time" className={labelCls}>Time (optional)</label>
+              <input id="tt-time" type="time" value={draft.time} onChange={(e) => set({ time: e.target.value })} className={inputCls} />
+            </div>
+            {isManual && (
+              <div>
+                <label htmlFor="tt-paper" className={labelCls}>Paper</label>
+                <select id="tt-paper" value={draft.paper} onChange={(e) => set({ paper: e.target.value })} className={inputCls}>
+                  <option value="">Both papers</option>
+                  <option value="Paper 1">Paper 1</option>
+                  <option value="Paper 2">Paper 2</option>
+                </select>
+              </div>
+            )}
+            {isManual && (
+              <div>
+                <label htmlFor="tt-link" className={labelCls}>Class link (optional)</label>
+                <input
+                  id="tt-link"
+                  type="url"
+                  value={draft.link}
+                  onChange={(e) => set({ link: e.target.value })}
+                  placeholder="https://meet.google.com/…"
+                  className={inputCls}
+                />
+              </div>
+            )}
+            <div className="sm:col-span-2">
+              <label htmlFor="tt-note" className={labelCls}>Note for students (optional)</label>
+              <input
+                id="tt-note"
+                type="text"
+                value={draft.note}
+                onChange={(e) => set({ note: e.target.value })}
+                placeholder="e.g. Read the poem before class"
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex flex-wrap gap-2">
+              {!isNew && (
+                <button
+                  type="button"
+                  onClick={() => removeEntry(draft)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-800 hover:bg-rose-100 cursor-pointer"
+                >
+                  {isManual ? <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> : <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />}
+                  <span>{isManual ? 'Delete' : draft.hidden ? 'Show again' : 'Hide from timetable'}</span>
+                </button>
+              )}
+              {!isManual && draft.edited && (
+                <button
+                  type="button"
+                  onClick={() => resetEntry(draft)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Use original day</span>
+                </button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button type="submit" className="clay-pill-purple px-4 py-1.5 text-xs font-extrabold cursor-pointer">
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      </motion.form>
     );
   };
 
-  const renderQuizSelect = (value, onChange, ariaLabel) => (
-    <select
-      aria-label={ariaLabel}
-      value={value || ''}
-      onChange={(e) => onChange(e.target.value)}
-      className="clay-input min-h-9! w-full! rounded-xl! py-1! text-xs!"
-    >
-      <option value="">— Select Paper 1 / Paper 2 Quiz —</option>
-      {paper1Quizzes.length > 0 && (
-        <optgroup label="Paper 1 Quizzes">
-          {paper1Quizzes.map((q) => (
-            <option key={q.id} value={q.id}>{q.title}</option>
-          ))}
-        </optgroup>
-      )}
-      {paper2Quizzes.length > 0 && (
-        <optgroup label="Paper 2 Quizzes">
-          {paper2Quizzes.map((q) => (
-            <option key={q.id} value={q.id}>{q.title}</option>
-          ))}
-        </optgroup>
-      )}
-    </select>
-  );
+  const renderEntry = (entry) => {
+    const style = KIND_STYLE[entry.kind] || KIND_STYLE.class;
+    const Icon = style.icon;
+    const action = actionFor(entry);
+    const done = !isInstructor && entry.kind === 'quiz' && completed.has(entry.itemId);
+    const todo = isTodo(entry) && entry.date <= todayKey;
+    const isNew = !isInstructor && entry.itemId && !completed.has(entry.itemId) && !seen[entry.itemId];
+    const score = done ? results[entry.itemId]?.pct : null;
+    const meta = [entry.detail, entry.paper || (entry.source === 'manual' ? 'Both papers' : '')].filter(Boolean).join(' · ');
+    const isEditing = editing?.key === entry.key;
 
-  const renderMaterialSelect = (value, onChange, ariaLabel) => (
-    <select
-      aria-label={ariaLabel}
-      value={value || ''}
-      onChange={(e) => onChange(e.target.value)}
-      className="clay-input min-h-9! w-full! rounded-xl! py-1! text-xs!"
-    >
-      <option value="">— Select Material / Video —</option>
-      {paper1Materials.length > 0 && (
-        <optgroup label="Paper 1 Materials & Videos">
-          {paper1Materials.map((m) => (
-            <option key={m.id} value={m.id}>[{m.type.toUpperCase()}] {m.title}</option>
-          ))}
-        </optgroup>
-      )}
-      {paper2Materials.length > 0 && (
-        <optgroup label="Paper 2 Materials & Videos">
-          {paper2Materials.map((m) => (
-            <option key={m.id} value={m.id}>[{m.type.toUpperCase()}] {m.title}</option>
-          ))}
-        </optgroup>
-      )}
-    </select>
-  );
+    return (
+      <li key={entry.key}>
+        <div
+          className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-white py-3 pr-3 pl-4 sm:gap-4 ${
+            entry.hidden ? 'border-dashed border-slate-300 opacity-60' : 'border-[#eadfce]'
+          }`}
+        >
+          <span className={`absolute inset-y-0 left-0 w-1.5 ${style.bar}`} aria-hidden="true" />
 
-  const renderFlashcardSelect = (value, onChange, ariaLabel) => (
-    <select
-      aria-label={ariaLabel}
-      value={value || ''}
-      onChange={(e) => onChange(e.target.value)}
-      className="clay-input min-h-9! w-full! rounded-xl! py-1! text-xs!"
-    >
-      <option value="">— Select Flashcard —</option>
-      {paper1Flashcards.length > 0 && (
-        <optgroup label="Paper 1 Flashcards">
-          {paper1Flashcards.map((f) => (
-            <option key={f.id} value={f.id}>{f.keyword || f.subject || 'Untitled Card'}</option>
-          ))}
-        </optgroup>
-      )}
-      {paper2Flashcards.length > 0 && (
-        <optgroup label="Paper 2 Flashcards">
-          {paper2Flashcards.map((f) => (
-            <option key={f.id} value={f.id}>{f.keyword || f.subject || 'Untitled Card'}</option>
-          ))}
-        </optgroup>
-      )}
-    </select>
-  );
+          <div className="w-12 shrink-0 text-xs font-bold text-slate-500 sm:w-20">
+            {entry.time ? formatTime(entry.time) : 'Any time'}
+          </div>
 
-  const formPaper = editingRow?.paper || 'Paper 2';
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${style.chip}`}>
+                <Icon className="h-3 w-3" aria-hidden="true" />
+                {kindInfo(entry.kind).label}
+              </span>
+              {isNew && (
+                <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-black text-white">New</span>
+              )}
+              {done && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                  Done{score != null ? ` · ${score}%` : ''}
+                </span>
+              )}
+              {todo && entry.date < todayKey && (
+                <span className="text-[11px] font-bold text-rose-700">Not done yet</span>
+              )}
+              {isInstructor && entry.hidden && (
+                <span className="text-[11px] font-bold text-slate-500">Hidden from students</span>
+              )}
+            </div>
+            <p className="mt-1 text-sm font-extrabold break-words text-indigo-950 sm:truncate">{entry.title}</p>
+            {meta && <p className="text-xs text-slate-500">{meta}</p>}
+            {entry.note && <p className="mt-0.5 text-xs italic text-slate-600">{entry.note}</p>}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {action &&
+              (action.href ? (
+                <a
+                  href={action.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full bg-indigo-950 px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-indigo-800"
+                >
+                  {action.label}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={action.onClick}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer ${
+                    todo ? 'bg-rose-600 text-white hover:bg-rose-700' : 'bg-indigo-950 text-white hover:bg-indigo-800'
+                  }`}
+                >
+                  {action.label}
+                </button>
+              ))}
+            {isInstructor && (
+              <button
+                type="button"
+                onClick={() => (isEditing ? setEditing(null) : startEdit(entry))}
+                aria-label={`Change ${entry.title}`}
+                title="Change day, time or name"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-violet-50 hover:text-violet-800 cursor-pointer"
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+        <AnimatePresence>{isEditing && renderForm()}</AnimatePresence>
+      </li>
+    );
+  };
+
+  const chip = (active) =>
+    `rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+      active ? 'bg-indigo-950 text-white' : 'bg-white text-indigo-950 border border-[#e5d9c8] hover:bg-violet-50'
+    }`;
 
   return (
     <motion.section
       aria-labelledby="timetable-heading"
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-      className="rounded-3xl border-2 border-[#e5d9c8] bg-[#fdf9f3] p-5 shadow-md sm:p-7 space-y-5"
+      transition={{ duration: 0.35 }}
+      className="space-y-5 rounded-3xl border-2 border-[#e5d9c8] bg-[#fdf9f3] p-5 shadow-md sm:p-7"
     >
-      {/* QUIZ SCHEDULE Header (matching reference video style) */}
-      <div className="flex flex-col items-center text-center space-y-1">
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-          className="inline-flex items-center gap-2"
-        >
-          <Calendar className="h-6 w-6 text-violet-700" aria-hidden="true" />
-          <h3 id="timetable-heading" className="text-2xl font-black uppercase tracking-[0.14em] text-indigo-950 sm:text-3xl">
-            Quiz Schedule
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 id="timetable-heading" className="flex items-center gap-2 text-2xl font-black text-indigo-950">
+            <CalendarDays className="h-6 w-6 text-violet-700" aria-hidden="true" />
+            Timetable
           </h3>
-        </motion.div>
-        <p className="text-xs font-medium text-slate-600">
-          {isInstructor
-            ? 'All activities for each date stay grouped cleanly on one row. Use Retrieve anytime to undo changes.'
-            : 'All quizzes, materials, and flashcards for each date in one place. Blinking items are new; red items are incomplete.'}
-        </p>
-      </div>
-
-      {/* Admin Controls */}
-      {isInstructor && (
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleAutoAddAll('quizzes')}
-            className="inline-flex items-center gap-1.5 rounded-full border border-violet-300 bg-violet-100/80 px-3.5 py-2 text-xs font-extrabold text-indigo-950 hover:bg-violet-200/70 cursor-pointer"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-violet-700" aria-hidden="true" />
-            <span>Auto-Add Quizzes</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleAutoAddAll('flashcards')}
-            className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100/80 px-3.5 py-2 text-xs font-extrabold text-amber-950 hover:bg-amber-200/70 cursor-pointer"
-          >
-            <Layers className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
-            <span>Auto-Add Flashcards</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleAutoAddAll('materials')}
-            className="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-sky-100/80 px-3.5 py-2 text-xs font-extrabold text-sky-950 hover:bg-sky-200/70 cursor-pointer"
-          >
-            <FileText className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
-            <span>Auto-Add Materials</span>
-          </button>
-          {previousSnapshot && (
+          <p className="mt-1 text-sm text-slate-600">
+            {isInstructor
+              ? 'Everything you publish lands here on its own. Add classes, or tap the pencil to change a day.'
+              : 'Your classes, quizzes and revision, day by day.'}
+          </p>
+        </div>
+        {isInstructor && (
+          <div className="flex flex-wrap items-center gap-2">
+            {undo && (
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateTimetable(undo);
+                  setUndo(null);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Undo</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={handleRetrieve}
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400 bg-emerald-100 px-4 py-2 text-xs font-extrabold text-emerald-950 hover:bg-emerald-200 cursor-pointer"
+              onClick={() => setEditing({ key: 'new', draft: newManual(todayKey) })}
+              className="clay-pill-purple inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold cursor-pointer"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Retrieve Previous</span>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Add class</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setEditingRow(createEmptyRow(paperFilter === 'Paper 1' ? 'Paper 1' : 'Paper 2'))}
-            className="clay-pill-purple inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold cursor-pointer"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Schedule Entry</span>
-          </button>
-        </div>
-      )}
+          </div>
+        )}
+      </header>
 
-      {/* Paper 1 / Paper 2 Switcher + Quiz Type Filter */}
+      <AnimatePresence>{isInstructor && editing?.key === 'new' && renderForm()}</AnimatePresence>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Filter timetable by Paper" className="inline-flex rounded-full border border-violet-200 bg-white p-1">
+        <div role="tablist" aria-label="Which days" className="inline-flex rounded-full border border-[#e5d9c8] bg-white p-1">
           {[
-            { id: 'all', label: 'All Papers' },
-            { id: 'Paper 1', label: 'Paper 1' },
-            { id: 'Paper 2', label: 'Paper 2' },
-          ].map((p) => (
+            { id: 'upcoming', label: 'Today & coming up', count: upcoming.length },
+            { id: 'past', label: 'Earlier', count: pastTodo },
+          ].map((t) => (
             <button
-              key={p.id}
+              key={t.id}
               type="button"
               role="tab"
-              aria-selected={paperFilter === p.id}
-              onClick={() => setPaperFilter(p.id)}
-              className={`rounded-full px-3.5 py-1 text-xs font-extrabold cursor-pointer ${
-                paperFilter === p.id ? 'bg-indigo-950 text-white' : 'text-indigo-950 hover:bg-violet-50'
+              aria-selected={when === t.id}
+              onClick={() => setWhen(t.id)}
+              className={`rounded-full px-4 py-1.5 text-xs font-extrabold cursor-pointer ${
+                when === t.id ? 'bg-indigo-950 text-white' : 'text-indigo-950 hover:bg-violet-50'
               }`}
             >
-              {p.label}
+              {t.label}
+              {t.id === 'past' && t.count > 0 && (
+                <span className="ml-1.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] text-white">{t.count} to finish</span>
+              )}
             </button>
           ))}
         </div>
 
-        {onNavigateWeeklyTier && (
-          <button
-            type="button"
-            onClick={() => onNavigateWeeklyTier(activeTier === 'all' ? '20' : activeTier)}
-            className="text-xs font-extrabold text-violet-700 hover:underline cursor-pointer"
-          >
-            Open in Quizzes Section →
+        <select
+          aria-label="Paper"
+          value={paper}
+          onChange={(e) => setPaper(e.target.value)}
+          className="rounded-full border border-[#e5d9c8] bg-white px-3 py-1.5 text-xs font-bold text-indigo-950"
+        >
+          <option value="all">Both papers</option>
+          <option value="Paper 1">Paper 1</option>
+          <option value="Paper 2">Paper 2</option>
+        </select>
+      </div>
+
+      <div className="flex flex-wrap gap-2" aria-label="Show">
+        {FILTERS.map((f) => (
+          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className={chip(filter === f.id)}>
+            {f.label}
           </button>
-        )}
+        ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setActiveTier('all')}
-          className={`rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
-            activeTier === 'all'
-              ? 'border-indigo-950 bg-indigo-950 text-white'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-          }`}
-        >
-          All Types ({rows.length})
-        </button>
-        {QUIZ_TYPES.map((tier) => {
-          const count = rows.filter((r) => String(r.weeklyMarks || '20') === tier.id).length;
-          const active = activeTier === tier.id;
-          return (
-            <button
-              key={tier.id}
-              type="button"
-              onClick={() => setActiveTier(tier.id)}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
-                active ? 'border-indigo-950 bg-indigo-950 text-white' : tier.tone
-              }`}
-            >
-              {tier.label} ({count})
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Admin Add / Edit Form */}
-      {isInstructor && editingRow && (
-        <form
-          onSubmit={handleSaveRow}
-          className="rounded-2xl border-2 border-violet-300 bg-white p-4 shadow-sm space-y-3"
-        >
-          <div className="flex items-center justify-between">
-            <h4 className="text-sm font-extrabold text-indigo-950">
-              {rows.some((r) => r.id === editingRow.id) ? 'Edit Schedule Entry' : 'New Schedule Entry'}
-            </h4>
-            <button
-              type="button"
-              onClick={() => setEditingRow(null)}
-              className="rounded-full p-1 text-slate-500 hover:bg-slate-100 cursor-pointer"
-              aria-label="Cancel timetable edit"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Date *</label>
-              <input
-                type="date"
-                required
-                value={editingRow.date}
-                onChange={(e) => setEditingRow((r) => ({ ...r, date: e.target.value }))}
-                className="clay-input min-h-10! py-1.5! text-xs!"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Select Paper *</label>
-              <select
-                value={formPaper}
-                onChange={(e) => setEditingRow((r) => ({ ...r, paper: e.target.value }))}
-                className="clay-input min-h-10! py-1.5! text-xs!"
-              >
-                <option value="Paper 1">Paper 1</option>
-                <option value="Paper 2">Paper 2</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Quiz Type</label>
-              <select
-                value={editingRow.weeklyMarks || '20'}
-                onChange={(e) => setEditingRow((r) => ({ ...r, weeklyMarks: e.target.value }))}
-                className="clay-input min-h-10! py-1.5! text-xs!"
-              >
-                {QUIZ_TYPES.map((qt) => (
-                  <option key={qt.id} value={qt.id}>{qt.label}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Paper 1 Subject</label>
-              <select
-                value={paper1Subjects.includes(editingRow.subject) ? editingRow.subject : ''}
-                onChange={(e) => {
-                  if (e.target.value) setEditingRow((r) => ({ ...r, paper: 'Paper 1', subject: e.target.value }));
-                }}
-                className="clay-input min-h-10! py-1.5! text-xs!"
-              >
-                <option value="">— Pick Paper 1 Subject —</option>
-                {paper1Subjects.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Paper 2 Subject</label>
-              <select
-                value={paper2Subjects.includes(editingRow.subject) ? editingRow.subject : ''}
-                onChange={(e) => {
-                  if (e.target.value) setEditingRow((r) => ({ ...r, paper: 'Paper 2', subject: e.target.value }));
-                }}
-                className="clay-input min-h-10! py-1.5! text-xs!"
-              >
-                <option value="">— Pick Paper 2 Subject —</option>
-                {paper2Subjects.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Subject Title *</label>
-              <input
-                type="text"
-                required
-                value={editingRow.subject}
-                onChange={(e) => setEditingRow((r) => ({ ...r, subject: e.target.value }))}
-                placeholder="Selected subject or custom title..."
-                className="clay-input min-h-10! py-1.5! text-xs!"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Quiz 1 (Day)</label>
-              {renderQuizSelect(
-                editingRow.quiz1Id,
-                (val) => setEditingRow((r) => ({ ...r, quiz1Id: val })),
-                'Quiz 1 (Day)'
-              )}
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Quiz 2 (Evening)</label>
-              {renderQuizSelect(
-                editingRow.quiz2Id,
-                (val) => setEditingRow((r) => ({ ...r, quiz2Id: val })),
-                'Quiz 2 (Evening)'
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <div>
-                <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Material / Video</label>
-                {renderMaterialSelect(
-                  editingRow.resourceId,
-                  (val) => setEditingRow((r) => ({ ...r, resourceId: val })),
-                  'Material / Video'
-                )}
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">Flashcard</label>
-                {renderFlashcardSelect(
-                  editingRow.flashcardId,
-                  (val) => setEditingRow((r) => ({ ...r, flashcardId: val })),
-                  'Flashcard'
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEditingRow(null)}
-              className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="clay-pill-purple inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-extrabold cursor-pointer"
-            >
-              <Save className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Save Entry</span>
-            </button>
-          </div>
-        </form>
+      {days.length === 0 ? (
+        <div className="rounded-2xl border-2 border-dashed border-[#e5d9c8] bg-white/60 px-4 py-10 text-center text-sm text-slate-500">
+          {when === 'upcoming'
+            ? isInstructor
+              ? 'Nothing planned from today on. Publish a quiz or flashcards, or add a class, and it will show here.'
+              : 'Nothing planned from today on. Check Earlier for anything you missed.'
+            : 'Nothing here yet.'}
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {days.map(([key, list]) => {
+            const h = dayHeading(key, todayKey);
+            return (
+              <section key={key} aria-label={h.label}>
+                <h4 className="mb-2 flex items-baseline gap-2 text-sm text-indigo-950">
+                  {h.lead && <span className="font-black">{h.lead}</span>}
+                  <span className={h.lead ? 'font-semibold text-slate-500' : 'font-black'}>{h.label}</span>
+                </h4>
+                <ul className="space-y-2">{list.map(renderEntry)}</ul>
+              </section>
+            );
+          })}
+        </div>
       )}
 
-      {/* Pastel Quiz Schedule Grid (1 row per Date, all activities consolidated) */}
-      <div className="overflow-x-auto rounded-2xl border-2 border-[#cbbba7] bg-white shadow-xs">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead>
-            <tr className="border-b-2 border-[#cbbba7] bg-[#f4ede3] font-mono text-[11px] font-extrabold uppercase tracking-wider text-indigo-950">
-              <th className="px-3.5 py-3">Date</th>
-              <th className="px-3.5 py-3">Subject</th>
-              <th className="px-3.5 py-3">Quiz 1 (Day)</th>
-              <th className="px-3.5 py-3">Quiz 2 (Evening)</th>
-              <th className="px-3.5 py-3">Material &amp; Flashcard</th>
-              {isInstructor && <th className="px-3.5 py-3 text-right">Actions</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#e6dacb]">
-            {filteredRows.length === 0 ? (
-              <tr>
-                <td colSpan={isInstructor ? 6 : 5} className="px-4 py-8 text-center text-sm text-slate-500">
-                  {isInstructor
-                    ? 'No schedule entries yet. Use Auto-Add Quizzes / Flashcards / Materials or Schedule Entry above.'
-                    : 'Your professor has not published a quiz schedule for this section yet.'}
-                </td>
-              </tr>
-            ) : (
-              filteredRows.map((row, idx) => {
-                const blinking = isRowBlinking(row);
-                const resItem = row.resourceId ? resolveItem(row.resourceId) : null;
-                const fcItem = row.flashcardId ? resolveFlashcard(row.flashcardId) : null;
-                const resDone = resItem ? completedSet.has(resItem.id) : false;
-                const resBlinking =
-                  !isInstructor &&
-                  resItem &&
-                  !resDone &&
-                  (!seenMap[resItem.id] ||
-                    (row.updatedAt && new Date(row.updatedAt).getTime() > new Date(seenMap[resItem.id]).getTime()));
+      {isInstructor && hiddenCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowHidden((v) => !v)}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-950 cursor-pointer"
+        >
+          {showHidden ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+          <span>{showHidden ? 'Hide' : 'Show'} {hiddenCount} hidden {hiddenCount === 1 ? 'entry' : 'entries'}</span>
+        </button>
+      )}
 
-                return (
-                  <motion.tr
-                    key={row.id}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25, delay: idx * 0.04 }}
-                    className={blinking ? 'bg-amber-50/70' : 'hover:bg-[#faf6ef]'}
-                  >
-                    <td className="whitespace-nowrap bg-[#f7eefc]/60 px-3.5 py-3 align-top font-mono font-bold text-indigo-950">
-                      {isInstructor ? (
-                        <input
-                          type="date"
-                          aria-label={`Change date for ${row.subject}`}
-                          value={row.date || ''}
-                          onChange={(e) => updateRowInline(row.id, { date: e.target.value })}
-                          className="clay-input min-h-9! w-36! rounded-xl! px-2! py-1! text-xs!"
-                        />
-                      ) : (
-                        <div className="flex items-center gap-1.5">
-                          {blinking && (
-                            <BellRing className="h-4 w-4 animate-bounce text-rose-600" aria-label="New upload" />
-                          )}
-                          <span>{row.date}</span>
-                        </div>
-                      )}
-                      <span className="mt-1.5 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-extrabold text-violet-800">
-                        {quizTypeLabel(row.weeklyMarks)}
-                      </span>
-                    </td>
-
-                    <td className="bg-[#fef8e6]/60 px-3.5 py-3 align-top font-extrabold text-indigo-950">
-                      {row.subject}
-                    </td>
-
-                    <td className="bg-[#edf7fd]/60 px-3.5 py-3 align-top min-w-[175px]">
-                      {isInstructor
-                        ? renderQuizSelect(
-                            row.quiz1Id,
-                            (val) => updateRowInline(row.id, { quiz1Id: val }),
-                            `Quiz 1 (Day) for ${row.subject}`
-                          )
-                        : renderQuizCell(row, row.quiz1Id, row.quiz1Label, 'Quiz 1 (Day)')}
-                    </td>
-
-                    <td className="bg-[#fdf0ec]/60 px-3.5 py-3 align-top min-w-[175px]">
-                      {isInstructor
-                        ? renderQuizSelect(
-                            row.quiz2Id,
-                            (val) => updateRowInline(row.id, { quiz2Id: val }),
-                            `Quiz 2 (Evening) for ${row.subject}`
-                          )
-                        : renderQuizCell(row, row.quiz2Id, row.quiz2Label, 'Quiz 2 (Evening)')}
-                    </td>
-
-                    <td className="bg-[#eefaf3]/60 px-3.5 py-3 align-top space-y-1.5 min-w-[185px]">
-                      {isInstructor ? (
-                        <div className="space-y-1.5">
-                          {renderMaterialSelect(
-                            row.resourceId,
-                            (val) => updateRowInline(row.id, { resourceId: val }),
-                            `Material for ${row.subject}`
-                          )}
-                          {renderFlashcardSelect(
-                            row.flashcardId,
-                            (val) => updateRowInline(row.id, { flashcardId: val }),
-                            `Flashcard for ${row.subject}`
-                          )}
-                        </div>
-                      ) : (
-                        <>
-                          {resItem && (
-                            <button
-                              type="button"
-                              onClick={() => handleStudentClickItem(resItem)}
-                              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold cursor-pointer ${
-                                resDone
-                                  ? 'border-emerald-300 bg-emerald-100 text-emerald-950'
-                                  : resBlinking
-                                    ? 'animate-pulse border-amber-400 bg-amber-100 text-amber-950 ring-2 ring-amber-400'
-                                    : 'border-sky-200 bg-white text-sky-900 hover:bg-sky-50'
-                              }`}
-                            >
-                              {resItem.type === 'video' ? (
-                                <Video className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                              ) : (
-                                <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                              )}
-                              <span className="max-w-[150px] truncate">{resItem.title}</span>
-                              {resBlinking && (
-                                <span className="rounded-full bg-amber-600 px-1.5 py-0.5 text-[9px] font-black text-white">
-                                  New
-                                </span>
-                              )}
-                            </button>
-                          )}
-                          {fcItem && onOpenFlashcard && (
-                            <button
-                              type="button"
-                              onClick={() => onOpenFlashcard(fcItem)}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-white px-3 py-1.5 text-xs font-extrabold text-indigo-950 hover:bg-violet-50 cursor-pointer"
-                            >
-                              <Layers className="h-3.5 w-3.5 shrink-0 text-violet-700" aria-hidden="true" />
-                              <span className="max-w-[150px] truncate">{fcItem.keyword || 'Flashcard'}</span>
-                            </button>
-                          )}
-                          {!resItem && !fcItem && (
-                            <span className="text-slate-400">{row.resourceLabel || '—'}</span>
-                          )}
-                        </>
-                      )}
-                    </td>
-
-                    {isInstructor && (
-                      <td className="whitespace-nowrap px-3.5 py-3 align-top text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setEditingRow({ ...row })}
-                            aria-label={`Edit ${row.subject}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer"
-                          >
-                            <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteRow(row.id)}
-                            aria-label={`Delete ${row.subject}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-100 text-rose-700 hover:bg-rose-200 cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </td>
-                    )}
-                  </motion.tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
     </motion.section>
   );
 }
