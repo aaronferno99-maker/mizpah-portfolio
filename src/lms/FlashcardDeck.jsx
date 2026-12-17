@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Maximize2, RotateCw, Shuffle, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Maximize2, RotateCw, Shuffle, X } from 'lucide-react';
 import { playBuzz, playDing } from './soundEffects';
 import QuizTimeCard, { buildChoices } from './QuizTimeCard';
 
@@ -20,6 +20,8 @@ export function cardPoints(card) {
     Boolean
   );
 }
+
+const OPEN_KEY = 'mizpah_flashcards_open';
 
 /** A card a student can study: it has a question or a title. Blank drafts never reach the deck. */
 function hasContent(card) {
@@ -42,6 +44,23 @@ export default function FlashcardDeck({ cards: allCards, heading, emptyText }) {
   const [picked, setPicked] = useState(null);
   const [flipped, setFlipped] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
+  const bodyId = useId();
+  // The deck starts minimised; the arrow opens it. The choice is remembered in this browser.
+  const [open, setOpenState] = useState(() => {
+    try {
+      return localStorage.getItem(OPEN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setOpen = (next) => {
+    setOpenState(next);
+    try {
+      localStorage.setItem(OPEN_KEY, next ? '1' : '0');
+    } catch {
+      // Private mode: the choice lasts for this visit only
+    }
+  };
 
   const cardKey = cards.map((c) => c.id).join('|');
   useEffect(() => {
@@ -95,6 +114,7 @@ export default function FlashcardDeck({ cards: allCards, heading, emptyText }) {
 
   useEffect(() => {
     const onKey = (e) => {
+      if (!open && !fullScreen) return;
       if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       if (e.key === 'Escape' && fullScreen) setFullScreen(false);
       else if (e.key === 'ArrowRight') go(position + 1);
@@ -143,8 +163,30 @@ export default function FlashcardDeck({ cards: allCards, heading, emptyText }) {
 
   return (
     <section aria-label={`${heading} flashcards`} className="fc-stage">
+      {/* Minimise / show arrow */}
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={bodyId}
+        className="flex w-full max-w-4xl items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-white px-4 py-3 text-start shadow-xs hover:bg-violet-50 cursor-pointer"
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-extrabold text-indigo-950">{heading} flashcards</span>
+          <span className="block text-xs font-semibold text-slate-500">
+            {total} card{total === 1 ? '' : 's'} · {open ? 'Tap the arrow to minimise' : 'Tap the arrow to see the flashcards'}
+          </span>
+        </span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-950 text-white">
+          {open ? <ChevronUp className="h-5 w-5" aria-hidden="true" /> : <ChevronDown className="h-5 w-5" aria-hidden="true" />}
+          <span className="visually-hidden">{open ? 'Minimise flashcards' : 'Show flashcards'}</span>
+        </span>
+      </button>
+
+      {open && (
+      <>
       {/* The card itself: answer it right here; full screen is a separate button */}
-      <div className="w-full max-w-4xl">
+      <div id={bodyId} className="w-full max-w-4xl">
         <div className="mb-2 flex items-center justify-end">
           <button
             type="button"
@@ -171,6 +213,8 @@ export default function FlashcardDeck({ cards: allCards, heading, emptyText }) {
       </div>
 
       {controls}
+      </>
+      )}
 
       {/* Full-Screen Blurred Landscape Modal */}
       {fullScreen && (
