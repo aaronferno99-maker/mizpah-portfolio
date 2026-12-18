@@ -128,8 +128,15 @@ Deno.serve(async (req: Request) => {
   if (left === null) return reply(403, { code: 'not_approved' });
   if (left < 0) return reply(200, { fallback: 'limit' });
 
-  const apiKey = Deno.env.get('GEMINI_API_KEY');
-  if (!apiKey) return reply(200, { fallback: 'offline' });
+  const apiKey = (
+    Deno.env.get('GEMINI_API_KEY') || Deno.env.get('GEMINI API KEY') || Deno.env.get('GOOGLE_API_KEY') || ''
+  ).trim();
+  if (!apiKey) {
+    // Names only, never values, to spot a secret saved under a slightly different name.
+    const names = Object.keys(Deno.env.toObject()).filter((k) => /gemini|google|api_?key/i.test(k));
+    console.error('no_key', JSON.stringify(names));
+    return reply(200, { fallback: 'offline' });
+  }
 
   const notesText = notes.length
     ? `Prof. Mizpah's notes that may help:\n${notes.map((n) => `- [${n.kind}] ${n.title}: ${n.text}`).join('\n')}\n\n`
@@ -148,7 +155,7 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM }] },
           contents,
-          generationConfig: { temperature: 0.3, maxOutputTokens: 900 },
+          generationConfig: { temperature: 0.3, maxOutputTokens: 4096 },
         }),
         signal: AbortSignal.timeout(25000),
       },
@@ -159,10 +166,15 @@ Deno.serve(async (req: Request) => {
     }
     const data = await res.json();
     const answer = (data?.candidates?.[0]?.content?.parts ?? [])
+      .filter((p: { thought?: boolean }) => !p?.thought)
       .map((p: { text?: string }) => p?.text ?? '')
       .join('')
       .trim();
-    if (!answer) return reply(200, { fallback: 'offline' });
+    if (!answer) {
+      const candidate = data?.candidates?.[0];
+      console.error('empty', JSON.stringify({ finish: candidate?.finishReason, feedback: data?.promptFeedback, usage: data?.usageMetadata }).slice(0, 400));
+      return reply(200, { fallback: 'offline' });
+    }
     return reply(200, { answer, left });
   } catch (err) {
     console.error('gemini', String(err));
