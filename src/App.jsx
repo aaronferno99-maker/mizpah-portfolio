@@ -784,6 +784,14 @@ export default function App() {
         whatsappGreeting={portfolioData?.profile?.whatsappGreeting}
         enabled={portfolioData?.profile?.whatsappEnabled !== false}
         inLms={view === 'lms'}
+        isAdmin={isProfessor}
+        lmsUser={lmsUser}
+        onDisableChatbot={() =>
+          setPortfolioData((prev) => ({
+            ...prev,
+            profile: { ...prev.profile, whatsappEnabled: false },
+          }))
+        }
         profile={portfolioData?.profile}
       />
     </MotionConfig>
