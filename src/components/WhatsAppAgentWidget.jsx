@@ -11,11 +11,11 @@ const MARKETING_TOPICS = [
   { id: 'pretest', label: '150M Pre-Test & Timetable' },
 ];
 
-const PAPER1_STARTERS = [
+const TUTOR_STARTERS = [
   { id: 'expost', label: 'What is ex-post facto research?' },
   { id: 'pramana', label: 'Explain the six Pramanas' },
+  { id: 'essentialism', label: 'Explain Spivak’s strategic essentialism' },
   { id: 'ar', label: 'How do I solve Assertion-Reason?' },
-  { id: 'barriers', label: 'Types of communication barriers' },
 ];
 
 function buildAdvisorReply(input = '', { profile = {} } = {}) {
@@ -69,7 +69,7 @@ function welcomeMessage(lmsUser, greeting) {
     id: 'welcome',
     sender: 'bot',
     text: lmsUser
-      ? `Hi ${lmsUser.firstName || lmsUser.name || 'there'}! I'm your Paper 1 doubt tutor. Ask about any unit, from Teaching Aptitude to Higher Education, or paste an MCQ with its options and I'll explain the answer.`
+      ? `Hi ${lmsUser.firstName || lmsUser.name || 'there'}! I'm your doubt tutor for Paper 1 and Paper 2 (English). Ask about any unit, a theorist or a text, or paste an MCQ with its options and I'll explain the answer.`
       : greeting ||
         'Welcome to Mizpah R’s Academic Hub! Mentored by a 4× UGC-NET (JRF, 99.35%ile) & Routledge-published scholar. How can I help you crack NET/SET or level up your research today?',
   };
@@ -87,7 +87,7 @@ export default function WhatsAppAgentWidget({
   flashcards = [],
   contents = [],
 }) {
-  // Anyone signed in to the portal (students, and the professor to try it) gets the Paper 1 tutor.
+  // Anyone signed in to the portal (students, and the professor to try it) gets the doubt tutor.
   const isTutor = Boolean(lmsUser);
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -122,7 +122,7 @@ export default function WhatsAppAgentWidget({
 
   if (enabled === false) return null;
 
-  const quickTopics = isTutor ? PAPER1_STARTERS : MARKETING_TOPICS;
+  const quickTopics = isTutor ? TUTOR_STARTERS : MARKETING_TOPICS;
 
   const sendMessage = async (text) => {
     const trimmed = String(text || '').trim();
@@ -185,7 +185,7 @@ export default function WhatsAppAgentWidget({
       <AnimatePresence>
         {open && (
           <motion.section
-            aria-label={isTutor ? 'Paper 1 doubt tutor' : 'Mizpah Academic Advisor'}
+            aria-label={isTutor ? 'Doubt tutor' : 'Mizpah Academic Advisor'}
             initial={{ opacity: 0, y: 18, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 18, scale: 0.94 }}
@@ -201,12 +201,12 @@ export default function WhatsAppAgentWidget({
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-extrabold">
-                    {isTutor ? 'Paper 1 Doubt Tutor' : 'Mizpah R • Academic Advisor'}
+                    {isTutor ? 'Doubt Tutor' : 'Mizpah R • Academic Advisor'}
                   </p>
                   <p className="flex items-center gap-1 text-[11px] text-emerald-100">
                     <Sparkles className="h-3 w-3" aria-hidden="true" />
                     <span>
-                      {isTutor ? 'UGC NET & SET • Drag to move' : '4× UGC-NET (JRF) • Drag to Move'}
+                      {isTutor ? 'NET & SET Paper 1 & 2' : '4× UGC-NET (JRF) • Drag to Move'}
                     </span>
                   </p>
                 </div>
@@ -319,7 +319,7 @@ export default function WhatsAppAgentWidget({
               className="flex items-end gap-2 bg-[#f0f2f5] px-3 pb-3 pt-1"
             >
               <label htmlFor="wa-bot-input" className="visually-hidden">
-                {isTutor ? 'Ask the Paper 1 tutor' : 'Ask the advisor'}
+                {isTutor ? 'Ask the doubt tutor' : 'Ask the advisor'}
               </label>
               <textarea
                 id="wa-bot-input"
@@ -333,7 +333,7 @@ export default function WhatsAppAgentWidget({
                     sendMessage(input);
                   }
                 }}
-                placeholder={isTutor ? 'Ask a Paper 1 doubt or paste an MCQ…' : 'Ask about coaching, fees, portal...'}
+                placeholder={isTutor ? 'Ask a doubt or paste an MCQ…' : 'Ask about coaching, fees, portal...'}
                 className="min-h-9 flex-1 resize-none rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs leading-snug text-slate-900 outline-none focus:border-emerald-600"
               />
               <button
