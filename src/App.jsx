@@ -793,6 +793,8 @@ export default function App() {
           }))
         }
         profile={portfolioData?.profile}
+        flashcards={lmsUser ? lmsState.flashcards : undefined}
+        contents={lmsUser ? lmsState.contents : undefined}
       />
     </MotionConfig>
   );
