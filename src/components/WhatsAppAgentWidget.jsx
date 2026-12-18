@@ -11,12 +11,20 @@ const MARKETING_TOPICS = [
   { id: 'pretest', label: '150M Pre-Test & Timetable' },
 ];
 
-const TUTOR_STARTERS = [
-  { id: 'expost', label: 'What is ex-post facto research?' },
-  { id: 'pramana', label: 'Explain the six Pramanas' },
-  { id: 'essentialism', label: 'Explain Spivak’s strategic essentialism' },
-  { id: 'ar', label: 'How do I solve Assertion-Reason?' },
-];
+const TUTOR_STARTERS = {
+  'Paper 1': [
+    { id: 'expost', label: 'What is ex-post facto research?' },
+    { id: 'pramana', label: 'Explain the six Pramanas' },
+    { id: 'barriers', label: 'Types of communication barriers' },
+    { id: 'ar', label: 'How do I solve Assertion-Reason?' },
+  ],
+  'Paper 2': [
+    { id: 'essentialism', label: 'Explain Spivak’s strategic essentialism' },
+    { id: 'thirdspace', label: 'What is Bhabha’s Third Space?' },
+    { id: 'negcap', label: 'Keats’s negative capability' },
+    { id: 'dhvani', label: 'What is dhvani theory?' },
+  ],
+};
 
 function buildAdvisorReply(input = '', { profile = {} } = {}) {
   const q = input.toLowerCase();
@@ -69,7 +77,7 @@ function welcomeMessage(lmsUser, greeting) {
     id: 'welcome',
     sender: 'bot',
     text: lmsUser
-      ? `Hi ${lmsUser.firstName || lmsUser.name || 'there'}! I'm your doubt tutor for Paper 1 and Paper 2 (English). Ask about any unit, a theorist or a text, or paste an MCQ with its options and I'll explain the answer.`
+      ? `Hi ${lmsUser.firstName || lmsUser.name || 'there'}! I'm your doubt tutor for Paper 1 and Paper 2 (English). Pick Paper 1 or Paper 2 above, then ask about any unit, theorist or text, or paste an MCQ with its options and I'll explain the answer.`
       : greeting ||
         'Welcome to Mizpah R’s Academic Hub! Mentored by a 4× UGC-NET (JRF, 99.35%ile) & Routledge-published scholar. How can I help you crack NET/SET or level up your research today?',
   };
@@ -92,6 +100,7 @@ export default function WhatsAppAgentWidget({
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [paper, setPaper] = useState('Paper 1');
   const [left, setLeft] = useState(null);
   const [messages, setMessages] = useState(() => [welcomeMessage(lmsUser, whatsappGreeting)]);
   const listRef = useRef(null);
@@ -123,7 +132,7 @@ export default function WhatsAppAgentWidget({
   // "Show WhatsApp Bot" only hides the visitor chat; signed-in students always keep the doubt tutor.
   if (enabled === false && !isTutor) return null;
 
-  const quickTopics = isTutor ? TUTOR_STARTERS : MARKETING_TOPICS;
+  const quickTopics = isTutor ? TUTOR_STARTERS[paper] : MARKETING_TOPICS;
 
   const sendMessage = async (text) => {
     const trimmed = String(text || '').trim();
@@ -138,14 +147,17 @@ export default function WhatsAppAgentWidget({
       return;
     }
 
-    const matches = searchNotes(notes, trimmed);
+    const paperNotes = notes.filter((n) => n.kind.startsWith(paper));
+    const matches = searchNotes(paperNotes, trimmed).concat(searchNotes(notes, trimmed)).filter(
+      (n, i, all) => all.findIndex((m) => m.id === n.id) === i
+    ).slice(0, 4);
     const history = messages
       .filter((m) => m.id !== 'welcome' && !m.fromNotes)
       .slice(-6)
       .map((m) => ({ role: m.sender === 'user' ? 'user' : 'model', text: m.text }));
     setBusy(true);
     const result = await askDoubtTutor({
-      question: trimmed,
+      question: `(${paper} doubt) ${trimmed}`,
       history,
       notes: matches.map(({ kind, title, text: noteText }) => ({ kind, title, text: noteText })),
     });
@@ -248,8 +260,26 @@ export default function WhatsAppAgentWidget({
               </div>
             </header>
 
+            {isTutor && (
+              <div role="group" aria-label="Which paper is your doubt from?" className="grid grid-cols-2 gap-1 bg-[#064e46] px-3 pb-2.5">
+                {['Paper 1', 'Paper 2'].map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={paper === p}
+                    onClick={() => setPaper(p)}
+                    className={`rounded-full py-1.5 text-xs font-extrabold cursor-pointer transition ${
+                      paper === p ? 'bg-white text-[#075e54]' : 'bg-white/10 text-emerald-50 hover:bg-white/20'
+                    }`}
+                  >
+                    {p === 'Paper 1' ? 'Paper 1 · General' : 'Paper 2 · English'}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Chat Messages */}
-            <div ref={listRef} aria-live="polite" className="max-h-80 space-y-2.5 overflow-y-auto p-3.5 text-xs">
+            <div ref={listRef} aria-live="polite" className="max-h-[min(20rem,calc(100dvh-25rem))] min-h-32 space-y-2.5 overflow-y-auto p-3.5 text-xs">
               {messages.map((m) => (
                 <div
                   key={m.id}
@@ -275,7 +305,7 @@ export default function WhatsAppAgentWidget({
               )}
 
               {/* Quick Chips, until the first question */}
-              {messages.length === 1 && <div className="flex flex-wrap gap-1.5 pt-1">
+              {!isTutor && messages.length === 1 && <div className="flex flex-wrap gap-1.5 pt-1">
                 {quickTopics.map((t) => (
                   <button
                     key={t.id}
@@ -291,7 +321,23 @@ export default function WhatsAppAgentWidget({
             </div>
 
             {isTutor && (
-              <p className="border-t border-black/10 bg-[#f0f2f5] px-3.5 pt-2 text-[10.5px] leading-snug text-slate-600">
+              <div className="flex gap-1.5 overflow-x-auto border-t border-black/10 bg-[#f0f2f5] px-3 pt-2 pb-0.5 [scrollbar-width:none]">
+                {quickTopics.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => sendMessage(t.label)}
+                    disabled={busy}
+                    className="shrink-0 rounded-full border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-bold whitespace-nowrap text-[#075e54] hover:bg-emerald-50 cursor-pointer disabled:opacity-50"
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {isTutor && (
+              <p className="bg-[#f0f2f5] px-3.5 pt-1.5 text-[10.5px] leading-snug text-slate-600">
                 AI answers can be wrong, so check important facts with Prof. Mizpah. Please don’t type personal details.
                 {typeof left === 'number' && (left > 0 ? ` ${left} AI questions left today.` : ' AI questions are used up for today.')}
               </p>
@@ -360,12 +406,12 @@ export default function WhatsAppAgentWidget({
         aria-expanded={open}
         aria-label={open ? 'Minimize Chatbot' : 'Open AI & WhatsApp Chatbot (drag to move)'}
         title="Click to open • Drag to move anywhere"
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-[#25d366] text-[#062e18] shadow-xl ring-2 ring-white transition hover:scale-105 hover:bg-[#20bd5a] cursor-grab active:cursor-grabbing"
+        className="flex h-12 w-12 items-center justify-center rounded-full bg-[#25d366] sm:h-14 sm:w-14 text-[#062e18] shadow-xl ring-2 ring-white transition hover:scale-105 hover:bg-[#20bd5a] cursor-grab active:cursor-grabbing"
       >
         {open ? (
           <Minus className="h-6 w-6" aria-hidden="true" />
         ) : (
-          <MessageCircle className="h-7 w-7 fill-current" aria-hidden="true" />
+          <MessageCircle className="h-6 w-6 fill-current sm:h-7 sm:w-7" aria-hidden="true" />
         )}
       </button>
     </motion.div>

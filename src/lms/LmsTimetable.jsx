@@ -403,12 +403,15 @@ export default function LmsTimetable({
         >
           <span className={`absolute inset-y-0 left-0 w-1.5 ${style.bar}`} aria-hidden="true" />
 
-          <div className="w-12 shrink-0 text-xs font-bold text-slate-500 sm:w-20">
+          <div className="hidden w-20 shrink-0 text-xs font-bold text-slate-500 sm:block">
             {entry.time ? formatTime(entry.time) : 'Any time'}
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-extrabold text-slate-600 sm:hidden">
+                {entry.time ? formatTime(entry.time) : 'Any time'}
+              </span>
               <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${style.chip}`}>
                 <Icon className="h-3 w-3" aria-hidden="true" />
                 {kindInfo(entry.kind).label}
@@ -475,7 +478,7 @@ export default function LmsTimetable({
   };
 
   const chip = (active) =>
-    `rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+    `shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
       active ? 'bg-indigo-950 text-white' : 'bg-white text-indigo-950 border border-[#e5d9c8] hover:bg-violet-50'
     }`;
 
@@ -485,7 +488,7 @@ export default function LmsTimetable({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
-      className="space-y-5 rounded-3xl border-2 border-[#e5d9c8] bg-[#fdf9f3] p-5 shadow-md sm:p-7"
+      className="space-y-4 rounded-3xl border-2 border-[#e5d9c8] bg-[#fdf9f3] p-4 shadow-md sm:space-y-5 sm:p-7"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -529,7 +532,7 @@ export default function LmsTimetable({
       <AnimatePresence>{isInstructor && editing?.key === 'new' && renderForm()}</AnimatePresence>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Which days" className="inline-flex rounded-full border border-[#e5d9c8] bg-white p-1">
+        <div role="tablist" aria-label="Which days" className="flex w-full rounded-full border border-[#e5d9c8] bg-white p-1 sm:inline-flex sm:w-auto">
           {[
             { id: 'upcoming', label: 'Today & coming up', count: upcoming.length },
             { id: 'past', label: 'Earlier', count: pastTodo },
@@ -540,7 +543,7 @@ export default function LmsTimetable({
               role="tab"
               aria-selected={when === t.id}
               onClick={() => setWhen(t.id)}
-              className={`rounded-full px-4 py-1.5 text-xs font-extrabold cursor-pointer ${
+              className={`flex-1 rounded-full px-4 py-1.5 text-xs font-extrabold whitespace-nowrap cursor-pointer sm:flex-none ${
                 when === t.id ? 'bg-indigo-950 text-white' : 'text-indigo-950 hover:bg-violet-50'
               }`}
             >
@@ -552,19 +555,19 @@ export default function LmsTimetable({
           ))}
         </div>
 
+      </div>
+
+      <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" aria-label="Show">
         <select
           aria-label="Paper"
           value={paper}
           onChange={(e) => setPaper(e.target.value)}
-          className="rounded-full border border-[#e5d9c8] bg-white px-3 py-1.5 text-xs font-bold text-indigo-950"
+          className="shrink-0 rounded-full border border-[#e5d9c8] bg-white px-3 py-1.5 text-xs font-bold text-indigo-950"
         >
           <option value="all">Both papers</option>
           <option value="Paper 1">Paper 1</option>
           <option value="Paper 2">Paper 2</option>
         </select>
-      </div>
-
-      <div className="flex flex-wrap gap-2" aria-label="Show">
         {FILTERS.map((f) => (
           <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className={chip(filter === f.id)}>
             {f.label}
