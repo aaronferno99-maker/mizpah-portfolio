@@ -468,7 +468,7 @@ export default function PortfolioEditorModal({
                 <div>
                   <p className="text-xs font-extrabold text-emerald-950">WhatsApp Agent &amp; Bot Settings</p>
                   <p className="text-[11px] text-slate-600">
-                    Configure your WhatsApp number (with country code, e.g. 919876543210) for direct visitor handoff.
+                    Configure your WhatsApp number (with country code, e.g. 919876543210) for direct visitor handoff. Signed-in students always see the doubt tutor.
                   </p>
                 </div>
                 <label className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-950 cursor-pointer">
@@ -478,7 +478,7 @@ export default function PortfolioEditorModal({
                     onChange={(e) => setProfileForm((p) => ({ ...p, whatsappEnabled: e.target.checked }))}
                     className="h-4 w-4 rounded border-emerald-300 text-emerald-700"
                   />
-                  <span>Show WhatsApp Bot</span>
+                  <span>Show chat to visitors</span>
                 </label>
               </div>
               <div className="grid gap-2.5 sm:grid-cols-2">
