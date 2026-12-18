@@ -511,6 +511,7 @@ dialog.clay-dialog.clay-dialog-full {
   background-position: -2px -2px;
 }
 
+.qt-stickers { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .qt-star, .qt-splat, .qt-squiggle { position: absolute; z-index: 3; }
 .qt-star { top: -14px; right: -12px; inline-size: 96px; }
 .qt-star path { fill: #4fd8c0; stroke: var(--qt-ink); stroke-width: 4; stroke-linejoin: round; }

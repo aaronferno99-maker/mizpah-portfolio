@@ -87,21 +87,31 @@ export default function QuizTimeCard({ card, choices, picked, onPick, points, fo
     >
       <div className="qt-grid" aria-hidden="true" />
 
-      <Sticker className="qt-star" delay={0.15} from={-120}>
-        <svg viewBox="0 0 100 100">
-          <path d="M50 2l9 26 24-14-8 27 25 9-25 9 8 27-24-14-9 26-9-26-24 14 8-27-25-9 25-9-8-27 24 14z" />
-        </svg>
-      </Sticker>
-      <Sticker className="qt-splat" delay={0.35} from={90}>
-        <svg viewBox="0 0 100 100">
-          <path d="M50 8c6 14 14 4 18 18s16 2 14 18-4 14 8 22-12 12-16 22-14-4-22 4-12-10-24-6 0-16-12-22 10-12 2-24 14-6 14-18 12 0 18-14z" />
-        </svg>
-      </Sticker>
-      <Sticker className="qt-squiggle" delay={0.45} from={-60}>
-        <svg viewBox="0 0 60 100" fill="none">
-          <path d="M30 4c-22 10 22 18 0 30s22 18 0 30 22 18 0 32" />
-        </svg>
-      </Sticker>
+      {/* The card turns 180deg to show its back, so the stickers turn back with it, like the
+          heading and panel do. Otherwise the back shows them mirrored, and the star lands on
+          the "Points" tag in the top-left corner. */}
+      <motion.div
+        className="qt-stickers"
+        aria-hidden="true"
+        animate={{ rotateY: flipped ? 180 : 0 }}
+        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <Sticker className="qt-star" delay={0.15} from={-120}>
+          <svg viewBox="0 0 100 100">
+            <path d="M50 2l9 26 24-14-8 27 25 9-25 9 8 27-24-14-9 26-9-26-24 14 8-27-25-9 25-9-8-27 24 14z" />
+          </svg>
+        </Sticker>
+        <Sticker className="qt-splat" delay={0.35} from={90}>
+          <svg viewBox="0 0 100 100">
+            <path d="M50 8c6 14 14 4 18 18s16 2 14 18-4 14 8 22-12 12-16 22-14-4-22 4-12-10-24-6 0-16-12-22 10-12 2-24 14-6 14-18 12 0 18-14z" />
+          </svg>
+        </Sticker>
+        <Sticker className="qt-squiggle" delay={0.45} from={-60}>
+          <svg viewBox="0 0 60 100" fill="none">
+            <path d="M30 4c-22 10 22 18 0 30s22 18 0 30 22 18 0 32" />
+          </svg>
+        </Sticker>
+      </motion.div>
 
       <motion.div
         className="qt-head"
