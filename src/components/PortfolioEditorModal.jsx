@@ -92,6 +92,9 @@ export default function PortfolioEditorModal({
       location: data.profile.location,
       summary: data.profile.summary,
       interestsText: (data.profile.researchInterests || []).join(', '),
+      whatsappNumber: data.profile.whatsappNumber || '',
+      whatsappGreeting: data.profile.whatsappGreeting || '',
+      whatsappEnabled: data.profile.whatsappEnabled !== false,
     });
   }, [data.profile]);
 
@@ -124,6 +127,9 @@ export default function PortfolioEditorModal({
         location: profileForm.location.trim(),
         summary: profileForm.summary.trim(),
         researchInterests: interests,
+        whatsappNumber: (profileForm.whatsappNumber || '').trim(),
+        whatsappGreeting: (profileForm.whatsappGreeting || '').trim(),
+        whatsappEnabled: profileForm.whatsappEnabled !== false,
       },
     }));
     setSavedNotice('Profile & Research Interests updated!');
@@ -455,6 +461,54 @@ export default function PortfolioEditorModal({
                 onChange={(e) => setProfileForm((p) => ({ ...p, interestsText: e.target.value }))}
                 className="clay-input"
               />
+            </div>
+
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-extrabold text-emerald-950">WhatsApp Agent &amp; Bot Settings</p>
+                  <p className="text-[11px] text-slate-600">
+                    Configure your WhatsApp number (with country code, e.g. 919876543210) for direct visitor handoff.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-950 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={profileForm.whatsappEnabled !== false}
+                    onChange={(e) => setProfileForm((p) => ({ ...p, whatsappEnabled: e.target.checked }))}
+                    className="h-4 w-4 rounded border-emerald-300 text-emerald-700"
+                  />
+                  <span>Show WhatsApp Bot</span>
+                </label>
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="ed-wa-number" className="mb-1 block text-[11px] font-bold text-emerald-950">
+                    WhatsApp Number (with country code)
+                  </label>
+                  <input
+                    id="ed-wa-number"
+                    type="text"
+                    value={profileForm.whatsappNumber || ''}
+                    onChange={(e) => setProfileForm((p) => ({ ...p, whatsappNumber: e.target.value }))}
+                    placeholder="e.g. 919876543210"
+                    className="clay-input min-h-10! py-1.5! text-xs!"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="ed-wa-greeting" className="mb-1 block text-[11px] font-bold text-emerald-950">
+                    Bot Welcome Message (Optional)
+                  </label>
+                  <input
+                    id="ed-wa-greeting"
+                    type="text"
+                    value={profileForm.whatsappGreeting || ''}
+                    onChange={(e) => setProfileForm((p) => ({ ...p, whatsappGreeting: e.target.value }))}
+                    placeholder="Hi! Ask about UGC-NET coaching, Portal, or Research..."
+                    className="clay-input min-h-10! py-1.5! text-xs!"
+                  />
+                </div>
+              </div>
             </div>
             <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">

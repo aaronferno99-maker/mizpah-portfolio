@@ -13,6 +13,7 @@ import BlogEditorModal from './components/BlogEditorModal';
 import PortfolioEditorModal from './components/PortfolioEditorModal';
 import ClientLogin from './components/ClientLogin';
 import ClientEditBar from './components/ClientEditBar';
+import WhatsAppAgentWidget from './components/WhatsAppAgentWidget';
 import { AddDeviceDialog } from './components/TwoStepCheck';
 import LmsLogin from './lms/LmsLogin';
 import LmsDashboard from './lms/LmsDashboard';
@@ -777,6 +778,13 @@ export default function App() {
           onSkipEarlier={finishEarlierEdits}
         />
       )}
+
+      <WhatsAppAgentWidget
+        whatsappNumber={portfolioData?.profile?.whatsappNumber}
+        whatsappGreeting={portfolioData?.profile?.whatsappGreeting}
+        enabled={portfolioData?.profile?.whatsappEnabled !== false}
+        profile={portfolioData?.profile}
+      />
     </MotionConfig>
   );
 }
