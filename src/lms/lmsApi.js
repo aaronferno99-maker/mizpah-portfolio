@@ -334,3 +334,16 @@ export async function saveOwnProgress(studentId, student) {
     .upsert({ student_id: studentId, data: pickProgress(student), updated_at: new Date().toISOString() });
   if (error) throw error;
 }
+
+// Paper 1 doubt tutor. Returns { answer, left } or { fallback: 'limit' | 'offline' }.
+export async function askDoubtTutor({ question, history, notes }) {
+  try {
+    const { data, error } = await supabase.functions.invoke('doubt-tutor', {
+      body: { question, history, notes },
+    });
+    if (error || !data) return { fallback: 'offline' };
+    return data;
+  } catch {
+    return { fallback: 'offline' };
+  }
+}
