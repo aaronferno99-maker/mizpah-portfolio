@@ -72,6 +72,30 @@ function buildAdvisorReply(input = '', { profile = {} } = {}) {
   );
 }
 
+// Highlights key terms the tutor marks with **double asterisks**, and every year, so they stand out.
+const TERM_SPLIT = /(\*\*[^*]+\*\*|\b(?:1[89]|20)\d{2}\b)/g;
+function TutorText({ text }) {
+  const parts = String(text || '').split(TERM_SPLIT);
+  return parts.map((part, i) => {
+    if (!part) return null;
+    if (/^\*\*[^*]+\*\*$/.test(part)) {
+      return (
+        <mark key={i} className="rounded bg-amber-100 px-1 font-bold text-[#075e54]">
+          {part.slice(2, -2)}
+        </mark>
+      );
+    }
+    if (/^(?:1[89]|20)\d{2}$/.test(part)) {
+      return (
+        <strong key={i} className="font-extrabold text-amber-800">
+          {part}
+        </strong>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
 function welcomeMessage(lmsUser, greeting) {
   return {
     id: 'welcome',
@@ -204,7 +228,7 @@ export default function WhatsAppAgentWidget({
             exit={{ opacity: 0, y: 18, scale: 0.94 }}
             transition={{ duration: 0.2 }}
             onPointerDownCapture={(e) => e.stopPropagation()}
-            className="flex w-[min(92vw,380px)] flex-col overflow-hidden rounded-3xl border border-emerald-200 bg-[#efeae2] shadow-2xl"
+            className="flex w-[min(94vw,440px)] flex-col overflow-hidden rounded-3xl border border-emerald-200 bg-[#efeae2] shadow-2xl"
           >
             {/* Header (also serves as drag handle) */}
             <header className="flex cursor-grab items-center justify-between gap-2 bg-[#075e54] px-4 py-3 text-white active:cursor-grabbing">
@@ -279,7 +303,7 @@ export default function WhatsAppAgentWidget({
             )}
 
             {/* Chat Messages */}
-            <div ref={listRef} aria-live="polite" className="max-h-[min(20rem,calc(100dvh-25rem))] min-h-32 space-y-2.5 overflow-y-auto p-3.5 text-xs">
+            <div ref={listRef} aria-live="polite" className="max-h-[min(26rem,calc(100dvh-22rem))] min-h-40 space-y-2.5 overflow-y-auto p-3.5 text-[13.5px] sm:text-sm">
               {messages.map((m) => (
                 <div
                   key={m.id}
@@ -287,13 +311,13 @@ export default function WhatsAppAgentWidget({
                   className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[86%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 leading-relaxed shadow-xs ${
+                    className={`max-w-[90%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 leading-relaxed shadow-xs ${
                       m.sender === 'user'
                         ? 'rounded-br-xs bg-[#d9fdd3] text-[#111b21] font-medium'
                         : 'rounded-bl-xs bg-white text-[#111b21]'
                     }`}
                   >
-                    {m.text}
+                    {m.sender === 'bot' && isTutor && !m.fromNotes ? <TutorText text={m.text} /> : m.text}
                   </div>
                 </div>
               ))}
