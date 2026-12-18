@@ -128,7 +128,9 @@ Deno.serve(async (req: Request) => {
   if (left === null) return reply(403, { code: 'not_approved' });
   if (left < 0) return reply(200, { fallback: 'limit' });
 
-  const apiKey = (Deno.env.get('GEMINI_API_KEY') || Deno.env.get('GOOGLE_API_KEY') || '').trim();
+  const apiKey = (
+    Deno.env.get('GEMINI_API_KEY') || Deno.env.get('GEMINI API KEY') || Deno.env.get('GOOGLE_API_KEY') || ''
+  ).trim();
   if (!apiKey) {
     // Names only, never values, to spot a secret saved under a slightly different name.
     const names = Object.keys(Deno.env.toObject()).filter((k) => /gemini|google|api_?key/i.test(k));
