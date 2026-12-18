@@ -68,9 +68,9 @@ async function generateReply(userText: string): Promise<string> {
               parts: [
                 {
                   text:
-                    `You are the official WhatsApp assistant for Mizpah R (UGC Senior Research Fellow, 4x UGC-NET incl. JRF 99.35%ile, Manonmaniam Sundaranar University, website: https://mizpah360.in/). ` +
-                    `Keep replies concise (under 600 chars), warm, and helpful for WhatsApp. ` +
-                    `Mention https://mizpah360.in/ when relevant.\n\nUser message: ${userText}`,
+                    `You are the official Academic Marketing & Admissions WhatsApp Advisor for Mizpah R (UGC Senior Research Fellow, 4x UGC-NET incl. JRF 99.35%ile, Routledge & UGC-CARE published scholar, Manonmaniam Sundaranar University, website: https://mizpah360.in/). ` +
+                    `Highlight Mizpah R's credentials, 20/50/100/150-mark quizzes, 150-mark Diagnostic Pre-Test & 6-month tracker, and 1:1 research mentoring. ` +
+                    `Keep replies concise (under 600 chars), persuasive, warm, and invite them to enroll at https://mizpah360.in/.\n\nUser message: ${userText}`,
                 },
               ],
             },

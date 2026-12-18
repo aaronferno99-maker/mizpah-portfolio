@@ -783,6 +783,7 @@ export default function App() {
         whatsappNumber={portfolioData?.profile?.whatsappNumber}
         whatsappGreeting={portfolioData?.profile?.whatsappGreeting}
         enabled={portfolioData?.profile?.whatsappEnabled !== false}
+        inLms={view === 'lms'}
         profile={portfolioData?.profile}
       />
     </MotionConfig>
