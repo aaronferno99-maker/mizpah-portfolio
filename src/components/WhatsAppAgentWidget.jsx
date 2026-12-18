@@ -120,7 +120,8 @@ export default function WhatsAppAgentWidget({
   const dragMovedRef = useRef(false);
   const cleanDigits = useMemo(() => String(whatsappNumber || '').replace(/\D/g, ''), [whatsappNumber]);
 
-  if (enabled === false) return null;
+  // "Show WhatsApp Bot" only hides the visitor chat; signed-in students always keep the doubt tutor.
+  if (enabled === false && !isTutor) return null;
 
   const quickTopics = isTutor ? TUTOR_STARTERS : MARKETING_TOPICS;
 
@@ -213,14 +214,14 @@ export default function WhatsAppAgentWidget({
               </div>
 
               <div className="flex shrink-0 items-center gap-1">
-                {isAdmin && onDisableChatbot && (
+                {isAdmin && onDisableChatbot && !isTutor && (
                   <button
                     type="button"
                     onClick={() => {
                       setOpen(false);
                       onDisableChatbot();
                     }}
-                    title="Remove Chatbot from Website (can re-enable in Edit Portfolio)"
+                    title="Hide the visitor chat from the website (students keep the doubt tutor; turn it back on in Edit Portfolio)"
                     aria-label="Remove Chatbot"
                     className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-500/80 text-white hover:bg-rose-600 cursor-pointer"
                   >
