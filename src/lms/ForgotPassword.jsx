@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, Mail } from 'lucide-react';
+import HumanCheck from './HumanCheck';
 import { sendPasswordReset } from './passwordReset';
 
 export default function ForgotPassword({ initialEmail, onBack }) {
@@ -7,6 +8,7 @@ export default function ForgotPassword({ initialEmail, onBack }) {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const humanCheck = useRef(null);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -15,7 +17,8 @@ export default function ForgotPassword({ initialEmail, onBack }) {
     setError('');
     setSent(false);
     try {
-      await sendPasswordReset(email.trim());
+      const captchaToken = await humanCheck.current.pass();
+      await sendPasswordReset(email.trim(), captchaToken);
       setSent(true);
     } catch (err) {
       setError(err.message);
@@ -68,6 +71,10 @@ export default function ForgotPassword({ initialEmail, onBack }) {
           {error}
         </p>
       )}
+
+      <div className="text-indigo-950">
+        <HumanCheck ref={humanCheck} />
+      </div>
 
       <button
         type="submit"

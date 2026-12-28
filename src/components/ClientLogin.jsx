@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, LogIn, X } from 'lucide-react';
 import { signIn, signOut } from '../lms/lmsApi';
+import HumanCheck from '../lms/HumanCheck';
 import TwoStepCheck from './TwoStepCheck';
 
 export default function ClientLogin({ open, onClose, onLogin }) {
   const dialogRef = useRef(null);
+  const humanCheck = useRef(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -39,7 +41,14 @@ export default function ClientLogin({ open, onClose, onLogin }) {
     setBusy(true);
     setError('');
     try {
-      const result = await signIn({ email: email.trim(), password, role: 'instructor' });
+      let captchaToken;
+      try {
+        captchaToken = await humanCheck.current.pass();
+      } catch (err) {
+        setError(err.message);
+        return;
+      }
+      const result = await signIn({ email: email.trim(), password, role: 'instructor', captchaToken });
       if (result.user) {
         finish(result.user);
       } else if (result.twoStep) {
@@ -171,6 +180,8 @@ export default function ClientLogin({ open, onClose, onLogin }) {
             {error}
           </p>
         )}
+        {/* Mounted only while the dialog is open, so ordinary visitors are not checked */}
+        {open && <HumanCheck ref={humanCheck} />}
         <button
           type="submit"
           disabled={busy}

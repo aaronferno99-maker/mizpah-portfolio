@@ -7,11 +7,15 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 
 const PROFILE_FIELDS = 'id, role, status, full_name, email, phone, district, gender, created_at';
 
+export const HUMAN_CHECK_FAILED =
+  'The human check did not finish. Please wait a few seconds and try again, or use another network.';
+
 const SIGN_UP_ERRORS = {
   email_exists: 'This email already has an account. Please sign in instead.',
   weak_password: 'Please choose a stronger password.',
   invalid: 'Please check your details and try again.',
   busy: 'Too many people are signing up right now. Please try again in an hour.',
+  human_check: HUMAN_CHECK_FAILED,
 };
 
 export const BLANK_PROGRESS = {
@@ -49,9 +53,9 @@ async function loadOwnProfile(userId) {
   return data;
 }
 
-export async function signUpStudent({ name, phone, district, gender, email, password }) {
+export async function signUpStudent({ name, phone, district, gender, email, password, captchaToken }) {
   const { error } = await supabase.functions.invoke('student-signup', {
-    body: { name, phone, district, gender, email, password },
+    body: { name, phone, district, gender, email, password, captchaToken },
   });
   if (!error) return;
   let code;
@@ -69,8 +73,13 @@ export async function saveOwnGender(value) {
 }
 
 // Returns { user } when the account may enter the portal, otherwise { message, pending }.
-export async function signIn({ email, password, role }) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+export async function signIn({ email, password, role, captchaToken }) {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken },
+  });
+  if (error?.code === 'captcha_failed') return { message: HUMAN_CHECK_FAILED };
   if (error) {
     return {
       message:
@@ -238,7 +247,7 @@ export async function finishTwoStep(factorIds, code, remember) {
 }
 
 // Sets the professor's password with a single-use code, then signs in.
-export async function setUpProfessor({ code, password }) {
+export async function setUpProfessor({ code, password, captchaToken }) {
   const { data, error } = await supabase.functions.invoke('professor-setup', {
     body: { code, password },
   });
@@ -252,7 +261,7 @@ export async function setUpProfessor({ code, password }) {
     );
   }
   // Returns { user } or, the first time, { twoStep: 'enroll' } to link an authenticator app
-  return signIn({ email: data.email, password, role: 'instructor' });
+  return signIn({ email: data.email, password, role: 'instructor', captchaToken });
 }
 
 export async function restoreUser() {

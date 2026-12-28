@@ -1,14 +1,16 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../supabaseConfig';
-import { signOut, supabase } from './lmsApi';
+import { HUMAN_CHECK_FAILED, signOut, supabase } from './lmsApi';
 
 // Emails a link that opens the LMS page with a one-time key in the address. The answer is the same
 // whether or not the email has an account, so nobody can use this to find out who is registered.
-export async function sendPasswordReset(email) {
+export async function sendPasswordReset(email, captchaToken) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${window.location.origin}/lms/`,
+    captchaToken,
   });
   if (!error) return;
+  if (error.code === 'captcha_failed') throw new Error(HUMAN_CHECK_FAILED);
   if (error.status === 429) {
     throw new Error('Too many reset emails were asked for. Please wait a while and try again.');
   }
