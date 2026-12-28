@@ -1,0 +1,53 @@
+/* On <html> only while a student is in the portal (StudentGuard.jsx) */
+.student-guard body,
+.student-guard dialog {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Typed flipbook pages stay selectable because students highlight them; copying is still blocked */
+.student-guard :is(input, textarea, [contenteditable='true'], .guard-selectable) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Dialogs and full screen sit above the page, so each one needs its own watermark */
+.student-guard .lms-canvas::after,
+.student-guard dialog.clay-dialog[open]::after,
+.student-guard .fb-wrap:fullscreen::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--student-watermark) repeat;
+  pointer-events: none;
+}
+
+.guard-dialog {
+  margin: auto;
+  inline-size: min(90dvw, 27rem);
+  padding: 1.75rem;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: #1e1b4b;
+  text-align: center;
+}
+.guard-dialog::backdrop { background: #1e1b4b; }
+.guard-dialog h2 { font-size: 1.2rem; font-weight: 800; line-height: 1.3; }
+.guard-dialog p { margin-block-start: 0.75rem; font-size: 0.95rem; line-height: 1.5; color: #334155; }
+.guard-dialog button {
+  min-block-size: 2.75rem;
+  margin-block-start: 1.25rem;
+  padding-inline: 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: #5b21b6;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media print {
+  .student-guard body { display: none !important; }
+}

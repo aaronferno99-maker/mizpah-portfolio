@@ -428,7 +428,7 @@ export default function InteractiveFlipbookModal({
                   pages.map((pg, idx) => (
                     <div
                       key={idx}
-                      className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-violet-200/80 bg-white shadow-sm"
+                      className="guard-selectable mx-auto max-w-3xl overflow-hidden rounded-2xl border border-violet-200/80 bg-white shadow-sm"
                     >
                       {pg.src ? (
                         <img src={pg.src} alt={`Page ${idx + 1}`} className="w-full h-auto block" />
@@ -484,9 +484,10 @@ export default function InteractiveFlipbookModal({
                 <textarea
                   rows={2}
                   required
+                  data-no-copy
                   value={draftPassage}
                   onChange={(e) => setDraftPassage(e.target.value)}
-                  placeholder="Select text or paste key sentence to highlight..."
+                  placeholder="Select or type the sentence to highlight..."
                   className="clay-input text-xs!"
                 />
                 <textarea
