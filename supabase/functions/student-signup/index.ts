@@ -2,9 +2,10 @@
 // so no confirmation email is sent. Role and status are set by the database, never from here.
 //
 // Needs the migration 20261228_rate_limits.sql.
+// Checks the visitor with Cloudflare Turnstile once the secret TURNSTILE_SECRET_KEY is set.
 // Deploy: supabase functions deploy student-signup
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { openRequest, readJson, visitorIp, withinLimit } from '../_shared/http.ts';
+import { openRequest, passedHumanCheck, readJson, visitorIp, withinLimit } from '../_shared/http.ts';
 
 const MAX_SIGNUPS_PER_HOUR = 100;
 // A whole class may share one college connection, so this is not set too low
@@ -41,6 +42,9 @@ Deno.serve(async (req: Request) => {
 
   if (!(await withinLimit(admin, 'signup', visitorIp(req), MAX_TRIES_PER_VISITOR_PER_HOUR, 3600))) {
     return reply(429, { code: 'busy' });
+  }
+  if (!(await passedHumanCheck(body.captchaToken, visitorIp(req)))) {
+    return reply(403, { code: 'human_check' });
   }
 
   const hourAgo = new Date(Date.now() - 3600_000).toISOString();

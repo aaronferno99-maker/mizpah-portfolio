@@ -96,3 +96,26 @@ export async function withinLimit(admin: Admin, bucket: string, who: string, max
   }
   return data === true;
 }
+
+// Asks Cloudflare Turnstile whether this token came from a real visitor on Mizpah's website. The
+// check is off until the secret TURNSTILE_SECRET_KEY is set. If Cloudflare itself can't be reached
+// the visitor is let through, because the limits above still apply.
+export async function passedHumanCheck(token: unknown, ip: string): Promise<boolean> {
+  const secret = Deno.env.get('TURNSTILE_SECRET_KEY');
+  if (!secret) return true;
+  if (typeof token !== 'string' || !token || token.length > 2048) return false;
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret, response: token, ...(ip && { remoteip: ip }) }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const result = await res.json();
+    if (!result.success) console.error('human check', result['error-codes']);
+    return result.success === true;
+  } catch (error) {
+    console.error('human check unreachable', String(error));
+    return true;
+  }
+}

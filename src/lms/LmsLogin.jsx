@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { signIn, signOut, signUpStudent } from './lmsApi';
+import HumanCheck from './HumanCheck';
 import TwoStepCheck from '../components/TwoStepCheck';
 import { TAMIL_NADU_DISTRICTS } from '../data/districts';
 
@@ -32,6 +33,7 @@ export default function LmsLogin({
   const [statusMsg, setStatusMsg] = useState(null);
   const [twoStep, setTwoStep] = useState(null);
   const [busy, setBusy] = useState(false);
+  const humanCheck = useRef(null);
 
   const isSignUp = role === 'student' && studentMode === 'register';
 
@@ -48,8 +50,9 @@ export default function LmsLogin({
     setStatusMsg(null);
     setBusy(true);
     try {
+      const captchaToken = await humanCheck.current.pass();
       if (isSignUp) {
-        await signUpStudent({ name: studentName, phone, district, email, password });
+        await signUpStudent({ name: studentName, phone, district, email, password, captchaToken });
         setStudentMode('signin');
         setPassword('');
         setStatusMsg({
@@ -58,7 +61,7 @@ export default function LmsLogin({
         });
         return;
       }
-      const result = await signIn({ email: email.trim(), password, role });
+      const result = await signIn({ email: email.trim(), password, role, captchaToken });
       if (result.user) {
         onLogin(result.user);
         return;
@@ -427,6 +430,10 @@ export default function LmsLogin({
                   <span>{statusMsg.text}</span>
                 </div>
               )}
+
+              <div className="text-indigo-950">
+                <HumanCheck ref={humanCheck} />
+              </div>
 
               <button
                 type="submit"

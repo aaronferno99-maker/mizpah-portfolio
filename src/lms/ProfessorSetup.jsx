@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { setUpProfessor } from './lmsApi';
+import HumanCheck from './HumanCheck';
 import TwoStepCheck from '../components/TwoStepCheck';
 
 export default function ProfessorSetup({ code, onDone }) {
@@ -9,6 +10,7 @@ export default function ProfessorSetup({ code, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [twoStep, setTwoStep] = useState(null);
+  const humanCheck = useRef(null);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -20,7 +22,8 @@ export default function ProfessorSetup({ code, onDone }) {
     setError('');
     setBusy(true);
     try {
-      const result = await setUpProfessor({ code, password });
+      const captchaToken = await humanCheck.current.pass();
+      const result = await setUpProfessor({ code, password, captchaToken });
       if (result.twoStep) {
         setTwoStep(result);
         setBusy(false);
@@ -91,6 +94,9 @@ export default function ProfessorSetup({ code, onDone }) {
               {error}
             </p>
           )}
+          <div className="text-indigo-950">
+            <HumanCheck ref={humanCheck} />
+          </div>
           <button
             type="submit"
             disabled={busy}
