@@ -5,4 +5,4 @@ export const SUPABASE_ANON_KEY =
 
 // Site key of the Cloudflare Turnstile widget (public by design). Empty turns Turnstile off. Add it
 // here and publish the site BEFORE turning on CAPTCHA protection in Supabase, or nobody can sign in.
-export const TURNSTILE_SITE_KEY = '';
+export const TURNSTILE_SITE_KEY = '0x4AAAAAAHGMZ6Ijj4Ec3-Sk';
