@@ -5,6 +5,12 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 // Returns the saved content for 'portfolio', 'blog' or 'lms', or null when nothing is saved yet.
 export async function loadContent(key) {
+  if (key === 'lms') {
+    // The server leaves out locked quizzes and drafts for students
+    const { data, error } = await supabase.rpc('lms_content');
+    if (error) throw error;
+    return data;
+  }
   const { data, error } = await supabase
     .from('site_content')
     .select('data')
@@ -15,6 +21,8 @@ export async function loadContent(key) {
 }
 
 export async function saveContent(key, data) {
+  // A student's copy has quiz questions left out, so it must never replace the full content
+  if (key === 'lms' && data.contents?.some((c) => c.needsAccess)) throw new Error('Reload the portal, then try again.');
   const { error } = await supabase.from('site_content').upsert({ key, data });
   if (error) throw error;
 }

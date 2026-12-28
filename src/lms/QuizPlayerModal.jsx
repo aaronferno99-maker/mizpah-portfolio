@@ -415,7 +415,7 @@ export default function QuizPlayerModal({
 
   const isScheduledFuture =
     !isInstructor && item?.releaseAt && new Date(item.releaseAt).getTime() > Date.now();
-  const isBlocked = !isInstructor && (item?.isLocked || isScheduledFuture);
+  const isBlocked = !isInstructor && (item?.isLocked || isScheduledFuture || item?.needsAccess);
   const reviewMode = Boolean(result);
   const studentLayout = item?.examLayout === false ? 'standard' : 'exam';
   const blockCopy = isInstructor
@@ -567,16 +567,22 @@ export default function QuizPlayerModal({
           <div className="clay-card-peach mt-6 p-6 text-center space-y-3">
             <Lock className="mx-auto h-10 w-10 text-rose-700" aria-hidden="true" />
             <h3 className="text-lg font-extrabold text-indigo-950">
-              {item.isLocked ? 'Quiz Temporarily Locked by Professor' : 'Quiz Scheduled for Upcoming Release'}
+              {item.isLocked
+                ? 'Quiz Temporarily Locked by Professor'
+                : isScheduledFuture
+                  ? 'Quiz Scheduled for Upcoming Release'
+                  : 'This quiz is not open to you yet'}
             </h3>
-            {item.releaseAt && (
+            {isScheduledFuture && (
               <p className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-bold text-rose-800 shadow-sm">
                 <CalendarClock className="h-4 w-4" aria-hidden="true" />
                 Releases on {new Date(item.releaseAt).toLocaleString()}
               </p>
             )}
             <p className="text-xs text-slate-700">
-              Use Flashcards &amp; Flipbooks to revise keywords before the test opens.
+              {item.isLocked || isScheduledFuture
+                ? 'Use Flashcards & Flipbooks to revise keywords before the test opens.'
+                : 'Finish a Weekly Quiz first, or ask your professor to open it for you.'}
             </p>
           </div>
         )}

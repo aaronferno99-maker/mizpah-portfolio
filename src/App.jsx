@@ -377,9 +377,14 @@ export default function App() {
       const before = local.students.find((s) => sameEmail(s, lmsUser));
       if (own && JSON.stringify(pickProgress(own)) !== JSON.stringify(pickProgress(before))) {
         setProgressById((prev) => ({ ...prev, [lmsUser.id]: pickProgress(own) }));
-        saveOwnProgress(lmsUser.id, own).catch(() => {
-          // Kept in this browser and sent again with the next change
-        });
+        saveOwnProgress(lmsUser.id, own)
+          .then(() => {
+            // Finishing a weekly quiz can open the 100 / 150-mark quizzes
+            if (shared.contents.some((c) => c.needsAccess)) lms.refresh();
+          })
+          .catch(() => {
+            // Kept in this browser and sent again with the next change
+          });
       }
     }
   };
@@ -547,6 +552,7 @@ export default function App() {
             rosterError={rosterError}
             onReviewStudent={handleReviewStudent}
             onUpdateState={updateLmsState}
+            onRefreshContent={lms.refresh}
             onLogout={handleSignOut}
             onBackToPortfolio={() => openPortfolio('home')}
             onOpenPortfolioEditor={canEdit ? () => handleOpenEditor('journalArticles') : undefined}
