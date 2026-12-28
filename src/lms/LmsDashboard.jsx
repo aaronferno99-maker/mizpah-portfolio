@@ -104,6 +104,7 @@ export default function LmsDashboard({
   rosterError,
   onReviewStudent,
   onUpdateState,
+  onRefreshContent,
   onLogout,
   onBackToPortfolio,
   onOpenPortfolioEditor,
@@ -202,10 +203,15 @@ export default function LmsDashboard({
   const liveOpenItem = lmsState.contents.find((c) => c.id === openItemId) || null;
   const quizSnapshot = useRef(null);
   if (!liveOpenItem || liveOpenItem.type !== 'quiz') quizSnapshot.current = null;
-  else if (quizSnapshot.current?.id !== liveOpenItem.id) quizSnapshot.current = liveOpenItem;
+  else if (quizSnapshot.current?.id !== liveOpenItem.id || quizSnapshot.current.needsAccess) quizSnapshot.current = liveOpenItem;
   const openQuiz = liveOpenItem?.type === 'quiz' ? quizSnapshot.current : null;
-  const activeDailyItem = isDailyQuiz(openQuiz) ? openQuiz : null;
-  const activeFiftyItem = !activeDailyItem && isFiftyMarkQuiz(openQuiz) ? openQuiz : null;
+  // The server left this quiz's questions out: ask again, as it may have opened since the last load
+  const quizNeedsAccess = Boolean(openQuiz?.needsAccess);
+  useEffect(() => {
+    if (quizNeedsAccess) onRefreshContent?.();
+  }, [quizNeedsAccess, openItemId, onRefreshContent]);
+  const activeDailyItem = !quizNeedsAccess && isDailyQuiz(openQuiz) ? openQuiz : null;
+  const activeFiftyItem = !quizNeedsAccess && !activeDailyItem && isFiftyMarkQuiz(openQuiz) ? openQuiz : null;
   const activePlayerItem =
     openQuiz && !activeDailyItem && !activeFiftyItem
       ? openQuiz
@@ -1364,7 +1370,7 @@ export default function LmsDashboard({
       <QuizPlayerModal
         item={activePlayerItem}
         previousResult={
-          activePlayerItem && !isInstructor ? currentStudent?.quizResults?.[activePlayerItem.id] : null
+          activePlayerItem && !isInstructor && !quizNeedsAccess ? currentStudent?.quizResults?.[activePlayerItem.id] : null
         }
         isInstructor={isInstructor}
         candidate={{ name: currentStudent?.name || user.name, photo: isInstructor ? '' : photo }}
