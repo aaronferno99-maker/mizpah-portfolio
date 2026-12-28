@@ -37,6 +37,7 @@ import { isPublished, placeItem, placementFields } from './syllabus';
 import { compressImage } from '../utils/imageUpload';
 import InteractivePptModal from './InteractivePptModal';
 import InteractiveFlipbookModal from './InteractiveFlipbookModal';
+import StudentGuard from './StudentGuard';
 import StudentOverviewLanding from './StudentOverviewLanding';
 import LmsTimetable from './LmsTimetable';
 import AnalysisPortal from './AnalysisPortal';
@@ -887,6 +888,10 @@ export default function LmsDashboard({
 
   return (
     <div className="lms-canvas">
+      {/* A lecture stays visible while the student takes notes in another window */}
+      {!isInstructor && (
+        <StudentGuard name={user.name} email={user.email} hideWhenAway={liveOpenItem?.type !== 'video'} />
+      )}
       <div>
         <div className="grid min-h-dvh lg:grid-cols-[250px_minmax(0,1fr)]">
           <aside className="clay-sidebar sticky top-0 hidden h-dvh overflow-y-auto rounded-none! lg:block">
