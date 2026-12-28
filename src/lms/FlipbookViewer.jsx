@@ -370,7 +370,7 @@ function SearchBox({ query, setQuery, results, onPick }) {
  * full screen and optional download. pages: [{ src, words? } | { node }]
  * `fill` makes it take all the height of its parent.
  */
-export default function FlipbookViewer({ pages, effect = 'magazine', aspect = 0.707, downloadUrl, loading, fill = false }) {
+export default function FlipbookViewer({ pages, effect = 'magazine', aspect = 0.707, downloadUrl, downloadName, loading, fill = false }) {
   const wrapRef = useRef(null);
   const stageRef = useRef(null);
   const apiRef = useRef(null);
@@ -449,7 +449,7 @@ export default function FlipbookViewer({ pages, effect = 'magazine', aspect = 0.
             </button>
             <span className="fb-tool-sep" aria-hidden="true" />
             {downloadUrl && (
-              <a href={downloadUrl} download className="fb-tool" aria-label="Download PDF" title="Download">
+              <a href={downloadUrl} download={downloadName || true} className="fb-tool" aria-label="Download PDF" title="Download">
                 <Download className="h-5 w-5" aria-hidden="true" />
               </a>
             )}
