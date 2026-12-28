@@ -1,7 +1,16 @@
 // Supabase Edge Function: Automated WhatsApp Business Cloud API Webhook Bot for mizpah360.in
 // Deploy: supabase functions deploy whatsapp-bot --no-verify-jwt
+//
+// Meta calls this without a Supabase sign-in, so each message must carry Meta's signature, made
+// with the app secret. Without WHATSAPP_APP_SECRET and WHATSAPP_VERIFY_TOKEN nothing is answered.
+// Needs the migration 20261228_rate_limits.sql.
+import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { readText, withinLimit } from '../_shared/http.ts';
 
-const VERIFY_TOKEN = Deno.env.get('WHATSAPP_VERIFY_TOKEN') || 'mizpah360_verify_token';
+const VERIFY_TOKEN = Deno.env.get('WHATSAPP_VERIFY_TOKEN') || '';
+const APP_SECRET = Deno.env.get('WHATSAPP_APP_SECRET') || '';
+const MAX_MESSAGE = 1500;
+const MAX_MESSAGES_PER_SENDER_PER_HOUR = 20;
 const ACCESS_TOKEN = Deno.env.get('WHATSAPP_ACCESS_TOKEN') || '';
 const PHONE_NUMBER_ID = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID') || '';
 const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY') || '';
@@ -57,10 +66,10 @@ async function generateReply(userText: string): Promise<string> {
 
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
         body: JSON.stringify({
           contents: [
             {
@@ -103,6 +112,22 @@ async function sendWhatsAppReply(to: string, body: string) {
   });
 }
 
+// Meta signs the exact bytes it sends: X-Hub-Signature-256 = "sha256=" + HMAC(app secret, body)
+async function signedByMeta(body: string, header: string): Promise<boolean> {
+  const hex = /^sha256=([0-9a-f]{64})$/.exec(header)?.[1];
+  if (!APP_SECRET || !hex) return false;
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(APP_SECRET),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  );
+  const signature = Uint8Array.from(hex.match(/../g)!, (pair) => parseInt(pair, 16));
+  return crypto.subtle.verify('HMAC', key, signature, encoder.encode(body));
+}
+
 Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
 
@@ -111,7 +136,7 @@ Deno.serve(async (req: Request) => {
     const mode = url.searchParams.get('hub.mode');
     const token = url.searchParams.get('hub.verify_token');
     const challenge = url.searchParams.get('hub.challenge');
-    if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+    if (mode === 'subscribe' && VERIFY_TOKEN && token === VERIFY_TOKEN) {
       return new Response(challenge || '', { status: 200 });
     }
     return new Response('Forbidden', { status: 403 });
@@ -119,15 +144,26 @@ Deno.serve(async (req: Request) => {
 
   // Incoming WhatsApp Message (POST)
   if (req.method === 'POST') {
+    const raw = await readText(req, 256_000);
+    if (raw === null || !(await signedByMeta(raw, req.headers.get('X-Hub-Signature-256') ?? ''))) {
+      return new Response('Forbidden', { status: 403 });
+    }
     try {
-      const payload = await req.json();
+      const payload = JSON.parse(raw);
       const entry = payload?.entry?.[0];
       const change = entry?.changes?.[0];
       const msg = change?.value?.messages?.[0];
 
       if (msg?.from && msg?.type === 'text' && msg?.text?.body) {
-        const reply = await generateReply(msg.text.body);
-        await sendWhatsAppReply(msg.from, reply);
+        const admin = createClient(
+          Deno.env.get('SUPABASE_URL')!,
+          Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+          { auth: { persistSession: false, autoRefreshToken: false } },
+        );
+        if (await withinLimit(admin, 'whatsapp', String(msg.from), MAX_MESSAGES_PER_SENDER_PER_HOUR, 3600)) {
+          const reply = await generateReply(String(msg.text.body).slice(0, MAX_MESSAGE));
+          await sendWhatsAppReply(msg.from, reply);
+        }
       }
 
       return new Response(JSON.stringify({ ok: true }), {

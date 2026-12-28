@@ -45,6 +45,7 @@ import DiagnosticPreTestModal from './DiagnosticPreTestModal';
 import FlashcardPracticeModal from './FlashcardPractice';
 import { linkMode, linkedFlashcards } from './quizFlashcardLink';
 import { computeLevelFromScore, diagnoseStudentSubjects } from './lmsData';
+import { quizAccessMode } from './quizAccess';
 
 const SAMPLE_IDS = new Set([
   'quiz-1', 'quiz-p1', 'ppt-1', 'mat-1', 'vid-1', 'mat-p1', 'vid-p1',
@@ -323,24 +324,22 @@ export default function LmsDashboard({
 
   const canTakeFullQuiz = useMemo(() => {
     if (isInstructor) return true;
-    const emailKey = (currentStudent?.email || user?.email || '').toLowerCase();
-    const override = (lmsState.fullQuizAccessMap || {})[emailKey];
+    const override = quizAccessMode(lmsState.fullQuizAccessMap, user);
     if (override === 'allowed') return true;
     if (override === 'blocked') return false;
     const completed = new Set(currentStudent?.completedIds || []);
     return (lmsState.contents || []).some(
       (c) => c.type === 'quiz' && c.isWeeklyQuiz && completed.has(c.id)
     );
-  }, [isInstructor, currentStudent, user?.email, lmsState.fullQuizAccessMap, lmsState.contents]);
+  }, [isInstructor, currentStudent, user, lmsState.fullQuizAccessMap, lmsState.contents]);
 
-  const handleSetFullQuizAccess = (studentEmail, mode) => {
-    const key = (studentEmail || '').toLowerCase();
-    if (!key) return;
+  const handleSetFullQuizAccess = (studentId, mode) => {
+    if (!studentId) return;
     onUpdateState((prev) => ({
       ...prev,
       fullQuizAccessMap: {
         ...(prev.fullQuizAccessMap || {}),
-        [key]: mode,
+        [studentId]: mode,
       },
     }));
   };
@@ -1080,12 +1079,11 @@ export default function LmsDashboard({
                       ) : (
                         <ul className="grid gap-2.5 sm:grid-cols-2" role="list">
                           {lmsState.students.map((s) => {
-                            const emailKey = (s.email || '').toLowerCase();
-                            const mode = (lmsState.fullQuizAccessMap || {})[emailKey] || 'auto';
+                            const mode = quizAccessMode(lmsState.fullQuizAccessMap, s) || 'auto';
                             const takenCount = Object.keys(s.quizResults || {}).length;
                             return (
                               <li
-                                key={s.id || emailKey}
+                                key={s.id}
                                 className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-100 bg-white p-3.5 text-xs shadow-2xs"
                               >
                                 <div className="min-w-0 space-y-1">
@@ -1108,7 +1106,7 @@ export default function LmsDashboard({
                                 <select
                                   aria-label={`Full quiz access for ${s.name}`}
                                   value={mode}
-                                  onChange={(e) => handleSetFullQuizAccess(s.email, e.target.value)}
+                                  onChange={(e) => handleSetFullQuizAccess(s.id, e.target.value)}
                                   className="clay-input min-h-9! w-auto! rounded-full! py-1! text-xs!"
                                 >
                                   <option value="auto">Auto (After Weekly Quiz)</option>

@@ -191,7 +191,7 @@ export default function WhatsAppAgentWidget({
 
     const answer = result?.answer
       ? { text: result.answer, fromNotes: false }
-      : { text: notesOnlyReply(trimmed, matches, result?.fallback === 'limit' ? 'limit' : 'offline'), fromNotes: true };
+      : { text: notesOnlyReply(trimmed, matches, result?.fallback || 'offline'), fromNotes: true };
     setMessages((prev) => [...prev, { id: `b-${Date.now()}`, sender: 'bot', ...answer }]);
   };
 

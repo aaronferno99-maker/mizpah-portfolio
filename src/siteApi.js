@@ -53,7 +53,13 @@ export async function requestCv({ name, email, institution, purpose }) {
 
 export async function checkCvAccess(value) {
   const { data, error } = await supabase.rpc('cv_unlock', { value });
-  if (error) throw new Error('Could not check right now. Please try again.');
+  if (error) {
+    throw new Error(
+      error.message === 'busy'
+        ? 'Too many tries just now. Please wait a while and try again.'
+        : 'Could not check right now. Please try again.'
+    );
+  }
   return Boolean(data);
 }
 

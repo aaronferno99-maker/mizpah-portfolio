@@ -19,6 +19,7 @@ import LmsLogin from './lms/LmsLogin';
 import LmsDashboard from './lms/LmsDashboard';
 import ProfessorSetup from './lms/ProfessorSetup';
 import { INITIAL_LMS_DATA } from './lms/lmsData';
+import { quizAccessByStudentId } from './lms/quizAccess';
 import { EMPTY_LOCAL, mergeLmsState, splitLmsState } from './lms/lmsState';
 import {
   listStudents,
@@ -243,6 +244,14 @@ export default function App() {
     if (!canEdit || !('approvedCvEmails' in portfolioData || 'approvedCvCodes' in portfolioData)) return;
     setPortfolioData(({ approvedCvEmails: _emails, approvedCvCodes: _codes, ...rest }) => rest);
   }, [canEdit, portfolioData, setPortfolioData]);
+
+  // Every approved student can read the shared portal content, so it must not list others' emails
+  const { data: lmsData, setData: setLmsData, loaded: lmsLoaded } = lms;
+  useEffect(() => {
+    if (!isProfessor || !lmsLoaded || !roster.approved.length) return;
+    const converted = quizAccessByStudentId(lmsData.fullQuizAccessMap, [...roster.approved, ...roster.pending]);
+    if (converted) setLmsData((prev) => ({ ...prev, fullQuizAccessMap: converted }));
+  }, [isProfessor, lmsData.fullQuizAccessMap, lmsLoaded, roster, setLmsData]);
 
   useEffect(() => {
     restoreUser()

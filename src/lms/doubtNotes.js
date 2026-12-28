@@ -149,6 +149,8 @@ export function notesOnlyReply(question, matches, reason = '') {
   const intro =
     reason === 'limit'
       ? "You've used today's AI questions, so here is what Prof. Mizpah's notes say."
+      : reason === 'busy'
+        ? "That was a lot of questions in one minute, so here is what Prof. Mizpah's notes say. Ask the AI again shortly."
       : reason === 'offline'
         ? "The AI tutor isn't available right now, so here is what Prof. Mizpah's notes say."
         : "Here is what Prof. Mizpah's notes say.";
@@ -157,6 +159,8 @@ export function notesOnlyReply(question, matches, reason = '') {
     return [
       reason === 'limit'
         ? "You've used today's AI questions, and I couldn't find this in Prof. Mizpah's notes yet."
+      : reason === 'busy'
+        ? "That was a lot of questions in one minute, and I couldn't find this in Prof. Mizpah's notes. Please ask again shortly."
         : "The AI tutor isn't available right now, and I couldn't find this in Prof. Mizpah's notes yet.",
       unitLine && `${unitLine} Try the flashcards and quizzes for this unit, or ask Prof. Mizpah on WhatsApp below.`,
     ]

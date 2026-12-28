@@ -1,18 +1,12 @@
 // Doubt tutor (UGC NET / SET Paper 1 and Paper 2 English) for signed-in, approved portal accounts.
 // Answers with Google's Gemini API (free tier); the key stays here as a Supabase secret.
-// Replies { answer, left } on success, or { fallback: 'limit' | 'offline' } so the site can answer
-// from the professor's own notes instead.
+// Replies { answer, left } on success, or { fallback: 'limit' | 'busy' | 'offline' } so the site can
+// answer from the professor's own notes instead.
 //
 // Secrets: GEMINI_API_KEY (required), GEMINI_MODEL (optional), TUTOR_DAILY_LIMIT (optional, default 20)
 // Deploy:  supabase functions deploy doubt-tutor
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-
-const ORIGINS = [
-  'https://mizpah360.in',
-  'https://www.mizpah360.in',
-  'http://localhost:3000',
-  'http://127.0.0.1:4179',
-];
+import { openRequest, readJson } from '../_shared/http.ts';
 
 const MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-flash-lite-latest';
 const DAILY_LIMIT = Number(Deno.env.get('TUTOR_DAILY_LIMIT') || 20);
@@ -72,46 +66,28 @@ function clip(value: unknown, max: number) {
 }
 
 Deno.serve(async (req: Request) => {
-  const origin = req.headers.get('Origin') ?? '';
-  const headers = {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    Vary: 'Origin',
-  };
-  const reply = (status: number, body: Record<string, unknown>) =>
-    new Response(JSON.stringify(body), { status, headers });
+  const { early, reply } = openRequest(req);
+  if (early) return early;
 
-  if (req.method === 'OPTIONS') return new Response('ok', { headers });
-  if (req.method !== 'POST') return reply(405, { code: 'method_not_allowed' });
-
-  let question = '';
-  let history: Turn[] = [];
-  let notes: Note[] = [];
-  try {
-    const body = await req.json();
-    question = clip(body?.question, MAX_QUESTION);
-    if (Array.isArray(body?.history)) {
-      history = body.history
-        .slice(-MAX_TURNS)
-        .map((t: { role?: string; text?: unknown }) => ({
-          role: t?.role === 'model' ? 'model' : 'user',
-          text: clip(t?.text, MAX_QUESTION),
-        }))
-        .filter((t: Turn) => t.text);
-    }
-    if (Array.isArray(body?.notes)) {
-      notes = body.notes.slice(0, 4).map((n: Record<string, unknown>) => ({
-        kind: clip(n?.kind, 40),
-        title: clip(n?.title, 200),
-        text: clip(n?.text, MAX_NOTE),
-      }));
-    }
-  } catch {
-    return reply(400, { code: 'invalid' });
-  }
+  // Far more than a question, six earlier turns and four notes need, even in Tamil script
+  const body = await readJson(req, 60_000);
+  if (!body) return reply(400, { code: 'invalid' });
+  const question = clip(body.question, MAX_QUESTION);
   if (!question) return reply(400, { code: 'invalid' });
+  const history: Turn[] = (Array.isArray(body.history) ? body.history : [])
+    .slice(-MAX_TURNS)
+    .map((t: { role?: string; text?: unknown }): Turn => ({
+      role: t?.role === 'model' ? 'model' : 'user',
+      text: clip(t?.text, MAX_QUESTION),
+    }))
+    .filter((t: Turn) => t.text);
+  const notes: Note[] = (Array.isArray(body.notes) ? body.notes : [])
+    .slice(0, 4)
+    .map((n: Record<string, unknown>) => ({
+      kind: clip(n?.kind, 40),
+      title: clip(n?.title, 200),
+      text: clip(n?.text, MAX_NOTE),
+    }));
 
   // Count the question against the signed-in student's daily allowance.
   const authorization = req.headers.get('Authorization') ?? '';
@@ -127,6 +103,7 @@ Deno.serve(async (req: Request) => {
     return reply(200, { fallback: 'offline' });
   }
   if (left === null) return reply(403, { code: 'not_approved' });
+  if (left === -2) return reply(200, { fallback: 'busy' });
   if (left < 0) return reply(200, { fallback: 'limit' });
 
   const apiKey = (
