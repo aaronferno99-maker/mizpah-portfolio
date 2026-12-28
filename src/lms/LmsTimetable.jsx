@@ -25,6 +25,7 @@ import {
   readSaved,
   toSaved,
 } from './timetableEntries';
+import { splitQuizTitle } from './quizTitle';
 
 const KIND_STYLE = {
   class: { icon: Users, bar: 'bg-emerald-400', chip: 'bg-emerald-100 text-emerald-900' },
@@ -393,28 +394,29 @@ export default function LmsTimetable({
     const score = done ? results[entry.itemId]?.pct : null;
     const meta = [entry.detail, entry.paper || (entry.source === 'manual' ? 'Both papers' : '')].filter(Boolean).join(' · ');
     const isEditing = editing?.key === entry.key;
+    const { number, topic } = entry.kind === 'quiz' ? splitQuizTitle(entry.title) : { number: '', topic: entry.title };
 
     return (
       <li key={entry.key}>
         <div
-          className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-white py-3 pr-3 pl-4 sm:gap-4 ${
+          className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-white py-4 pr-4 pl-5 sm:gap-5 sm:pl-6 ${
             entry.hidden ? 'border-dashed border-slate-300 opacity-60' : 'border-[#eadfce]'
           }`}
         >
           <span className={`absolute inset-y-0 left-0 w-1.5 ${style.bar}`} aria-hidden="true" />
 
-          <div className="hidden w-20 shrink-0 text-xs font-bold text-slate-500 sm:block">
+          <div className="hidden w-16 shrink-0 text-xs font-semibold text-slate-500 sm:block">
             {entry.time ? formatTime(entry.time) : 'Any time'}
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-extrabold text-slate-600 sm:hidden">
-                {entry.time ? formatTime(entry.time) : 'Any time'}
-              </span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {entry.time && (
+                <span className="text-[11px] font-semibold text-slate-600 sm:hidden">{formatTime(entry.time)}</span>
+              )}
               <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${style.chip}`}>
                 <Icon className="h-3 w-3" aria-hidden="true" />
-                {kindInfo(entry.kind).label}
+                {number || kindInfo(entry.kind).label}
               </span>
               {isNew && (
                 <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-black text-white">New</span>
@@ -432,9 +434,9 @@ export default function LmsTimetable({
                 <span className="text-[11px] font-bold text-slate-500">Hidden from students</span>
               )}
             </div>
-            <p className="mt-1 text-sm font-extrabold break-words text-indigo-950 sm:truncate">{entry.title}</p>
-            {meta && <p className="text-xs text-slate-500">{meta}</p>}
-            {entry.note && <p className="mt-0.5 text-xs italic text-slate-600">{entry.note}</p>}
+            <p className="lms-item-title mt-2">{topic}</p>
+            {meta && <p className="mt-1 text-xs text-slate-500">{meta}</p>}
+            {entry.note && <p className="mt-1 text-xs italic text-slate-600">{entry.note}</p>}
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
@@ -444,7 +446,7 @@ export default function LmsTimetable({
                   href={action.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-full bg-indigo-950 px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-indigo-800"
+                  className="min-w-20 rounded-full bg-indigo-950 px-4 py-2 text-center text-xs font-extrabold text-white hover:bg-indigo-800"
                 >
                   {action.label}
                 </a>
@@ -452,7 +454,7 @@ export default function LmsTimetable({
                 <button
                   type="button"
                   onClick={action.onClick}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer ${
+                  className={`min-w-20 rounded-full px-4 py-2 text-xs font-extrabold cursor-pointer ${
                     todo ? 'bg-rose-600 text-white hover:bg-rose-700' : 'bg-indigo-950 text-white hover:bg-indigo-800'
                   }`}
                 >
@@ -593,7 +595,7 @@ export default function LmsTimetable({
                   {h.lead && <span className="font-black">{h.lead}</span>}
                   <span className={h.lead ? 'font-semibold text-slate-500' : 'font-black'}>{h.label}</span>
                 </h4>
-                <ul className="space-y-2">{list.map(renderEntry)}</ul>
+                <ul className="space-y-3">{list.map(renderEntry)}</ul>
               </section>
             );
           })}

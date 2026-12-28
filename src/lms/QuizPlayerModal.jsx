@@ -13,6 +13,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { quizTitleText } from './quizTitle';
 import { extractYouTubeEmbedUrl } from './lmsData';
 import { playSuccessChord, playTone } from './soundEffects';
 import { safeUrl } from '../utils/imageUpload';
@@ -291,7 +292,7 @@ function ExamLayout({ item, questions, answers, setAnswers, secondsLeft, candida
           </dd>
         </dl>
         <div className="ms-auto flex items-center gap-2">
-          <p className="hidden max-w-xs text-sm font-bold text-slate-700 md:block">{item.title}</p>
+          <p className="hidden max-w-xs text-sm font-bold text-slate-700 md:block">{quizTitleText(item.title)}</p>
           <button
             type="button"
             onClick={onExit}
@@ -534,7 +535,7 @@ export default function QuizPlayerModal({
               )}
             </div>
             <h2 id="player-dialog-title" className="mt-2 text-2xl font-extrabold text-indigo-950">
-              {item.title}
+              {quizTitleText(item.title)}
             </h2>
             {item.description && <p className="mt-1 text-sm text-slate-600">{item.description}</p>}
           </div>
