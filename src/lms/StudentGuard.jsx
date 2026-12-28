@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import './studentGuard.css';
 
-// Keeps students from copying portal content, and discourages screenshots. A web page cannot see or
-// stop most captures (phone buttons, recorders, another camera), so every screen also carries the
-// student's name and email.
+// Keeps students from copying portal content, and discourages screenshots. An attempt covers the page
+// with a warning that carries the student's name and email; pages stay unmarked otherwise. A web page
+// cannot see most captures (phone buttons, recorders, another camera).
 
 // data-no-copy: a box that the portal fills with study text
 const isTyping = (target) =>
@@ -14,15 +14,22 @@ function escapeXml(text) {
   return text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+// The student's details in a staggered pattern, for the dark cover behind the warning
 function watermarkImage(name, email) {
   const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="340" height="210">
-    <g transform="rotate(-22 170 105)" fill="#808080" fill-opacity="0.2" font-family="sans-serif" text-anchor="middle">
-      <text x="170" y="100" font-size="15" font-weight="700">${escapeXml(name)}</text>
-      <text x="170" y="119" font-size="12">${escapeXml(email)} · ${day}</text>
+  const line = escapeXml(`${name} · ${email} · ${day}`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="220">
+    <g fill="#ffffff" fill-opacity="0.22" font-family="Inter, system-ui, sans-serif" font-size="13" text-anchor="middle">
+      <text x="190" y="55" transform="rotate(-12 190 55)">${line}</text>
+      <text x="570" y="165" transform="rotate(-12 570 165)">${line}</text>
     </g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
+
+const WARNING_TITLES = {
+  copy: 'Copying is not allowed',
+  capture: 'Screenshots and recording are not allowed',
+};
 
 // The shortcuts that take a screenshot or start a recording. The system keeps the last key of
 // Win+Shift+S and Cmd+Shift+3/4/5 to itself, so the first two keys have to be enough.
@@ -36,7 +43,7 @@ function isCaptureShortcut(e) {
 export default function StudentGuard({ name = '', email = '', hideWhenAway = true }) {
   const dialogRef = useRef(null);
   const modeRef = useRef(null);
-  const [mode, setMode] = useState(null); // null | 'away' | 'warning'
+  const [mode, setMode] = useState(null); // null | 'away' | 'copy' | 'capture'
   const hideWhenAwayRef = useRef(hideWhenAway);
   hideWhenAwayRef.current = hideWhenAway;
 
@@ -49,21 +56,23 @@ export default function StudentGuard({ name = '', email = '', hideWhenAway = tru
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('student-guard');
-    root.style.setProperty('--student-watermark', watermarkImage(name, email));
-    return () => {
-      root.classList.remove('student-guard');
-      root.style.removeProperty('--student-watermark');
-    };
+    return () => root.classList.remove('student-guard');
+  }, []);
+
+  useEffect(() => {
+    dialogRef.current?.style.setProperty('--student-watermark', watermarkImage(name, email));
   }, [name, email]);
 
   useEffect(() => {
     // Opened straight away, not after a render: a capture can follow the key press at once
     const cover = (next) => {
-      if (modeRef.current === 'warning') return;
+      if (modeRef.current && modeRef.current !== 'away') return;
       modeRef.current = next;
       setMode(next);
       const dialog = dialogRef.current;
-      if (dialog && !dialog.open) dialog.showModal();
+      if (!dialog) return;
+      dialog.classList.toggle('is-warning', next !== 'away');
+      if (!dialog.open) dialog.showModal();
     };
     const back = () => {
       if (modeRef.current === 'away') uncover();
@@ -72,18 +81,24 @@ export default function StudentGuard({ name = '', email = '', hideWhenAway = tru
     const blockUnlessTyping = (e) => {
       if (!isTyping(e.target)) e.preventDefault();
     };
+    const onCopy = (e) => {
+      if (isTyping(e.target)) return;
+      e.preventDefault();
+      cover('copy');
+    };
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && ['s', 'p'].includes(e.key.toLowerCase())) {
         e.preventDefault();
+        cover('copy');
       } else if (isCaptureShortcut(e)) {
-        cover('warning');
+        cover('capture');
       } else if (e.key === 'Meta' && !isMac()) {
         cover('away');
       }
     };
     const onKeyUp = (e) => {
       if (e.key === 'PrintScreen') {
-        cover('warning');
+        cover('capture');
         // The picture is already on the clipboard, so put something else there
         navigator.clipboard?.writeText('Screenshots are not allowed in the Student Portal.').catch(() => {});
       } else if (e.key === 'Meta') {
@@ -105,8 +120,8 @@ export default function StudentGuard({ name = '', email = '', hideWhenAway = tru
     };
 
     const listeners = [
-      [document, 'copy', blockUnlessTyping],
-      [document, 'cut', blockUnlessTyping],
+      [document, 'copy', onCopy],
+      [document, 'cut', onCopy],
       [document, 'contextmenu', blockUnlessTyping],
       [document, 'dragstart', blockUnlessTyping],
       [window, 'keydown', onKeyDown],
@@ -129,12 +144,11 @@ export default function StudentGuard({ name = '', email = '', hideWhenAway = tru
         uncover();
       }}
     >
-      {mode === 'warning' ? (
+      {WARNING_TITLES[mode] ? (
         <>
-          <h2 id="guard-title">Screenshots and recording are not allowed</h2>
+          <h2 id="guard-title">{WARNING_TITLES[mode]}</h2>
           <p>
-            The quizzes and notes here are for your own study. Every page carries your name and email, so a shared
-            picture can be traced to you.
+            The quizzes and notes here are for your own study. You are signed in as {name} ({email}).
           </p>
           <p>If you pressed those keys by mistake, just continue.</p>
           <button type="button" onClick={uncover}>
