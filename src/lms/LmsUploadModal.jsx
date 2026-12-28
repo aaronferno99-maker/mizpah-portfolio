@@ -1,4 +1,4 @@
-import { uploadMedia } from '../siteApi';
+import { uploadStudyFile } from './studyFiles';
 import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -305,7 +305,7 @@ export default function LmsUploadModal({ open, initialType = 'quiz', allowedType
       setUploading(true);
       setUploadError('');
       try {
-        previewUrl = await uploadMedia(selectedFile.file, selectedFile.fileName);
+        previewUrl = await uploadStudyFile(selectedFile.file, selectedFile.fileName);
       } catch (error) {
         setUploadError(error.message);
         return;

@@ -20,6 +20,7 @@ import LmsDashboard from './lms/LmsDashboard';
 import ProfessorSetup from './lms/ProfessorSetup';
 import { INITIAL_LMS_DATA } from './lms/lmsData';
 import { quizAccessByStudentId } from './lms/quizAccess';
+import { moveStudyFilesToPrivate } from './lms/studyFiles';
 import { EMPTY_LOCAL, mergeLmsState, splitLmsState } from './lms/lmsState';
 import {
   listStudents,
@@ -244,6 +245,16 @@ export default function App() {
     if (!canEdit || !('approvedCvEmails' in portfolioData || 'approvedCvCodes' in portfolioData)) return;
     setPortfolioData(({ approvedCvEmails: _emails, approvedCvCodes: _codes, ...rest }) => rest);
   }, [canEdit, portfolioData, setPortfolioData]);
+
+  // Study files added before 28 Dec 2026 were public; the professor's first visit moves them
+  const filesMovedRef = useRef(false);
+  useEffect(() => {
+    if (!canEdit || filesMovedRef.current) return;
+    filesMovedRef.current = true;
+    moveStudyFilesToPrivate([portfolioData, blogData]).catch(() => {
+      // Nothing is lost: the files still open, and the next visit tries again
+    });
+  }, [canEdit, portfolioData, blogData]);
 
   // Every approved student can read the shared portal content, so it must not list others' emails
   const { data: lmsData, setData: setLmsData, loaded: lmsLoaded } = lms;

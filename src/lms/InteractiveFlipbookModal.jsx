@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import FlipbookViewer, { PAGE_EFFECTS } from './FlipbookViewer';
 import { usePdfPages } from './pdfPages';
+import { useStudyFile } from './studyFiles';
 import { playSuccessChord } from './soundEffects';
 
 const HIGHLIGHT_STYLES = [
@@ -205,7 +206,14 @@ export default function InteractiveFlipbookModal({
   const [draftPageNumber, setDraftPageNumber] = useState(1);
   const [editingAnnotationId, setEditingAnnotationId] = useState(null);
 
-  const pdf = usePdfPages(item && isPdf(item) ? item.previewUrl : null);
+  const studyFile = useStudyFile(item && isPdf(item) ? item.previewUrl : null);
+  const drawn = usePdfPages(studyFile.file);
+  // The file is downloaded first, then its pages are drawn
+  const pdf = studyFile.error
+    ? { ...drawn, status: 'error' }
+    : studyFile.file
+      ? drawn
+      : { ...drawn, status: 'loading' };
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 768);
@@ -440,7 +448,8 @@ export default function InteractiveFlipbookModal({
                   effect={effect}
                   aspect={aspect}
                   loading={usingPdf && pdf.status === 'loading'}
-                  downloadUrl={item.allowDownload ? item.previewUrl : undefined}
+                  downloadUrl={item.allowDownload ? studyFile.url : undefined}
+                  downloadName={item.fileName || `${item.title}.pdf`}
                 />
               </div>
             )}
