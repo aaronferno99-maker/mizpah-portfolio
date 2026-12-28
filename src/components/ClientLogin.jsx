@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LogIn, X } from 'lucide-react';
+import { Eye, EyeOff, LogIn, X } from 'lucide-react';
 import { signIn, signOut } from '../lms/lmsApi';
 import TwoStepCheck from './TwoStepCheck';
 
@@ -7,6 +7,7 @@ export default function ClientLogin({ open, onClose, onLogin }) {
   const dialogRef = useRef(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [twoStep, setTwoStep] = useState(null);
@@ -129,16 +130,37 @@ export default function ClientLogin({ open, onClose, onLogin }) {
           <label htmlFor="client-password" className="mb-1.5 block text-sm font-bold">
             Password
           </label>
-          <input
-            id="client-password"
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="min-h-11 w-full rounded-xl px-3.5 text-sm"
-            style={inputStyle}
-          />
+          <div className="relative">
+            <input
+              id="client-password"
+              type={showPassword ? 'text' : 'password'}
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="min-h-11 w-full rounded-xl ps-3.5 pe-12 text-sm"
+              style={inputStyle}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-pressed={showPassword}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute end-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg cursor-pointer"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+          <a
+            href="/lms/#forgot"
+            className="mt-1 inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
+          >
+            Forgot password?
+          </a>
         </div>
         {error && (
           <p

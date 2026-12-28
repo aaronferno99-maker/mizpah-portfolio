@@ -38,6 +38,8 @@ import { compressImage } from '../utils/imageUpload';
 import InteractivePptModal from './InteractivePptModal';
 import InteractiveFlipbookModal from './InteractiveFlipbookModal';
 import StudentGuard from './StudentGuard';
+import GenderQuestion from './GenderQuestion';
+import { genderLabel } from '../data/genders';
 import StudentOverviewLanding from './StudentOverviewLanding';
 import LmsTimetable from './LmsTimetable';
 import AnalysisPortal from './AnalysisPortal';
@@ -104,6 +106,7 @@ export default function LmsDashboard({
   lmsState,
   rosterError,
   onReviewStudent,
+  onGenderSaved,
   onUpdateState,
   onRefreshContent,
   onLogout,
@@ -1038,7 +1041,7 @@ export default function LmsDashboard({
                               <p className="text-sm font-extrabold text-indigo-950">{p.name}</p>
                               <p className="truncate text-xs text-slate-600">{p.email}</p>
                               <p className="mt-0.5 text-[11px] font-bold text-violet-700">
-                                {[p.phone, p.district, p.targetPaper].filter(Boolean).join(' • ')} •
+                                {[genderLabel(p.gender), p.phone, p.district, p.targetPaper].filter(Boolean).join(' • ')} •
                                 Requested {p.requestedAt}
                               </p>
                             </div>
@@ -1065,6 +1068,7 @@ export default function LmsDashboard({
                     )}
                   </section>
                 )}
+                {!isInstructor && user.needsGender && <GenderQuestion onSaved={onGenderSaved} />}
                 <StudentOverviewLanding
                   user={user}
                   isInstructor={isInstructor}
