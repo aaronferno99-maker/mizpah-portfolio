@@ -1,5 +1,5 @@
--- Security check, 28 Dec 2026. NOT YET APPLIED to the live database.
--- Apply this before deploying the matching student-signup and professor-setup functions: they
+-- Security check, 28 Dec 2026.
+-- Apply before deploying the matching student-signup and professor-setup functions: they
 -- refuse everyone while take_rate_limit() is missing.
 --
 -- Until now the only limits were site-wide, so one person could use up everybody's sign-ups or CV
