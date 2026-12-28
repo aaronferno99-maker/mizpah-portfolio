@@ -1,0 +1,13 @@
+# Read by Cloudflare only; GitHub Pages ignores this file.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The test copy must not show up in Google beside the real site
+https://:project.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex

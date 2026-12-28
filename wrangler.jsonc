@@ -1,0 +1,15 @@
+// Lets Cloudflare publish this site from GitHub. Cloudflare runs `npm run build`, then
+// `npx wrangler deploy`, which reads this file. The name must match the one in the dashboard.
+// Do not add mizpah360.in here before the move: it is still served by GitHub Pages.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "mizpah-portfolio",
+  "compatibility_date": "2026-12-28",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist",
+    // Same behaviour as GitHub Pages: /about/ opens about/index.html, unknown addresses get 404.html
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
