@@ -19,6 +19,8 @@ import { AddDeviceDialog } from './components/TwoStepCheck';
 import LmsLogin from './lms/LmsLogin';
 import LmsDashboard from './lms/LmsDashboard';
 import ProfessorSetup from './lms/ProfessorSetup';
+import ResetPassword from './lms/ResetPassword';
+import { readResetLink } from './lms/passwordReset';
 import { INITIAL_LMS_DATA } from './lms/lmsData';
 import { quizAccessByStudentId } from './lms/quizAccess';
 import { moveStudyFilesToPrivate } from './lms/studyFiles';
@@ -174,6 +176,10 @@ export default function App() {
   );
   const { view, section: portfolioSection } = route;
   const [setupCode, setSetupCode] = useState(readSetupCode);
+  // From the "forgot password" email: the link being used, then what the sign-in page should say
+  const [resetLink, setResetLink] = useState(readResetLink);
+  const [signInNotice, setSignInNotice] = useState('');
+  const [startWithForgot, setStartWithForgot] = useState(window.location.hash === '#forgot');
   const [clientLoginOpen, setClientLoginOpen] = useState(false);
   const [addDeviceOpen, setAddDeviceOpen] = useState(false);
   const [lmsUser, setLmsUser] = useState(null);
@@ -291,6 +297,7 @@ export default function App() {
   useEffect(() => {
     if (window.location.hash === '#lms') window.history.replaceState(null, '', '/lms/');
     const onLocationChange = () => {
+      if (readResetLink()) setResetLink(readResetLink());
       if (readSetupCode()) setSetupCode(readSetupCode());
       setRoute(readRoute(window.location.pathname, window.location.hash));
     };
@@ -301,6 +308,11 @@ export default function App() {
       window.removeEventListener('hashchange', onLocationChange);
     };
   }, []);
+
+  // The link's key works like a password, so it must not stay in the address bar or history
+  useEffect(() => {
+    if (resetLink) window.history.replaceState(null, '', '/lms/');
+  }, [resetLink]);
 
   useEffect(() => {
     const meta = pageMeta(route, portfolioData, blogData);
@@ -457,6 +469,20 @@ export default function App() {
     openLms();
   };
 
+  const handleResetDone = ({ userId }) => {
+    setResetLink(null);
+    setStartWithForgot(false);
+    setSignInNotice('Your new password is saved. Please sign in with it.');
+    setLmsUser((prev) => (prev?.id === userId ? null : prev));
+    openLms();
+  };
+
+  const handleResetCancel = () => {
+    setResetLink(null);
+    setStartWithForgot(true);
+    openLms();
+  };
+
   const handleNavigateSection = (sectionId) =>
     navigate({ view: 'portfolio', section: sectionId, postSlug: '' });
 
@@ -534,6 +560,9 @@ export default function App() {
   };
 
   if (setupCode) return <ProfessorSetup code={setupCode} onDone={handleSetupDone} />;
+  if (resetLink) {
+    return <ResetPassword link={resetLink} onDone={handleResetDone} onCancel={handleResetCancel} />;
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -554,6 +583,7 @@ export default function App() {
             lmsState={dashboardState}
             rosterError={rosterError}
             onReviewStudent={handleReviewStudent}
+            onGenderSaved={() => setLmsUser((prev) => prev && { ...prev, needsGender: false })}
             onUpdateState={updateLmsState}
             onRefreshContent={lms.refresh}
             onLogout={handleSignOut}
@@ -562,7 +592,13 @@ export default function App() {
           />
         ) : (
           <LmsLogin
-            onLogin={(signedInUser) => setLmsUser(signedInUser)}
+            notice={signInNotice}
+            startWithForgot={startWithForgot}
+            onLogin={(signedInUser) => {
+              setSignInNotice('');
+              setStartWithForgot(false);
+              setLmsUser(signedInUser);
+            }}
             onBackToPortfolio={() => openPortfolio('home')}
           />
         )

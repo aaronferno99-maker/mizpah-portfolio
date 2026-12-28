@@ -15,11 +15,15 @@ import {
 } from 'lucide-react';
 import { signIn, signOut, signUpStudent } from './lmsApi';
 import TwoStepCheck from '../components/TwoStepCheck';
+import ForgotPassword from './ForgotPassword';
 import { TAMIL_NADU_DISTRICTS } from '../data/districts';
+import { GENDERS } from '../data/genders';
 
 export default function LmsLogin({
   onLogin,
   onBackToPortfolio,
+  notice,
+  startWithForgot = false,
 }) {
   const [role, setRole] = useState('instructor');
   const [studentMode, setStudentMode] = useState('signin'); // 'signin' | 'register'
@@ -28,8 +32,10 @@ export default function LmsLogin({
   const [studentName, setStudentName] = useState('');
   const [phone, setPhone] = useState('');
   const [district, setDistrict] = useState('');
+  const [gender, setGender] = useState('');
+  const [forgot, setForgot] = useState(startWithForgot);
   const [showPassword, setShowPassword] = useState(false);
-  const [statusMsg, setStatusMsg] = useState(null);
+  const [statusMsg, setStatusMsg] = useState(notice ? { type: 'success', text: notice } : null);
   const [twoStep, setTwoStep] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -38,6 +44,7 @@ export default function LmsLogin({
   const handleSelectRole = (nextRole) => {
     setRole(nextRole);
     setStudentMode('signin');
+    setForgot(false);
     setStatusMsg(null);
     setPassword('');
   };
@@ -49,7 +56,7 @@ export default function LmsLogin({
     setBusy(true);
     try {
       if (isSignUp) {
-        await signUpStudent({ name: studentName, phone, district, email, password });
+        await signUpStudent({ name: studentName, phone, district, gender, email, password });
         setStudentMode('signin');
         setPassword('');
         setStatusMsg({
@@ -165,10 +172,12 @@ export default function LmsLogin({
           <div className="flex flex-col justify-center p-4 sm:p-6 lg:col-span-7">
             <div className="mb-5">
               <h2 className="text-2xl font-extrabold text-indigo-950">
-                {isSignUp ? 'Student Sign Up' : 'Sign in to LMS'}
+                {forgot ? 'Forgot Password' : isSignUp ? 'Student Sign Up' : 'Sign in to LMS'}
               </h2>
               <p className="mt-1 text-sm text-slate-600">
-                {isSignUp
+                {forgot
+                  ? 'Type your email and we will send you a link to choose a new password.'
+                  : isSignUp
                   ? 'Create your account. Professor Mizpah R approves each new student.'
                   : 'Choose Professor Portal or Student Portal below.'}
               </p>
@@ -215,6 +224,7 @@ export default function LmsLogin({
                   type="button"
                   onClick={() => {
                     setStudentMode('signin');
+                    setForgot(false);
                     setStatusMsg(null);
                   }}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
@@ -229,11 +239,13 @@ export default function LmsLogin({
                   type="button"
                   onClick={() => {
                     setStudentMode('register');
+                    setForgot(false);
                     setEmail('');
                     setPassword('');
                     setStudentName('');
                     setPhone('');
                     setDistrict('');
+                    setGender('');
                     setStatusMsg(null);
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
@@ -262,6 +274,8 @@ export default function LmsLogin({
                   mutedStyle={{ color: '#475569' }}
                 />
               </div>
+            ) : forgot ? (
+              <ForgotPassword initialEmail={email} onBack={() => setForgot(false)} />
             ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {isSignUp && (
@@ -329,6 +343,32 @@ export default function LmsLogin({
                       enterKeyHint="next"
                       className="clay-input"
                     />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="lms-student-gender"
+                      className="mb-1.5 block text-sm font-bold text-indigo-950"
+                    >
+                      Gender <span aria-hidden="true">*</span>
+                    </label>
+                    <select
+                      id="lms-student-gender"
+                      name="gender"
+                      autoComplete="sex"
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      required
+                      className="clay-input"
+                    >
+                      <option value="" disabled>
+                        Choose one
+                      </option>
+                      {GENDERS.map((g) => (
+                        <option key={g.value} value={g.value}>
+                          {g.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <datalist id="lms-district-options">
                     {TAMIL_NADU_DISTRICTS.map((name) => (
@@ -405,10 +445,24 @@ export default function LmsLogin({
                 </div>
               </div>
 
+              {!isSignUp && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgot(true);
+                    setStatusMsg(null);
+                    setPassword('');
+                  }}
+                  className="-mt-2 inline-flex min-h-11 items-center text-sm font-bold text-violet-700 hover:underline cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              )}
+
               {isSignUp && (
                 <p className="text-xs text-slate-600">
-                  Your details are used only for your LMS account and are visible to Professor
-                  Mizpah R.
+                  Your details are used only for your LMS account and are visible only to
+                  Professor Mizpah R.
                 </p>
               )}
 
@@ -418,6 +472,8 @@ export default function LmsLogin({
                   className={`flex items-start gap-2 rounded-2xl px-4 py-3 text-xs font-semibold ${
                     statusMsg.type === 'pending'
                       ? 'bg-amber-50 text-amber-900 border border-amber-200'
+                      : statusMsg.type === 'success'
+                      ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
                       : 'bg-red-50 text-red-700 border border-red-200'
                   }`}
                 >

@@ -1,11 +1,12 @@
 // Creates a student account in the 'pending' state. The professor approves it in the LMS,
 // so no confirmation email is sent. Role and status are set by the database, never from here.
 //
-// Needs the migration 20261228_rate_limits.sql.
+// Needs the migrations 20261228_rate_limits.sql and 20261229_student_gender.sql.
 // Deploy: supabase functions deploy student-signup
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { openRequest, readJson, visitorIp, withinLimit } from '../_shared/http.ts';
 
+const GENDERS = ['female', 'male', 'other', 'undisclosed'];
 const MAX_SIGNUPS_PER_HOUR = 100;
 // A whole class may share one college connection, so this is not set too low
 const MAX_TRIES_PER_VISITOR_PER_HOUR = 20;
@@ -19,6 +20,7 @@ Deno.serve(async (req: Request) => {
   const text = (key: string) => (typeof body[key] === 'string' ? (body[key] as string).trim() : '');
   const name = text('name');
   const district = text('district');
+  const gender = text('gender');
   const email = text('email').toLowerCase();
   const phone = text('phone').replace(/\D/g, '').slice(-10);
   const password = typeof body.password === 'string' ? body.password : '';
@@ -26,6 +28,8 @@ Deno.serve(async (req: Request) => {
   if (
     !name || name.length > 100 ||
     !district || district.length > 60 ||
+    // Missing from pages opened before the question was added; the portal asks those students later
+    (gender && !GENDERS.includes(gender)) ||
     !/^[6-9][0-9]{9}$/.test(phone) ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
     password.length < 8 || password.length > 72
@@ -56,7 +60,7 @@ Deno.serve(async (req: Request) => {
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: name, phone, district },
+    user_metadata: { full_name: name, phone, district, gender },
   });
   if (error) {
     if (error.code === 'email_exists') return reply(409, { code: 'email_exists' });
