@@ -14,12 +14,15 @@ function escapeXml(text) {
   return text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+// One small, faint line in a staggered pattern: easy to read past, but it shows up in a picture once
+// the contrast is raised.
 function watermarkImage(name, email) {
   const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="340" height="210">
-    <g transform="rotate(-22 170 105)" fill="#808080" fill-opacity="0.2" font-family="sans-serif" text-anchor="middle">
-      <text x="170" y="100" font-size="15" font-weight="700">${escapeXml(name)}</text>
-      <text x="170" y="119" font-size="12">${escapeXml(email)} · ${day}</text>
+  const line = escapeXml(`${name} · ${email} · ${day}`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="320">
+    <g fill="#808080" fill-opacity="0.09" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle">
+      <text x="190" y="80" transform="rotate(-12 190 80)">${line}</text>
+      <text x="570" y="240" transform="rotate(-12 570 240)">${line}</text>
     </g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
