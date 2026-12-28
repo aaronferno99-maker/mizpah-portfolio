@@ -5,9 +5,9 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { detectSessionInUrl: false },
 });
 
-const PROFILE_FIELDS = 'id, role, status, full_name, email, phone, district, created_at';
+const PROFILE_FIELDS = 'id, role, status, full_name, email, phone, district, gender, created_at';
 
-const HUMAN_CHECK_FAILED =
+export const HUMAN_CHECK_FAILED =
   'The human check did not finish. Please wait a few seconds and try again, or use another network.';
 
 const SIGN_UP_ERRORS = {
@@ -40,7 +40,7 @@ function toUser(profile) {
     firstName: name.split(' ')[0],
     email: profile.email,
   };
-  return isProfessor ? base : { ...BLANK_PROGRESS, ...base };
+  return isProfessor ? base : { ...BLANK_PROGRESS, ...base, needsGender: !profile.gender };
 }
 
 async function loadOwnProfile(userId) {
@@ -53,9 +53,9 @@ async function loadOwnProfile(userId) {
   return data;
 }
 
-export async function signUpStudent({ name, phone, district, email, password, captchaToken }) {
+export async function signUpStudent({ name, phone, district, gender, email, password, captchaToken }) {
   const { error } = await supabase.functions.invoke('student-signup', {
-    body: { name, phone, district, email, password, captchaToken },
+    body: { name, phone, district, gender, email, password, captchaToken },
   });
   if (!error) return;
   let code;
@@ -65,6 +65,11 @@ export async function signUpStudent({ name, phone, district, email, password, ca
     // No readable response, such as when the device is offline
   }
   throw new Error(SIGN_UP_ERRORS[code] || 'Sign-up did not go through. Please try again.');
+}
+
+export async function saveOwnGender(value) {
+  const { error } = await supabase.rpc('set_my_gender', { value });
+  if (error) throw error;
 }
 
 // Returns { user } when the account may enter the portal, otherwise { message, pending }.
@@ -289,7 +294,7 @@ export async function listStudents() {
     .in('status', ['pending', 'approved'])
     .order('created_at', { ascending: false });
   if (error) throw error;
-  const toStudent = (p) => ({ ...toUser(p), phone: p.phone, district: p.district });
+  const toStudent = (p) => ({ ...toUser(p), phone: p.phone, district: p.district, gender: p.gender });
   return {
     approved: data.filter((p) => p.status === 'approved').map(toStudent),
     pending: data
