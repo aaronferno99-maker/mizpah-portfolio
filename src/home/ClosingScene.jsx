@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import VisitorCount from '../components/VisitorCount';
 import { safeUrl } from '../utils/imageUpload';
 
 const indiaTime = () =>
@@ -9,7 +10,7 @@ const indiaTime = () =>
     minute: '2-digit',
   });
 
-export default function ClosingScene({ data, onNavigate, onOpenLms }) {
+export default function ClosingScene({ data, onNavigate, onOpenLms, visitorCount }) {
   const { profile } = data;
   const [time, setTime] = useState(indiaTime);
   useEffect(() => {
@@ -68,6 +69,7 @@ export default function ClosingScene({ data, onNavigate, onOpenLms }) {
           <p>
             {profile.name}, {profile.institution}
           </p>
+          <VisitorCount count={visitorCount} />
           <p>
             {profile.location.split(',')[0]}, {time} IST
           </p>

@@ -24,6 +24,7 @@ export default function HomePage({
   onOpenLms,
   onOpenEditor,
   onUpdateHeroImage,
+  visitorCount,
 }) {
   const still = Boolean(useReducedMotion());
   const portrait = portraitOf(data.profile);
@@ -45,7 +46,12 @@ export default function HomePage({
       <TopicsScene data={data} still={still} />
       <JourneyScene data={data} still={still} onNavigate={onNavigate} />
       <RecognitionScene data={data} still={still} onNavigate={onNavigate} />
-      <ClosingScene data={data} onNavigate={onNavigate} onOpenLms={onOpenLms} />
+      <ClosingScene
+        data={data}
+        onNavigate={onNavigate}
+        onOpenLms={onOpenLms}
+        visitorCount={visitorCount}
+      />
     </div>
   );
 }

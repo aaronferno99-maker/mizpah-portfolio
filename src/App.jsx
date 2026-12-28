@@ -13,6 +13,7 @@ import BlogEditorModal from './components/BlogEditorModal';
 import PortfolioEditorModal from './components/PortfolioEditorModal';
 import ClientLogin from './components/ClientLogin';
 import ClientEditBar from './components/ClientEditBar';
+import VisitorCount from './components/VisitorCount';
 import WhatsAppAgentWidget from './components/WhatsAppAgentWidget';
 import { AddDeviceDialog } from './components/TwoStepCheck';
 import LmsLogin from './lms/LmsLogin';
@@ -32,6 +33,7 @@ import {
   signOut,
 } from './lms/lmsApi';
 import { useSharedContent } from './useSharedContent';
+import { useVisitorCount } from './visitorCount';
 import { SITE_URL, pageMeta, postSlug, readRoute, routePath } from './site';
 import { INITIAL_BLOG_DATA } from './data/blogData';
 import * as defaultCvData from './data/cvData';
@@ -190,6 +192,7 @@ export default function App() {
   });
 
   const isProfessor = lmsUser?.role === 'instructor';
+  const visitorCount = useVisitorCount(lmsReady, isProfessor);
   const portfolio = useSharedContent('portfolio', {
     defaults: DEFAULT_PORTFOLIO,
     canSave: isProfessor,
@@ -643,6 +646,7 @@ export default function App() {
                 onOpenLms={openLms}
                 onOpenEditor={openEditor}
                 onUpdateHeroImage={canEdit ? handleUpdateHeroImage : undefined}
+                visitorCount={visitorCount}
               />
             )}
 
@@ -729,6 +733,7 @@ export default function App() {
                 <p className="mt-0.5 text-xs">
                   {portfolioData.profile.role} • {portfolioData.profile.institution}
                 </p>
+                <VisitorCount count={visitorCount} className="mt-0.5 text-xs" />
               </div>
               <div className="flex flex-wrap items-center gap-4 text-xs">
                 {canEdit && (
