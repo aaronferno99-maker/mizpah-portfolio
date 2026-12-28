@@ -315,7 +315,7 @@ export default function InteractiveFlipbookModal({
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               {item.paper}
             </span>
-            <h2 id="flipbook-dialog-title" className="truncate text-base font-extrabold text-indigo-950 sm:text-xl">
+            <h2 id="flipbook-dialog-title" className="lms-name truncate text-lg text-indigo-950 sm:text-xl">
               {item.title}
             </h2>
           </div>

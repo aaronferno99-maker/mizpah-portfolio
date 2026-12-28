@@ -866,13 +866,25 @@ dialog.clay-dialog.clay-dialog-full {
 .dq-practice p:first-child { color: #f5c84c; }
 .dq-practice .dq-btn:not(.dq-btn-main) { color: var(--chalk); }
 
-/* Names of quizzes and study items in the Timetable and in topic lists */
-.lms-item-title {
+/* Names of quizzes, folders, topics and study items share the portfolio's serif */
+.lms-name,
+.lms-item-title,
+.lms-tile-title {
   font-family: var(--font-serif);
-  font-size: 1.1875rem;
   font-weight: 500;
+}
+.lms-item-title {
+  font-size: 1.1875rem;
   line-height: 1.3;
   color: #1e1b4b;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+/* Topic and folder tiles, two to a row on phones. Colour is left to utilities for the dark tiles. */
+.lms-tile-title {
+  font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.25rem);
+  line-height: 1.25;
   overflow-wrap: break-word;
   text-wrap: pretty;
 }

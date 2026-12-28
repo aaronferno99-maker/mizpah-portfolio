@@ -109,7 +109,7 @@ export default function InteractivePptModal({ item, onClose, onCompleteItem }) {
               <Presentation className="h-3.5 w-3.5" aria-hidden="true" />
               Interactive Motion &amp; Sound PPT • {item.paper}
             </span>
-            <h2 id="ppt-dialog-title" className="mt-2 text-xl font-extrabold text-indigo-950 sm:text-2xl">
+            <h2 id="ppt-dialog-title" className="lms-name mt-2 text-xl text-indigo-950 sm:text-2xl">
               {item.title}
             </h2>
           </div>

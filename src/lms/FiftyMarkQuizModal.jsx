@@ -2,7 +2,7 @@ import { PractisePrompt } from './FlashcardPractice';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronLeft, ChevronRight, RotateCcw, Sparkles, X } from 'lucide-react';
-import { quizTitleText } from './quizTitle';
+import { titleText } from './itemTitle';
 import { playBuzz, playDing } from './soundEffects';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -204,7 +204,7 @@ export default function FiftyMarkQuizModal({
           </div>
 
           <h2 id="fifty-quiz-title" className="mt-3 text-sm font-extrabold uppercase tracking-wider text-[#3b1d4a] sm:text-base">
-            {quizTitleText(item.title)} • {item.quizMarks || 50} Marks
+            {titleText(item.title)} • {item.quizMarks || 50} Marks
           </h2>
           {!done && questions.length > 0 && (
             <p className="mt-1 rounded-full bg-white/75 px-4 py-1 font-mono text-xs font-extrabold text-[#3b1d4a] shadow-2xs">

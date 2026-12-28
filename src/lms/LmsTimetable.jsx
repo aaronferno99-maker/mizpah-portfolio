@@ -25,7 +25,7 @@ import {
   readSaved,
   toSaved,
 } from './timetableEntries';
-import { splitQuizTitle } from './quizTitle';
+import { splitTitle } from './itemTitle';
 
 const KIND_STYLE = {
   class: { icon: Users, bar: 'bg-emerald-400', chip: 'bg-emerald-100 text-emerald-900' },
@@ -394,7 +394,7 @@ export default function LmsTimetable({
     const score = done ? results[entry.itemId]?.pct : null;
     const meta = [entry.detail, entry.paper || (entry.source === 'manual' ? 'Both papers' : '')].filter(Boolean).join(' · ');
     const isEditing = editing?.key === entry.key;
-    const { number, topic } = entry.kind === 'quiz' ? splitQuizTitle(entry.title) : { number: '', topic: entry.title };
+    const { number, topic } = entry.kind === 'quiz' ? splitTitle(entry.title) : { number: '', topic: entry.title };
 
     return (
       <li key={entry.key}>

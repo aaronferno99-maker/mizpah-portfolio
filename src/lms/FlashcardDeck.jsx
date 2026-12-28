@@ -73,6 +73,7 @@ export default function FlashcardDeck({ cards: allCards, heading, emptyText, onD
     setFlipped(false);
   }, [cardKey]);
 
+  const deckName = /^flashcards\b/i.test(heading || '') ? heading : `${heading} flashcards`;
   const total = cards.length;
   const currentIdRef = useRef(null);
   // The order resets in an effect, so fall back to the first card for the render before it does.
@@ -165,7 +166,7 @@ export default function FlashcardDeck({ cards: allCards, heading, emptyText, onD
   );
 
   return (
-    <section aria-label={`${heading} flashcards`} className="fc-stage">
+    <section aria-label={deckName} className="fc-stage">
       {/* Minimise / show arrow */}
       {!alwaysOpen && (
       <button
@@ -176,7 +177,7 @@ export default function FlashcardDeck({ cards: allCards, heading, emptyText, onD
         className="flex w-full max-w-4xl items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-white px-4 py-3 text-start shadow-xs hover:bg-violet-50 cursor-pointer"
       >
         <span className="min-w-0">
-          <span className="block text-sm font-extrabold text-indigo-950">{heading} flashcards</span>
+          <span className="lms-item-title block">{deckName}</span>
           <span className="block text-xs font-semibold text-slate-500">
             {total} card{total === 1 ? '' : 's'} · {open ? 'Tap the arrow to minimise' : 'Tap the arrow to see the flashcards'}
           </span>

@@ -5,6 +5,7 @@ import FlashcardDeck from './FlashcardDeck';
 import FlashcardManager from './FlashcardManager';
 import FolderShelf, { FolderTrail } from './FolderShelf';
 import { childFolders, findFolder, inFolder, inFolderDeep, spotKey } from './customFolders';
+import { titleText } from './itemTitle';
 import {
   downloadFlashcardSheetsTemplate,
   downloadFlashcardWordTemplate,
@@ -188,7 +189,7 @@ export default function StudyBrowser({
     const noun = section === 'flashcards' ? 'card' : section === 'videos' ? 'video' : 'item';
     return [kids && `${kids} folder${kids === 1 ? '' : 's'}`, `${n} ${noun}${n === 1 ? '' : 's'}`].filter(Boolean).join(' • ');
   };
-  const leafTitle = openFolder && fid ? openFolder.name : p2FolderObj?.label || subtopic || unit?.name;
+  const leafTitle = openFolder && fid ? titleText(openFolder.name) : p2FolderObj?.label || subtopic || unit?.name;
   const leafPlacement = fid ? { ...placement, folderId: fid } : placement;
   const deckCards = isInstructor ? leafCards.filter(isPublished) : leafCards;
 
@@ -301,7 +302,7 @@ export default function StudyBrowser({
           {fid && <FolderTrail folders={folders} folderId={fid} onOpen={(id) => onChange({ fid: id })} />}
         </ol>
         )}
-        <h2 id="study-heading" className="mt-1 text-2xl font-extrabold tracking-tight text-indigo-950 sm:text-3xl">
+        <h2 id="study-heading" className={`mt-1 text-2xl text-indigo-950 sm:text-3xl ${unit ? 'lms-name' : 'font-extrabold tracking-tight'}`}>
           {atLeaf ? leafTitle : unit ? unit.name : `${paper}: ${paperInfo.title}`}
         </h2>
       </nav>
@@ -328,7 +329,7 @@ export default function StudyBrowser({
                     onClick={() => openUnit(t.id)}
                     className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-gradient-to-br p-3.5 text-start transition-shadow hover:shadow-md cursor-pointer sm:min-h-32 sm:gap-3 sm:p-5 ${UNIT_TONES[idx % UNIT_TONES.length]}`}
                   >
-                    <span className="text-sm font-extrabold leading-snug text-indigo-950 sm:text-base">{t.label}</span>
+                    <span className="lms-tile-title text-indigo-950">{t.label}</span>
                     <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: t.id })} />
                   </button>
                 </li>
@@ -342,7 +343,7 @@ export default function StudyBrowser({
                   >
                     <span>
                       <span className="text-[10px] font-black uppercase tracking-wider text-violet-700 sm:text-xs">Unit {u.numeral}</span>
-                      <span className="mt-1 block text-sm font-extrabold leading-snug text-indigo-950 sm:text-base">{u.name}</span>
+                      <span className="lms-tile-title text-indigo-950 mt-1 block">{u.name}</span>
                     </span>
                     <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: u.id })} />
                   </button>
@@ -355,7 +356,7 @@ export default function StudyBrowser({
                 onClick={() => openUnit('other')}
                 className="flex h-full min-h-32 w-full flex-col justify-between gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-start hover:shadow-md cursor-pointer"
               >
-                <span className="text-base font-extrabold text-indigo-950">Other topics</span>
+                <span className="lms-tile-title text-indigo-950">Other topics</span>
                 <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId: 'other' })} />
               </button>
             </li>
@@ -366,7 +367,7 @@ export default function StudyBrowser({
               onClick={() => openUnit('*')}
               className="flex h-full min-h-32 w-full flex-col justify-between gap-3 rounded-2xl border border-indigo-950 bg-indigo-950 p-5 text-start text-white hover:shadow-md cursor-pointer"
             >
-              <span className="text-base font-extrabold">Everything in {paper}</span>
+              <span className="lms-tile-title text-white">Everything in {paper}</span>
               <span className="text-xs font-semibold text-violet-200">All units together</span>
             </button>
           </li>
@@ -383,7 +384,7 @@ export default function StudyBrowser({
                 onClick={() => setSubtopic(stObj.id)}
                 className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-gradient-to-br p-3.5 text-start transition-shadow hover:shadow-md cursor-pointer sm:min-h-28 sm:gap-3 sm:p-5 ${UNIT_TONES[idx % UNIT_TONES.length]}`}
               >
-                <span className="text-sm font-extrabold leading-snug text-indigo-950 sm:text-base">{stObj.label}</span>
+                <span className="lms-tile-title text-indigo-950">{stObj.label}</span>
                 <CountLine sections={sections} counts={countAt(contents, visibleCards, { paper, unitId, subtopic: stObj.id })} />
               </button>
             </li>
@@ -394,7 +395,7 @@ export default function StudyBrowser({
               onClick={() => setSubtopic('')}
               className="flex h-full min-h-28 w-full flex-col justify-between gap-3 rounded-2xl border border-indigo-950 bg-indigo-950 p-5 text-start text-white hover:shadow-md cursor-pointer"
             >
-              <span className="text-base font-extrabold">Whole unit</span>
+              <span className="lms-tile-title text-white">Whole unit</span>
               <span className="text-xs font-semibold text-violet-200">Everything in {unit.name}</span>
             </button>
           </li>
@@ -439,7 +440,7 @@ export default function StudyBrowser({
                 spot={spot}
                 folderId={fid}
                 isInstructor={isInstructor}
-                title={fid ? `Sub-folders in ${openFolder.name}` : `Subtopics in ${p2FolderObj?.label || subtopic}`}
+                title={fid ? `Sub-folders in ${titleText(openFolder.name)}` : `Subtopics in ${p2FolderObj?.label || subtopic}`}
                 countOf={folderCount}
                 onOpen={(id) => onChange({ fid: id })}
                 onCreate={folderApi.onCreate && ((name, parentId) => folderApi.onCreate({ name, area, spot, parentId }))}
@@ -454,7 +455,7 @@ export default function StudyBrowser({
                   <>
                     {subFolders.length > 0 && (
                       <h3 className="mb-3 text-sm font-extrabold uppercase tracking-wider text-slate-600">
-                        {fid ? `Cards in ${openFolder.name}` : isInstructor ? 'Cards not in a subtopic yet' : `More ${leafTitle} cards`}
+                        {fid ? `Cards in ${titleText(openFolder.name)}` : isInstructor ? 'Cards not in a subtopic yet' : `More ${leafTitle} cards`}
                       </h3>
                     )}
                     <FlashcardDeck
@@ -492,7 +493,7 @@ export default function StudyBrowser({
                       className="clay-pill-purple inline-flex h-10 items-center gap-1.5 px-4 text-xs font-extrabold cursor-pointer"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
-                      {fid ? `${sectionInfo.addLabel.replace(' here', '')} to ${openFolder.name}` : sectionInfo.addLabel}
+                      {fid ? `${sectionInfo.addLabel.replace(' here', '')} to ${titleText(openFolder.name)}` : sectionInfo.addLabel}
                     </button>
                   </div>
                 )}

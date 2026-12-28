@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronRight, Folder, FolderPlus, Pencil, Trash2 } from 'lucide-react';
 import { childFolders, folderPath } from './customFolders';
+import { splitTitle, titleText } from './itemTitle';
 
 const TONES = [
   'from-violet-50 to-white border-violet-200',
@@ -18,13 +19,23 @@ export function FolderTrail({ folders, folderId, onOpen }) {
       <ChevronRight className="h-4 w-4" aria-hidden="true" />
       {i < path.length - 1 ? (
         <button type="button" onClick={() => onOpen(f.id)} className="rounded-md px-1 hover:text-violet-700 cursor-pointer">
-          {f.name}
+          {titleText(f.name)}
         </button>
       ) : (
-        <span className="px-1 text-indigo-950">{f.name}</span>
+        <span className="px-1 text-indigo-950">{titleText(f.name)}</span>
       )}
     </li>
   ));
+}
+
+function FolderName({ name }) {
+  const { number, topic } = splitTitle(name);
+  return (
+    <span className="min-w-0">
+      {number && <span className="mb-1 block text-xs font-bold text-violet-700">{number}</span>}
+      <span className="lms-tile-title text-indigo-950 block">{topic}</span>
+    </span>
+  );
 }
 
 function NameForm({ initial = '', label, submitLabel, onSubmit, onCancel }) {
@@ -141,9 +152,10 @@ export default function FolderShelf({
                     onClick={() => onOpen(f.id)}
                     className={`flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-2xl border bg-linear-to-br p-3.5 text-start transition-shadow hover:shadow-md cursor-pointer sm:p-5 ${TONES[idx % TONES.length]}`}
                   >
-                    <span className="flex items-start gap-2 pe-14">
-                      <Folder className="mt-0.5 h-4 w-4 shrink-0 text-violet-700" aria-hidden="true" />
-                      <span className="text-sm font-extrabold leading-snug text-indigo-950 sm:text-base">{f.name}</span>
+                    {/* On phones the name goes under the icon, clear of the rename and delete buttons */}
+                    <span className={`flex flex-col items-start gap-2.5 sm:flex-row sm:gap-2 ${canEdit ? 'sm:pe-14' : ''}`}>
+                      <Folder className="h-4 w-4 shrink-0 text-violet-700 sm:mt-0.5" aria-hidden="true" />
+                      <FolderName name={f.name} />
                     </span>
                     <span className="text-xs font-semibold text-slate-500">{countOf(f.id)}</span>
                   </button>

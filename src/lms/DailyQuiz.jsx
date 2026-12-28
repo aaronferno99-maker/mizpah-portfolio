@@ -2,7 +2,7 @@ import { PractisePrompt } from './FlashcardPractice';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, ChevronRight, RotateCcw, X } from 'lucide-react';
-import { quizTitleText } from './quizTitle';
+import { titleText } from './itemTitle';
 import { playBuzz, playDing } from './soundEffects';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -331,7 +331,7 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
         <div className="dq-card">
           <Doodles />
           <Title />
-          <p className="dq-sub">{quizTitleText(item.title)}</p>
+          <p className="dq-sub">{titleText(item.title)}</p>
           {questions.length > 0 && !done && (
             <div className="dq-progress" aria-hidden="true">
               <span style={{ width: `${((index + (picked != null ? 1 : 0)) / questions.length) * 100}%` }} />

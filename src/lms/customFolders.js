@@ -5,6 +5,7 @@
 // spot  - the built-in topic it sits in (see spotKey), so it shows up in the right place
 // An item (quiz, material, video or flashcard) is inside a folder when its `folderId` names it.
 
+import { titleText } from './itemTitle';
 import { PAPER1_TOPICS, foldersOf, quizPlace, topicInfo } from './quizTopics';
 import { getUnit, placeItem } from './syllabus';
 
@@ -104,7 +105,7 @@ export function folderChoices(folders, area, spot) {
   const out = [];
   const walk = (parentId, prefix) => {
     childFolders(folders, area, spot, parentId).forEach((f) => {
-      const label = prefix ? `${prefix} › ${f.name}` : f.name;
+      const label = prefix ? `${prefix} › ${titleText(f.name)}` : titleText(f.name);
       out.push({ id: f.id, label });
       walk(f.id, label);
     });
