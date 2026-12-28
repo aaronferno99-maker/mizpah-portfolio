@@ -238,9 +238,10 @@ export async function setUpProfessor({ code, password }) {
     body: { code, password },
   });
   if (error) {
-    const expired = error.context?.status === 403;
+    const status = error.context?.status;
+    if (status === 429) throw new Error('Too many tries. Please wait an hour and try again.');
     throw new Error(
-      expired
+      status === 403
         ? 'This link has expired or was already used. Please ask for a new one.'
         : 'The password was not saved. Please try again, or ask for a new link.'
     );
@@ -335,7 +336,7 @@ export async function saveOwnProgress(studentId, student) {
   if (error) throw error;
 }
 
-// Paper 1 doubt tutor. Returns { answer, left } or { fallback: 'limit' | 'offline' }.
+// Paper 1 doubt tutor. Returns { answer, left } or { fallback: 'limit' | 'busy' | 'offline' }.
 export async function askDoubtTutor({ question, history, notes }) {
   try {
     const { data, error } = await supabase.functions.invoke('doubt-tutor', {

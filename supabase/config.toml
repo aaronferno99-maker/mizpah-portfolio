@@ -1,0 +1,15 @@
+# Which functions need a Supabase key on every call. Kept here so a deploy can't switch it off by mistake.
+project_id = "bygqvbxgsjdnjxxzlscv"
+
+[functions.doubt-tutor]
+verify_jwt = true
+
+[functions.student-signup]
+verify_jwt = true
+
+[functions.professor-setup]
+verify_jwt = true
+
+# Meta can't send a Supabase key; the function checks Meta's signature instead.
+[functions.whatsapp-bot]
+verify_jwt = false
