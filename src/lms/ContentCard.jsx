@@ -3,6 +3,7 @@ import { ClipboardCheck, Edit3, FileText, Lock, Play, Presentation, Trash2, Unlo
 import FolderSelect from './FolderSelect';
 import { QuizFlashcardLink } from './FlashcardLinkPicker';
 import PlacementSelect from './PlacementSelect';
+import { splitQuizTitle } from './quizTitle';
 import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizPlace } from './quizTopics';
 
 function badgeFor(type) {
@@ -42,6 +43,7 @@ export default function ContentCard({
 }) {
   const badge = badgeFor(item.type);
   const Icon = badge.icon;
+  const { number, topic } = item.type === 'quiz' ? splitQuizTitle(item.title) : { number: '', topic: item.title };
   const quizMarks = item.quizMarks || (item.daily ? 20 : null);
   const qPlace = item.type === 'quiz' ? quizPlace(item) : null;
   const allQuizTopics =
@@ -70,9 +72,10 @@ export default function ContentCard({
             <Icon className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="line-clamp-2 text-sm font-extrabold leading-snug text-indigo-950">{item.title}</h4>
+            {number && <p className="mb-1 text-xs font-bold text-violet-700">{number}</p>}
+            <h4 className="lms-item-title">{topic}</h4>
             {item.description && (
-              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">{item.description}</p>
+              <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">{item.description}</p>
             )}
           </div>
         </div>
