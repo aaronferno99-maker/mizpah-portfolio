@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layers, Search, X } from 'lucide-react';
+import { titleText } from './itemTitle';
 import { isPublished } from './syllabus';
 import { quizPlace, topicInfo, folderInfo } from './quizTopics';
 import { LINK_MODES, linkMode, linkedFlashcards, sameTopicCards } from './quizFlashcardLink';
@@ -130,7 +131,7 @@ function FlashcardLinkPicker({ quiz, initialIds, flashcards, onClose, onSave }) 
             <h3 id={`fcpick-title-${quiz.id}`} className="text-lg font-extrabold text-indigo-950">
               Flashcards for this quiz
             </h3>
-            <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{quiz.title}</p>
+            <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{titleText(quiz.title)}</p>
           </div>
           <button
             type="button"

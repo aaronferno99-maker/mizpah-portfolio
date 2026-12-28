@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Folder, FolderPlus, FolderTree, Pencil, Trash2 } from 'lucide-react';
 import { FOLDER_AREAS, childFolders, spotKey, spotLabel } from './customFolders';
+import { splitTitle } from './itemTitle';
 import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf } from './quizTopics';
 
 function InlineName({ initial = '', placeholder, submitLabel, onSubmit, onCancel }) {
@@ -43,12 +44,13 @@ function InlineName({ initial = '', placeholder, submitLabel, onSubmit, onCancel
 
 function FolderRow({ folder, folders, area, spot, depth, editing, setEditing, onCreate, onRename, onDelete, onOpen }) {
   const kids = childFolders(folders, area, spot, folder.id);
+  const { number, topic } = splitTitle(folder.name);
   const isRenaming = editing === `rename-${folder.id}`;
   const isAdding = editing === `add-${folder.id}`;
   return (
     <li>
       <div
-        className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-100 bg-white px-3 py-2"
+        className="flex flex-wrap items-center gap-1 rounded-xl border border-violet-100 bg-white px-3 py-2 sm:gap-2"
         style={{ marginInlineStart: depth * 20 }}
       >
         {isRenaming ? (
@@ -64,8 +66,13 @@ function FolderRow({ folder, folders, area, spot, depth, editing, setEditing, on
           />
         ) : (
           <>
-            <Folder className="h-4 w-4 shrink-0 text-violet-700" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-indigo-950">{folder.name}</span>
+            <span className="flex min-w-0 basis-full items-start gap-2.5 py-1 sm:flex-1 sm:basis-0 sm:items-center">
+              <Folder className="mt-1 h-4 w-4 shrink-0 text-violet-700 sm:mt-0" aria-hidden="true" />
+              <span className="flex min-w-0 flex-col gap-x-3 gap-y-0.5 sm:flex-row sm:items-baseline">
+                {number && <span className="shrink-0 text-xs font-bold text-violet-700 tabular-nums sm:w-24">{number}</span>}
+                <span className="lms-item-title min-w-0">{topic}</span>
+              </span>
+            </span>
             <button
               type="button"
               onClick={() => setEditing(`add-${folder.id}`)}

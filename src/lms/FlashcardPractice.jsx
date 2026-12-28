@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArrowRight, Layers, X } from 'lucide-react';
 import FlashcardDeck from './FlashcardDeck';
+import { titleText } from './itemTitle';
 
 const PROMPT_STYLES = {
   light: {
@@ -103,8 +104,8 @@ export default function FlashcardPracticeModal({ practice, onClose, onOpenFlashc
               <span className="inline-block rounded-full bg-violet-100 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wider text-violet-800">
                 Flashcard practice
               </span>
-              <h2 id="fc-practice-title" className="mt-2 text-2xl font-extrabold text-indigo-950">
-                {practice.quiz.title}
+              <h2 id="fc-practice-title" className="lms-name mt-2 text-2xl text-indigo-950">
+                {titleText(practice.quiz.title)}
               </h2>
               <p className="mt-1 text-sm text-slate-600">
                 Answer each card, then flip it to read the explanation.

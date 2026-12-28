@@ -2,6 +2,7 @@ import { ChevronRight, ClipboardCheck, Plus, Trophy } from 'lucide-react';
 import ContentCard from './ContentCard';
 import FolderShelf, { FolderTrail } from './FolderShelf';
 import { childFolders, findFolder, inFolder as inCustomFolder, inFolderDeep, spotKey } from './customFolders';
+import { titleText } from './itemTitle';
 import { isDailyQuiz } from './DailyQuiz';
 import { CORE_TOPICS, LIT_TOPICS, MIXED_FOLDERS, MIXED_TOPIC, OTHER_TOPIC, PAPER1_TOPICS, folderInfo, foldersOf, quizPlace, topicInfo } from './quizTopics';
 
@@ -173,8 +174,8 @@ export default function QuizBrowser({
       )}
 
       <div className={`${topic ? 'mt-2' : ''} space-y-4`}>
-        <h2 id="quiz-browser-heading" className="text-2xl font-extrabold text-indigo-950 sm:text-3xl">
-          {!topic ? 'Quizzes' : fid ? openFolder.name : atLeaf && fInfo ? `${tInfo?.short} · ${fInfo.label}` : tInfo?.label}
+        <h2 id="quiz-browser-heading" className={`text-2xl text-indigo-950 sm:text-3xl ${topic ? 'lms-name' : 'font-extrabold'}`}>
+          {!topic ? 'Quizzes' : fid ? titleText(openFolder.name) : atLeaf && fInfo ? `${tInfo?.short} · ${fInfo.label}` : tInfo?.label}
         </h2>
 
         {/* Paper 1 & Paper 2 tabs with Create Quiz on the same row */}
@@ -287,7 +288,7 @@ export default function QuizBrowser({
                       onClick={() => onChange({ qTopic: t.id, qFolder: '' })}
                       className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[i % TONES.length]}`}
                     >
-                      <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">
+                      <span className="lms-tile-title text-indigo-950">
                         {t.label}
                       </span>
                       <span className="mt-2 text-xs font-semibold text-slate-500">
@@ -315,7 +316,7 @@ export default function QuizBrowser({
                       onClick={() => onChange({ qTopic: t.id, qFolder: '' })}
                       className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[(i + 1) % TONES.length]}`}
                     >
-                      <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">{t.label}</span>
+                      <span className="lms-tile-title text-indigo-950">{t.label}</span>
                       <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inTopic(t.id))}</span>
                     </button>
                   </li>
@@ -339,7 +340,7 @@ export default function QuizBrowser({
                       onClick={() => onChange({ qTopic: MIXED_TOPIC.id, qFolder: f.id })}
                       className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[(i + 4) % TONES.length]}`}
                     >
-                      <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">{f.label}</span>
+                      <span className="lms-tile-title text-indigo-950">{f.label}</span>
                       <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inFolder(MIXED_TOPIC.id, f.id))}</span>
                     </button>
                   </li>
@@ -360,7 +361,7 @@ export default function QuizBrowser({
                     onClick={() => onChange({ qTopic: OTHER_TOPIC.id, qFolder: '' })}
                     className={`flex h-full min-h-24 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[1]}`}
                   >
-                    <span className="text-base font-extrabold leading-snug text-indigo-950 sm:text-lg">{OTHER_TOPIC.label}</span>
+                    <span className="lms-tile-title text-indigo-950">{OTHER_TOPIC.label}</span>
                     <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inTopic(OTHER_TOPIC.id))}</span>
                   </button>
                 </li>
@@ -380,7 +381,7 @@ export default function QuizBrowser({
                 onClick={() => onChange({ qFolder: f.id, qKind: kind })}
                 className={`flex h-full min-h-20 w-full flex-col justify-between rounded-2xl border bg-linear-to-br p-4 text-start shadow-xs transition-shadow hover:shadow-md cursor-pointer ${TONES[i % TONES.length]}`}
               >
-                <span className="text-base font-extrabold leading-snug text-indigo-950">{f.label}</span>
+                <span className="lms-tile-title text-indigo-950">{f.label}</span>
                 <span className="mt-2 text-xs font-semibold text-slate-500">{countLine(inFolderAllKinds(topic, f.id))}</span>
               </button>
             </li>
@@ -430,7 +431,7 @@ export default function QuizBrowser({
                 spot={spot}
                 folderId={fid}
                 isInstructor={isInstructor}
-                title={fid ? `Sub-folders in ${openFolder.name}` : `Folders in ${fInfo?.label || folder}`}
+                title={fid ? `Sub-folders in ${titleText(openFolder.name)}` : `Folders in ${fInfo?.label || folder}`}
                 countOf={folderCount}
                 onOpen={(id) => onChange({ fid: id })}
                 onCreate={folderApi.onCreate && ((name, parentId) => folderApi.onCreate({ name, area: 'quizzes', spot, parentId }))}
@@ -448,7 +449,7 @@ export default function QuizBrowser({
                 className="clay-pill-purple inline-flex h-10 items-center gap-1.5 px-4 text-xs font-extrabold cursor-pointer"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                {fid ? `Add quiz to ${openFolder.name}` : kindInfo.addLabel}
+                {fid ? `Add quiz to ${titleText(openFolder.name)}` : kindInfo.addLabel}
               </button>
             </div>
           )}

@@ -3,7 +3,7 @@ import { ClipboardCheck, Edit3, FileText, Lock, Play, Presentation, Trash2, Unlo
 import FolderSelect from './FolderSelect';
 import { QuizFlashcardLink } from './FlashcardLinkPicker';
 import PlacementSelect from './PlacementSelect';
-import { splitQuizTitle } from './quizTitle';
+import { splitTitle } from './itemTitle';
 import { CORE_TOPICS, LIT_TOPICS, PAPER1_TOPICS, foldersOf, quizPlace } from './quizTopics';
 
 function badgeFor(type) {
@@ -43,7 +43,7 @@ export default function ContentCard({
 }) {
   const badge = badgeFor(item.type);
   const Icon = badge.icon;
-  const { number, topic } = item.type === 'quiz' ? splitQuizTitle(item.title) : { number: '', topic: item.title };
+  const { number, topic } = item.type === 'quiz' ? splitTitle(item.title) : { number: '', topic: item.title };
   const quizMarks = item.quizMarks || (item.daily ? 20 : null);
   const qPlace = item.type === 'quiz' ? quizPlace(item) : null;
   const allQuizTopics =

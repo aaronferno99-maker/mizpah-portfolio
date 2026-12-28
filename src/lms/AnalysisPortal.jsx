@@ -9,7 +9,7 @@ import {
   Target,
   TrendingUp,
 } from 'lucide-react';
-import { quizTitleText } from './quizTitle';
+import { titleText } from './itemTitle';
 
 const MOTIVATION_POOL = {
   struggling: [
@@ -532,7 +532,7 @@ export default function AnalysisPortal({
                   const comment = pct >= 85 ? 'Best' : pct >= 70 ? 'Great' : pct >= 50 ? 'Good' : 'Promising';
                   return (
                     <tr key={`${r.itemId || r.title}-${idx}`} className="hover:bg-violet-50/30">
-                      <td className="px-4 py-2.5 font-extrabold text-indigo-950">{quizTitleText(r.title)}</td>
+                      <td className="px-4 py-2.5 font-extrabold text-indigo-950">{titleText(r.title)}</td>
                       <td className="px-4 py-2.5 text-slate-600">{r.subject || 'Paper 2'}</td>
                       <td className="px-4 py-2.5 font-mono text-slate-500">{r.dateIso || '—'}</td>
                       <td className="px-4 py-2.5 font-mono font-bold text-indigo-950">
