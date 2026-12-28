@@ -2,29 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import './studentGuard.css';
 
 // Keeps students from copying portal content, and discourages screenshots. An attempt covers the page
-// with a warning that carries the student's name and email; pages stay unmarked otherwise. A web page
+// with a warning over a Mizpah360 watermark; pages stay unmarked otherwise. A web page
 // cannot see most captures (phone buttons, recorders, another camera).
 
 // data-no-copy: a box that the portal fills with study text
 const isTyping = (target) =>
   Boolean(target?.closest?.('input, textarea, [contenteditable="true"]')) && !target.closest('[data-no-copy]');
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-
-function escapeXml(text) {
-  return text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
-
-// The student's details in a staggered pattern, for the dark cover behind the warning
-function watermarkImage(name, email) {
-  const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const line = escapeXml(`${name} · ${email} · ${day}`);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="220">
-    <g fill="#ffffff" fill-opacity="0.22" font-family="Inter, system-ui, sans-serif" font-size="13" text-anchor="middle">
-      <text x="190" y="55" transform="rotate(-12 190 55)">${line}</text>
-      <text x="570" y="165" transform="rotate(-12 570 165)">${line}</text>
-    </g></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
 
 const WARNING_TITLES = {
   copy: 'Copying is not allowed',
@@ -58,10 +42,6 @@ export default function StudentGuard({ name = '', email = '', hideWhenAway = tru
     root.classList.add('student-guard');
     return () => root.classList.remove('student-guard');
   }, []);
-
-  useEffect(() => {
-    dialogRef.current?.style.setProperty('--student-watermark', watermarkImage(name, email));
-  }, [name, email]);
 
   useEffect(() => {
     // Opened straight away, not after a render: a capture can follow the key press at once
