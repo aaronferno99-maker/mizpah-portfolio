@@ -121,6 +121,8 @@ const bodies = {
     `<h2>Certifications</h2>${list(portfolio.certifications, (c) => `${esc(c.course)}, ${esc(c.provider)} (${esc(c.year)})`)}` +
     `<h2>Faculty development programmes</h2>${list(portfolio.fdps, esc)}` +
     `<h2>Workshops</h2>${list(portfolio.workshops, esc)}`,
+  articles: () =>
+    `<p>Paste a DOI to see an article's details. If a free, legal copy exists, you can view or download it. If not, you get a link to the publisher.</p>`,
   contact: () =>
     `<p>${esc(profile.name)} is based in ${esc(profile.location)} and is open to teaching, research collaboration, invited talks and UGC NET English guidance.</p>` +
     list(profile.academicProfiles, (p) => link(p.url, p.label)),
@@ -136,6 +138,7 @@ const NAV = [
   ['/projects/', 'Projects'],
   ['/blog/', 'Blog'],
   ['/credentials/', 'Credentials'],
+  ['/articles/', 'Find an article'],
   ['/contact/', 'Contact'],
   ['/lms/', 'UGC NET portal'],
 ];
@@ -181,6 +184,7 @@ const HEADINGS = {
   projects: 'Projects and invited talks',
   blog: blog.heroTitle,
   credentials: 'Certifications and awards',
+  articles: 'Find an article by DOI',
   contact: `Contact ${profile.name}`,
 };
 const sitemap = [];
@@ -191,13 +195,13 @@ for (const section of Object.keys(SECTION_PATHS)) {
   const meta = pageMeta({ view: 'portfolio', section, postSlug: '' }, portfolio, blog);
   const isProfile = section === 'home' || section === 'about';
   const page = {
-    '@type': isProfile ? 'ProfilePage' : section === 'blog' ? 'Blog' : 'CollectionPage',
+    '@type': isProfile ? 'ProfilePage' : section === 'blog' ? 'Blog' : section === 'articles' ? 'WebPage' : 'CollectionPage',
     '@id': `${SITE_URL}${meta.path}#page`,
     url: SITE_URL + meta.path,
     name: meta.title,
     description: meta.description,
     isPartOf: { '@id': siteId },
-    ...(isProfile ? { mainEntity: { '@id': personId } } : { about: { '@id': personId } }),
+    ...(isProfile ? { mainEntity: { '@id': personId } } : section === 'articles' ? {} : { about: { '@id': personId } }),
   };
   const graph = [website, person, page];
   if (section !== 'home') graph.push(breadcrumb([['Home', '/'], [HEADINGS[section], meta.path]]));

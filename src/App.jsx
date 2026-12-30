@@ -7,6 +7,7 @@ import PrintCv from './home/PrintCv';
 import ProfileSection from './components/ProfileSection';
 import PublicationsSection from './components/PublicationsSection';
 import ProjectsAndCredentialsSection from './components/ProjectsAndCredentialsSection';
+import ArticleFinder from './components/ArticleFinder';
 import ContactSection from './components/ContactSection';
 import BlogPage from './components/BlogPage';
 import BlogEditorModal from './components/BlogEditorModal';
@@ -657,7 +658,7 @@ export default function App() {
                   <span>Back to home</span>
                 </button>
 
-                {openEditor && (
+                {openEditor && portfolioSection !== 'articles' && (
                   <button
                     type="button"
                     onClick={() => handleOpenEditor()}
@@ -747,6 +748,8 @@ export default function App() {
                 onEditSection={openEditor}
               />
             )}
+
+            {portfolioSection === 'articles' && <ArticleFinder />}
 
             {portfolioSection === 'contact' && (
               <ContactSection data={portfolioData} onEditSection={openEditor} />
