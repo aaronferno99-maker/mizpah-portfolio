@@ -100,7 +100,7 @@ function Result({ article }) {
             </p>
             <p className="prose-pretty mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
               {article.copyChecked
-                ? 'The publisher may ask for payment or a college login. Your library may have access, and many authors will send a copy if you email them.'
+                ? 'The publisher may ask for payment or a college login. Students and staff of government colleges and universities in India may have access through One Nation One Subscription. Many authors will also send a copy if you email them.'
                 : 'The article exists, but its open-access record is not available right now. The publisher’s page will show whether it is free.'}
             </p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -110,6 +110,9 @@ function Result({ article }) {
               <OutLink href={scholar} icon={Search}>
                 Search Google Scholar
               </OutLink>
+              {article.copyChecked && (
+                <OutLink href="https://www.onos.gov.in/">One Nation One Subscription</OutLink>
+              )}
             </div>
           </>
         )}
