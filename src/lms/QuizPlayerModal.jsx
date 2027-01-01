@@ -16,6 +16,7 @@ import {
 import { titleText } from './itemTitle';
 import { extractYouTubeEmbedUrl } from './lmsData';
 import { playSuccessChord, playTone } from './soundEffects';
+import { useQuizMarking } from './quizMarking';
 import { safeUrl } from '../utils/imageUpload';
 
 function formatSeconds(sec) {
@@ -413,6 +414,7 @@ export default function QuizPlayerModal({
   const [result, setResult] = useState(null);
   const [layout, setLayout] = useState(null); // null until chosen: 'standard' | 'exam'
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const { questions, submit, busy, error } = useQuizMarking(item);
 
   const isScheduledFuture =
     !isInstructor && item?.releaseAt && new Date(item.releaseAt).getTime() > Date.now();
@@ -448,18 +450,16 @@ export default function QuizPlayerModal({
   const answersRef = useRef(answers);
   answersRef.current = answers;
 
-  const finish = (timedOut = false) => {
-    const qs = item.questions || [];
-    const finalAnswers = answersRef.current;
-    const correctCount = qs.reduce(
-      (acc, q, idx) => (finalAnswers[idx] === q.correctIndex ? acc + 1 : acc),
-      0
-    );
-    const pct = qs.length ? Math.round((correctCount / qs.length) * 100) : 100;
+  const finish = async (timedOut = false) => {
+    const marked = await submit(answersRef.current);
+    if (!marked) return;
+    const { isOpen, ...score } = marked;
+    onCompleteItem(item, score.pct, score.answers);
+    if (!isOpen()) return;
     if (!timedOut) playSuccessChord();
-    setResult({ correctCount, total: qs.length, pct, answers: finalAnswers, timedOut });
+    setAnswers(score.answers);
+    setResult({ ...score, timedOut });
     setLayout('standard');
-    onCompleteItem(item, pct, finalAnswers);
     setTimeout(() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   };
   const finishRef = useRef(finish);
@@ -486,7 +486,6 @@ export default function QuizPlayerModal({
   }
 
   const embedUrl = item.type === 'video' ? extractYouTubeEmbedUrl(item.videoUrl) : null;
-  const questions = item.questions || [];
   const answeredCount = Object.keys(answers).length;
 
   const handleRetake = (nextLayout) => {
@@ -509,6 +508,11 @@ export default function QuizPlayerModal({
       className={`clay-dialog clay-dialog-full ${isInstructor ? '' : 'no-copy'}`}
       {...blockCopy}
     >
+      {error && !result && (
+        <p role="alert" className="sticky top-0 z-20 bg-rose-100 px-4 py-3 text-center text-sm font-bold text-rose-900">
+          {error}
+        </p>
+      )}
       {examMode ? (
         <ExamLayout
           item={item}
@@ -718,7 +722,7 @@ export default function QuizPlayerModal({
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="clay-pill-purple px-6 py-2.5 text-sm font-extrabold cursor-pointer">
+                  <button type="submit" disabled={busy} className="clay-pill-purple px-6 py-2.5 text-sm font-extrabold cursor-pointer">
                     Submit test
                   </button>
                 </div>

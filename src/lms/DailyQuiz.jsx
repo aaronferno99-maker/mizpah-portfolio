@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, ChevronRight, RotateCcw, X } from 'lucide-react';
 import { titleText } from './itemTitle';
 import { playBuzz, playDing } from './soundEffects';
+import { firstUnanswered, useQuizMarking } from './quizMarking';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const POP = { type: 'spring', stiffness: 380, damping: 17 };
@@ -128,7 +129,7 @@ function ExtraLines({ q, matchData }) {
   );
 }
 
-function QuestionScreen({ q, index, total, picked, onPick }) {
+function QuestionScreen({ q, index, total, picked, busy, onPick }) {
   const reduce = useReducedMotion();
   const answered = picked != null;
   const from = (v) => (reduce ? false : v);
@@ -175,7 +176,7 @@ function QuestionScreen({ q, index, total, picked, onPick }) {
               <motion.button
                 type="button"
                 className={`dq-option ${state}`}
-                disabled={answered}
+                disabled={answered || busy}
                 onClick={() => onPick(i)}
                 whileTap={answered ? undefined : { scale: 0.97 }}
                 animate={state === 'is-wrong' && !reduce ? { x: [0, -7, 7, -4, 4, 0] } : { x: 0 }}
@@ -268,10 +269,11 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [done, setDone] = useState(false);
+  const { questions, mark, submit, busy, error } = useQuizMarking(item);
 
   useEffect(() => {
-    setIndex(0);
-    setAnswers(previousResult?.answers || {});
+    setIndex(firstUnanswered(item));
+    setAnswers(previousResult?.answers || item?.myPicks || {});
     setDone(Boolean(previousResult));
   }, [item, previousResult]);
 
@@ -284,7 +286,6 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
 
   if (!item) return <dialog ref={dialogRef} className="clay-dialog clay-dialog-full dq-dialog" />;
 
-  const questions = item.questions || [];
   const q = questions[index];
   const picked = answers[index];
   const blockCopy = isInstructor
@@ -296,21 +297,26 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
         onDragStart: (e) => e.preventDefault(),
       };
 
-  const pick = (i) => {
-    setAnswers((a) => ({ ...a, [index]: i }));
-    if (i === q.correctIndex) playDing();
+  const pick = async (i) => {
+    const marked = await mark(index, i);
+    if (!marked?.isOpen()) return;
+    setAnswers((a) => ({ ...a, [index]: marked.pick }));
+    if (marked.isCorrect) playDing();
     else playBuzz();
   };
 
-  const next = () => {
+  const next = async () => {
     if (index < questions.length - 1) {
       setIndex(index + 1);
       return;
     }
-    const correct = questions.reduce((n, qq, i) => (answers[i] === qq.correctIndex ? n + 1 : n), 0);
-    const pct = questions.length ? Math.round((correct / questions.length) * 100) : 0;
-    setDone(true);
-    onCompleteItem?.(item, pct, answers);
+    const result = await submit(answers);
+    if (!result) return;
+    if (result.isOpen()) {
+      setAnswers(result.answers);
+      setDone(true);
+    }
+    onCompleteItem?.(item, result.pct, result.answers);
   };
 
   return (
@@ -359,15 +365,16 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
               <div className="dq-body">
                 <AnimatePresence mode="wait">
                   <motion.div key={index} exit={{ opacity: 0, x: -40, transition: { duration: 0.2 } }}>
-                    <QuestionScreen q={q} index={index} total={questions.length} picked={picked} onPick={pick} />
+                    <QuestionScreen q={q} index={index} total={questions.length} picked={picked} busy={busy} onPick={pick} />
                   </motion.div>
                 </AnimatePresence>
               </div>
+              {error && <p role="alert" className="dq-explain-text mt-3 text-center">{error}</p>}
               <div className="dq-actions">
                 <button type="button" onClick={() => setIndex(Math.max(0, index - 1))} disabled={index === 0} className="dq-btn">
                   Back
                 </button>
-                <button type="button" onClick={next} disabled={picked == null} className="dq-btn dq-btn-main">
+                <button type="button" onClick={next} disabled={picked == null || busy} className="dq-btn dq-btn-main">
                   {index < questions.length - 1 ? 'Next question' : 'See my score'}
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>

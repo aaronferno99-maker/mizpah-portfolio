@@ -214,6 +214,17 @@ export default function LmsDashboard({
   useEffect(() => {
     if (quizNeedsAccess) onRefreshContent?.();
   }, [quizNeedsAccess, openItemId, onRefreshContent]);
+  // Closing a quiz fetches what the server has marked, so opening it again continues or shows the review
+  const openStudentQuizId = !isInstructor && openQuiz ? openQuiz.id : null;
+  useEffect(() => {
+    if (!openStudentQuizId) return undefined;
+    return () => onRefreshContent?.();
+  }, [openStudentQuizId, onRefreshContent]);
+  // Without the answers there is no review to show: the server has not recorded this quiz as finished
+  const previousResult =
+    openQuiz && !isInstructor && !quizNeedsAccess && !openQuiz.answersHidden
+      ? currentStudent?.quizResults?.[openQuiz.id]
+      : null;
   const activeDailyItem = !quizNeedsAccess && isDailyQuiz(openQuiz) ? openQuiz : null;
   const activeFiftyItem = !quizNeedsAccess && !activeDailyItem && isFiftyMarkQuiz(openQuiz) ? openQuiz : null;
   const activePlayerItem =
@@ -334,6 +345,7 @@ export default function LmsDashboard({
 
   const canTakeFullQuiz = useMemo(() => {
     if (isInstructor) return true;
+    if (typeof lmsState.canTakeFullQuiz === 'boolean') return lmsState.canTakeFullQuiz;
     const override = quizAccessMode(lmsState.fullQuizAccessMap, user);
     if (override === 'allowed') return true;
     if (override === 'blocked') return false;
@@ -341,7 +353,7 @@ export default function LmsDashboard({
     return (lmsState.contents || []).some(
       (c) => c.type === 'quiz' && c.isWeeklyQuiz && completed.has(c.id)
     );
-  }, [isInstructor, currentStudent, user, lmsState.fullQuizAccessMap, lmsState.contents]);
+  }, [isInstructor, currentStudent, user, lmsState.canTakeFullQuiz, lmsState.fullQuizAccessMap, lmsState.contents]);
 
   const handleSetFullQuizAccess = (studentId, mode) => {
     if (!studentId) return;
@@ -1359,7 +1371,7 @@ export default function LmsDashboard({
 
       <DailyQuizModal
         item={activeDailyItem}
-        previousResult={activeDailyItem && !isInstructor ? currentStudent?.quizResults?.[activeDailyItem.id] : null}
+        previousResult={activeDailyItem ? previousResult : null}
         isInstructor={isInstructor}
         onClose={closeContent}
         onCompleteItem={handleCompleteItem}
@@ -1368,7 +1380,7 @@ export default function LmsDashboard({
 
       <FiftyMarkQuizModal
         item={activeFiftyItem}
-        previousResult={activeFiftyItem && !isInstructor ? currentStudent?.quizResults?.[activeFiftyItem.id] : null}
+        previousResult={activeFiftyItem ? previousResult : null}
         isInstructor={isInstructor}
         onClose={closeContent}
         onCompleteItem={handleCompleteItem}
@@ -1378,9 +1390,7 @@ export default function LmsDashboard({
       {/* Quiz Player (with Timer, Release Gate & Post-Quiz Explanations) + Video Player */}
       <QuizPlayerModal
         item={activePlayerItem}
-        previousResult={
-          activePlayerItem && !isInstructor && !quizNeedsAccess ? currentStudent?.quizResults?.[activePlayerItem.id] : null
-        }
+        previousResult={activePlayerItem?.type === 'quiz' ? previousResult : null}
         isInstructor={isInstructor}
         candidate={{ name: currentStudent?.name || user.name, photo: isInstructor ? '' : photo }}
         onClose={closeContent}
