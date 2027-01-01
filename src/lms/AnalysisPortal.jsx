@@ -68,15 +68,18 @@ export default function AnalysisPortal({
   const quizResultsList = useMemo(() => {
     const history = Array.isArray(currentStudent?.quizHistory) ? currentStudent.quizHistory : [];
     if (history.length > 0) return history;
-    return Object.entries(currentStudent?.quizResults || {}).map(([id, r]) => ({
+    const newestFirst = Object.entries(currentStudent?.quizResults || {}).sort(([, a], [, b]) =>
+      (b.finishedAt || '').localeCompare(a.finishedAt || '')
+    );
+    return newestFirst.map(([id, r]) => ({
       itemId: id,
-      title: id,
-      subject: diagnosis?.weakestSubject || 'Paper 2',
+      title: r.title || id,
+      subject: r.subject || diagnosis?.weakestSubject || 'Paper 2',
       pct: r.pct ?? r.score ?? 0,
       correctCount: r.correctCount ?? 0,
       totalQuestions: r.total ?? 20,
-      is20Mark: (r.total ?? 0) === 20,
-      dateIso: todayIso,
+      is20Mark: r.daily || (r.total ?? 0) === 20,
+      dateIso: r.finishedAt?.slice(0, 10) || todayIso,
     }));
   }, [currentStudent?.quizHistory, currentStudent?.quizResults, diagnosis?.weakestSubject, todayIso]);
 

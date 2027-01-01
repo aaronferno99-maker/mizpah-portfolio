@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, ChevronRight, RotateCcw, X } from 'lucide-react';
 import { titleText } from './itemTitle';
 import { playBuzz, playDing } from './soundEffects';
-import { firstUnanswered, useQuizMarking } from './quizMarking';
+import { RETAKE_NOTE, firstUnanswered, useQuizMarking } from './quizMarking';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const POP = { type: 'spring', stiffness: 380, damping: 17 };
@@ -211,7 +211,7 @@ function QuestionScreen({ q, index, total, picked, busy, onPick }) {
   );
 }
 
-function ResultScreen({ questions, answers, onRetake, onClose, practice }) {
+function ResultScreen({ questions, answers, isRetake, onRetake, onClose, practice }) {
   const reduce = useReducedMotion();
   const correct = questions.reduce((n, q, i) => (answers[i] === q.correctIndex ? n + 1 : n), 0);
   const pct = questions.length ? Math.round((correct / questions.length) * 100) : 0;
@@ -228,6 +228,7 @@ function ResultScreen({ questions, answers, onRetake, onClose, practice }) {
           {correct} / {questions.length}
         </p>
         <p className="dq-question">{pct >= 80 ? 'Brilliant work!' : pct >= 50 ? 'Good effort, keep going!' : 'Revise the explanations below and try again.'}</p>
+        {isRetake && <p className="dq-qnum">{RETAKE_NOTE}</p>}
       </motion.div>
 
       <PractisePrompt practice={practice} variant="chalk" />
@@ -269,12 +270,14 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [done, setDone] = useState(false);
+  const [isRetake, setIsRetake] = useState(false);
   const { questions, mark, submit, busy, error } = useQuizMarking(item);
 
   useEffect(() => {
     setIndex(firstUnanswered(item));
     setAnswers(previousResult?.answers || item?.myPicks || {});
     setDone(Boolean(previousResult));
+    setIsRetake(false);
   }, [item, previousResult]);
 
   useEffect(() => {
@@ -314,9 +317,10 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
     if (!result) return;
     if (result.isOpen()) {
       setAnswers(result.answers);
+      setIsRetake(result.isRetake);
       setDone(true);
     }
-    onCompleteItem?.(item, result.pct, result.answers);
+    if (!result.isRetake) onCompleteItem?.(item, result.pct, result.answers);
   };
 
   return (
@@ -351,6 +355,7 @@ export function DailyQuizModal({ item, previousResult, isInstructor, onClose, on
             <ResultScreen
               questions={questions}
               answers={answers}
+              isRetake={isRetake && !isInstructor}
               onRetake={() => {
                 setAnswers({});
                 setIndex(0);

@@ -16,7 +16,7 @@ import {
 import { titleText } from './itemTitle';
 import { extractYouTubeEmbedUrl } from './lmsData';
 import { playSuccessChord, playTone } from './soundEffects';
-import { useQuizMarking } from './quizMarking';
+import { RETAKE_NOTE, useQuizMarking } from './quizMarking';
 import { safeUrl } from '../utils/imageUpload';
 
 function formatSeconds(sec) {
@@ -454,7 +454,7 @@ export default function QuizPlayerModal({
     const marked = await submit(answersRef.current);
     if (!marked) return;
     const { isOpen, ...score } = marked;
-    onCompleteItem(item, score.pct, score.answers);
+    if (!score.isRetake) onCompleteItem(item, score.pct, score.answers);
     if (!isOpen()) return;
     if (!timedOut) playSuccessChord();
     setAnswers(score.answers);
@@ -658,6 +658,7 @@ export default function QuizPlayerModal({
                 <p className="text-sm text-slate-700">
                   Each question below shows the right answer with its explanation underneath.
                 </p>
+                {result.isRetake && !isInstructor && <p className="text-sm font-bold text-indigo-950">{RETAKE_NOTE}</p>}
                 <div className="flex flex-wrap justify-center gap-2 pt-1">
                   {isInstructor ? (
                   <>

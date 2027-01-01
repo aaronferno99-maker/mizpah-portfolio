@@ -343,11 +343,26 @@ export async function loadProgress() {
   return Object.fromEntries(data.map((row) => [row.student_id, row.data]));
 }
 
+// Returns the progress as the database saved it.
 export async function saveOwnProgress(studentId, student) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('student_progress')
-    .upsert({ student_id: studentId, data: pickProgress(student), updated_at: new Date().toISOString() });
+    .upsert({ student_id: studentId, data: pickProgress(student), updated_at: new Date().toISOString() })
+    .select('data')
+    .single();
   if (error) throw error;
+  return data.data;
+}
+
+// The database works out the scores, so its numbers replace the ones in this browser. Subjects
+// without a quiz yet keep the student's own diagnostic pre-test, which only they see.
+export function withSavedProgress(student, saved) {
+  return {
+    ...student,
+    ...saved,
+    avgScore: saved.avgScore || student?.preTestBaseline?.pct || 0,
+    subjectScores: { ...student?.preTestBaseline?.subjectScores, ...saved.subjectScores },
+  };
 }
 
 // Paper 1 doubt tutor. Returns { answer, left } or { fallback: 'limit' | 'busy' | 'offline' }.
