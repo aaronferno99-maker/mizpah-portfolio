@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronLeft, ChevronRight, RotateCcw, Sparkles, X } from 'lucide-react';
 import { titleText } from './itemTitle';
 import { playBuzz, playDing } from './soundEffects';
+import { firstUnanswered, useQuizMarking } from './quizMarking';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const POP = { type: 'spring', stiffness: 360, damping: 18 };
@@ -64,6 +65,7 @@ export default function FiftyMarkQuizModal({
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [done, setDone] = useState(false);
+  const { questions, mark, submit, busy, error } = useQuizMarking(item);
 
   useEffect(() => {
     const d = dialogRef.current;
@@ -74,8 +76,8 @@ export default function FiftyMarkQuizModal({
 
   useEffect(() => {
     if (!item) return;
-    setIndex(0);
-    setAnswers({});
+    setIndex(firstUnanswered(item));
+    setAnswers(item.myPicks || {});
     setDone(false);
   }, [item?.id]);
 
@@ -83,7 +85,6 @@ export default function FiftyMarkQuizModal({
     return <dialog ref={dialogRef} className="clay-dialog" />;
   }
 
-  const questions = item.questions || [];
   const q = questions[index];
   const picked = q ? answers[index] : undefined;
   const hasPicked = picked !== undefined && picked !== null;
@@ -94,23 +95,28 @@ export default function FiftyMarkQuizModal({
     0
   );
 
-  const handlePick = (optIdx) => {
+  const handlePick = async (optIdx) => {
     if (hasPicked || !q) return;
-    const nextAnswers = { ...answers, [index]: optIdx };
-    setAnswers(nextAnswers);
-    if (optIdx === q.correctIndex) playDing();
+    const marked = await mark(index, optIdx);
+    if (!marked?.isOpen()) return;
+    setAnswers((prev) => ({ ...prev, [index]: marked.pick }));
+    if (marked.isCorrect) playDing();
     else playBuzz();
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (index < questions.length - 1) {
       setIndex(index + 1);
       return;
     }
-    const pct = questions.length ? Math.round((correctCount / questions.length) * 100) : 0;
-    setDone(true);
+    const result = await submit(answers);
+    if (!result) return;
+    if (result.isOpen()) {
+      setAnswers(result.answers);
+      setDone(true);
+    }
     if (!isInstructor && onCompleteItem) {
-      onCompleteItem(item, pct, answers);
+      onCompleteItem(item, result.pct, result.answers);
     }
   };
 
@@ -324,7 +330,7 @@ export default function FiftyMarkQuizModal({
                         <motion.button
                           key={oIdx}
                           type="button"
-                          disabled={hasPicked}
+                          disabled={hasPicked || busy}
                           onClick={() => handlePick(oIdx)}
                           initial={{ opacity: 0, x: -36, scale: 0.95 }}
                           animate={
@@ -389,6 +395,12 @@ export default function FiftyMarkQuizModal({
               </aside>
             </div>
 
+            {error && (
+              <p role="alert" className="relative z-10 mx-auto rounded-full bg-white px-4 py-2 text-sm font-bold text-rose-800">
+                {error}
+              </p>
+            )}
+
             {/* Bottom Navigation */}
             <div className="relative z-10 mx-auto flex w-full max-w-xl items-center justify-between pt-2">
               <button
@@ -402,7 +414,7 @@ export default function FiftyMarkQuizModal({
               </button>
               <button
                 type="button"
-                disabled={!hasPicked}
+                disabled={!hasPicked || busy}
                 onClick={handleNext}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#4a2549] px-6 py-2.5 text-sm font-extrabold text-white shadow disabled:opacity-40 cursor-pointer"
               >
