@@ -11,6 +11,7 @@ export const SECTION_PATHS = {
   projects: '/projects/',
   blog: '/blog/',
   credentials: '/credentials/',
+  articles: '/articles/',
   contact: '/contact/',
 };
 export const LMS_PATH = '/lms/';
@@ -90,6 +91,10 @@ export function pageMeta(route, portfolio, blog) {
     credentials: {
       title: `Certifications and Awards | ${name}`,
       description: `NPTEL certifications, awards, faculty development programmes and workshops completed by ${name}.`,
+    },
+    articles: {
+      title: `Find an Article by DOI | ${name}`,
+      description: `Paste a DOI to see an article's details and open a free, legal copy when one exists, or go to the publisher's page.`,
     },
     contact: {
       title: `Contact ${name} | English Scholar, Nagercoil`,
