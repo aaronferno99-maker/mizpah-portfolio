@@ -32,6 +32,7 @@ import {
   restoreUser,
   reviewStudent,
   saveOwnProgress,
+  withSavedProgress,
   signOut,
 } from './lms/lmsApi';
 import { useSharedContent } from './useSharedContent';
@@ -393,7 +394,12 @@ export default function App() {
       if (own && JSON.stringify(pickProgress(own)) !== JSON.stringify(pickProgress(before))) {
         setProgressById((prev) => ({ ...prev, [lmsUser.id]: pickProgress(own) }));
         saveOwnProgress(lmsUser.id, own)
-          .then(() => {
+          .then((saved) => {
+            setProgressById((prev) => ({ ...prev, [lmsUser.id]: saved }));
+            setLmsLocal((prev) => ({
+              ...prev,
+              students: prev.students.map((s) => (sameEmail(s, lmsUser) ? withSavedProgress(s, saved) : s)),
+            }));
             // Finishing a weekly quiz can open the 100 / 150-mark quizzes
             if (shared.contents.some((c) => c.needsAccess)) lms.refresh();
           })
@@ -422,7 +428,7 @@ export default function App() {
           setLmsLocal((prev) => ({
             ...prev,
             students: [
-              { ...(inBrowser || user), ...saved },
+              withSavedProgress(inBrowser || user, saved),
               ...prev.students.filter((s) => !sameEmail(s, user)),
             ],
           }));

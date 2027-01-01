@@ -21,7 +21,8 @@ async function callServer(name, args) {
  * and sends each answer back. The professor, and a student retaking a finished quiz, already
  * have the answers and are marked here.
  *   mark(index, choice) -> { pick, isCorrect }, or null when it could not be checked
- *   submit(answers)     -> { correctCount, total, pct, answers }, or null
+ *   submit(answers)     -> { correctCount, total, pct, answers, isRetake }, or null. The server keeps
+ *                          the first finish, so a retake is practice and is not recorded.
  * `isOpen()` on a result tells whether the same quiz is still on screen.
  */
 export function useQuizMarking(item) {
@@ -72,15 +73,17 @@ export function useQuizMarking(item) {
   };
 
   const submit = async (answers) => {
-    if (!item.answersHidden || current.submitted) return { ...score(questions, answers), isOpen };
+    if (!item.answersHidden || current.submitted) return { ...score(questions, answers), isRetake: true, isOpen };
     const data = await ask('quiz_submit', { quiz_id: item.id, answers });
     if (!data) return null;
     update(() => ({ key: data.key, submitted: true }));
-    return { ...score(merge(data.key), data.picks), isOpen };
+    return { ...score(merge(data.key), data.picks), isRetake: false, isOpen };
   };
 
   return { questions, mark, submit, busy: current.busy, error: current.error };
 }
+
+export const RETAKE_NOTE = 'This was a practice retake. Your first score is the one that counts.';
 
 /** Where to continue a quiz the student left half-way. */
 export function firstUnanswered(item) {

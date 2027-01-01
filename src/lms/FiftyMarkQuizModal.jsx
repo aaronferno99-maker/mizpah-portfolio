@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronLeft, ChevronRight, RotateCcw, Sparkles, X } from 'lucide-react';
 import { titleText } from './itemTitle';
 import { playBuzz, playDing } from './soundEffects';
-import { firstUnanswered, useQuizMarking } from './quizMarking';
+import { RETAKE_NOTE, firstUnanswered, useQuizMarking } from './quizMarking';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const POP = { type: 'spring', stiffness: 360, damping: 18 };
@@ -65,6 +65,7 @@ export default function FiftyMarkQuizModal({
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [done, setDone] = useState(false);
+  const [isRetake, setIsRetake] = useState(false);
   const { questions, mark, submit, busy, error } = useQuizMarking(item);
 
   useEffect(() => {
@@ -113,9 +114,10 @@ export default function FiftyMarkQuizModal({
     if (!result) return;
     if (result.isOpen()) {
       setAnswers(result.answers);
+      setIsRetake(result.isRetake);
       setDone(true);
     }
-    if (!isInstructor && onCompleteItem) {
+    if (!isInstructor && !result.isRetake && onCompleteItem) {
       onCompleteItem(item, result.pct, result.answers);
     }
   };
@@ -215,7 +217,7 @@ export default function FiftyMarkQuizModal({
           {!done && questions.length > 0 && (
             <p className="mt-1 rounded-full bg-white/75 px-4 py-1 font-mono text-xs font-extrabold text-[#3b1d4a] shadow-2xs">
               Question {index + 1} of {questions.length}
-              {previousResult && ` • Best: ${previousResult.pct}%`}
+              {previousResult && ` • Your score: ${previousResult.pct}%`}
             </p>
           )}
         </div>
@@ -235,6 +237,7 @@ export default function FiftyMarkQuizModal({
               <p className="mt-1 text-4xl font-black text-[#3b1d4a]">
                 {correctCount} / {questions.length} ({pctScore}%)
               </p>
+              {isRetake && !isInstructor && <p className="mt-2 text-sm font-bold text-[#4a2559]">{RETAKE_NOTE}</p>}
               <div className="mt-4 flex flex-wrap justify-center gap-3">
                 <button
                   type="button"
